@@ -1,0 +1,122 @@
+id,ataque,tipo,categoria,potencia,precision,pp,parte,nivel_min,efecto
+1,Chapuzón,Marino,Físico,40,100,35,Torso,1,—
+2,Chorro de agua,Marino,Especial,45,100,25,Cabeza,5,—
+3,Coletazo marino,Marino,Físico,60,100,25,Cola,11,—
+4,Ola,Marino,Especial,65,100,15,Torso,17,10% baja la VEL del rival
+5,Inmersión,Marino,Estado,0,0,20,Torso,23,Sube DEF y ESP un nivel
+6,Remolino,Marino,Especial,80,90,15,Patas,30,Atrapa al rival 2-4 turnos
+7,Embestida abisal,Marino,Físico,95,90,10,Torso,38,—
+8,Maremoto,Marino,Especial,115,80,5,Torso,46,Baja la VEL del usuario
+9,Picotazo,Aéreo,Físico,35,100,35,Cabeza,1,—
+10,Ráfaga,Aéreo,Especial,40,100,35,Extra,5,—
+11,Ataque en picado,Aéreo,Físico,60,95,25,Extra,11,Golpe crítico más probable
+12,Corriente térmica,Aéreo,Estado,0,0,20,Extra,17,Sube VEL dos niveles
+13,Garra aérea,Aéreo,Físico,70,100,15,Patas,23,—
+14,Viento cortante,Aéreo,Especial,80,95,15,Extra,30,20% Asustado
+15,Picado mortal,Aéreo,Físico,100,85,10,Extra,38,El usuario recibe 1/4 del daño causado
+16,Huracán,Aéreo,Especial,110,75,5,Extra,46,30% Confundido
+17,Arañazo,Subterráneo,Físico,40,100,35,Patas,1,—
+18,Lanzar tierra,Subterráneo,Estado,0,100,20,Patas,5,Baja la precisión del rival
+19,Mordisco de túnel,Subterráneo,Físico,60,100,25,Cabeza,11,—
+20,Excavar,Subterráneo,Físico,75,100,15,Patas,17,Se oculta un turno y ataca en el siguiente
+21,Madriguera,Subterráneo,Estado,0,0,20,Torso,23,Recupera el 50% de VIDA
+22,Derrumbe,Subterráneo,Físico,85,90,10,Torso,30,20% Aturdido
+23,Temblor,Subterráneo,Especial,90,100,10,Torso,38,—
+24,Seísmo,Subterráneo,Físico,120,85,5,Torso,46,El usuario pierde el siguiente turno
+25,Aliento helado,Glaciar,Especial,40,100,35,Cabeza,1,10% Congelado
+26,Zarpazo de hielo,Glaciar,Físico,45,100,25,Patas,5,—
+27,Pelaje espeso,Glaciar,Estado,0,0,20,Torso,11,Sube DEF dos niveles
+28,Escarcha,Glaciar,Especial,60,100,25,Torso,17,20% baja la VEL del rival
+29,Colmillo glacial,Glaciar,Físico,70,95,15,Cabeza,23,10% Congelado
+30,Tormenta de nieve,Glaciar,Especial,85,90,10,Torso,30,10% Congelado
+31,Avalancha,Glaciar,Físico,100,90,10,Torso,38,—
+32,Glaciación,Glaciar,Especial,120,70,5,Torso,46,30% Congelado
+33,Golpe seco,Desértico,Físico,40,100,35,Patas,1,—
+34,Arena,Desértico,Estado,0,100,20,Patas,5,Baja la precisión del rival
+35,Calor sofocante,Desértico,Especial,55,100,25,Torso,11,20% Deshidratado
+36,Tormenta de arena,Desértico,Estado,0,0,20,Torso,17,Clima 5 turnos: daña a quien no sea Desértico
+37,Reserva,Desértico,Estado,0,0,20,Torso,23,Recupera el 50% de VIDA
+38,Espejismo,Desértico,Especial,75,100,15,Cabeza,30,30% Confundido
+39,Ola de calor,Desértico,Especial,90,90,10,Torso,38,30% Deshidratado
+40,Sol abrasador,Desértico,Especial,120,80,5,Torso,46,Deshidrata al usuario
+41,Escupir barro,Pantano,Especial,40,100,35,Cabeza,1,30% baja la precisión del rival
+42,Lengüetazo,Pantano,Físico,45,100,25,Cabeza,5,10% Paralizado
+43,Ciénaga,Pantano,Estado,0,100,20,Torso,11,Atrapa al rival 4 turnos
+44,Coletazo de fango,Pantano,Físico,65,100,15,Cola,17,—
+45,Regenerar,Pantano,Estado,0,0,20,Torso,23,Recupera el 50% de VIDA
+46,Emboscada fangosa,Pantano,Físico,80,100,15,Patas,30,Golpe crítico más probable
+47,Arenas movedizas,Pantano,Especial,90,90,10,Torso,38,Atrapa al rival 2-4 turnos
+48,Inundación,Pantano,Especial,110,85,5,Torso,46,20% baja la VEL del rival
+49,Mordisco,Depredador,Físico,40,100,35,Cabeza,1,—
+50,Rugido,Depredador,Estado,0,100,20,Cabeza,5,Asustado
+51,Zarpazo,Depredador,Físico,60,100,25,Patas,11,20% Sangrado
+52,Acecho,Depredador,Estado,0,0,20,Torso,17,Sube ATQ dos niveles
+53,Colmillos,Depredador,Físico,75,100,15,Cabeza,23,20% Sangrado
+54,Persecución,Depredador,Físico,80,100,15,Patas,30,Doble daño si el rival intenta cambiar
+55,Desgarro,Depredador,Físico,95,90,10,Patas,38,30% Sangrado
+56,Mordida letal,Depredador,Físico,120,85,5,Cabeza,46,Golpe crítico más probable
+57,Placaje blindado,Coraza,Físico,40,100,35,Torso,1,—
+58,Encogerse,Coraza,Estado,0,0,20,Torso,5,Sube DEF un nivel
+59,Golpe de coraza,Coraza,Físico,55,100,25,Extra,11,—
+60,Rodar,Coraza,Físico,65,90,15,Torso,17,Gana potencia cada turno seguido que se usa
+61,Caparazón,Coraza,Estado,0,0,20,Extra,23,Bloquea todo el daño un turno (falla si se repite)
+62,Púas,Coraza,Estado,0,0,20,Extra,30,5 turnos: quien ataque físico recibe 1/8 de su VIDA
+63,Embestida acorazada,Coraza,Físico,90,95,10,Torso,38,—
+64,Aplastamiento blindado,Coraza,Físico,110,90,5,Torso,46,Calcula el daño con la DEF del usuario en vez de su ATQ
+65,Picadura,Veneno,Físico,35,100,35,Cabeza,1,30% Envenenado
+66,Escupir veneno,Veneno,Especial,45,100,25,Cabeza,5,20% Envenenado
+67,Toxina,Veneno,Estado,0,90,20,Cabeza,11,Envenenado grave (el daño crece cada turno)
+68,Aguijonazo,Veneno,Físico,65,100,15,Cola,17,30% Envenenado
+69,Neurotoxina,Veneno,Especial,70,100,15,Cabeza,23,20% Paralizado
+70,Piel tóxica,Veneno,Estado,0,0,20,Torso,30,5 turnos: quien toque al usuario queda Envenenado
+71,Colmillo venenoso,Veneno,Físico,90,95,10,Cabeza,38,40% Envenenado
+72,Dosis letal,Veneno,Especial,100,85,10,Cabeza,46,Doble potencia si el rival está Envenenado
+73,Golpe furtivo,Sigilo,Físico,40,100,35,Patas,1,Ataca siempre primero
+74,Camuflaje,Sigilo,Estado,0,0,20,Torso,5,Sube la evasión un nivel
+75,Engaño,Sigilo,Estado,0,100,20,Cabeza,11,Confundido
+76,Ataque por la espalda,Sigilo,Físico,65,100,15,Patas,17,Golpe crítico más probable
+77,Desaparecer,Sigilo,Estado,0,0,20,Torso,23,Esquiva el siguiente ataque (falla si se repite)
+78,Ilusión de colores,Sigilo,Especial,80,100,15,Cabeza,30,20% Confundido
+79,Emboscada,Sigilo,Físico,95,100,10,Patas,38,—
+80,Golpe en la sombra,Sigilo,Físico,110,90,5,Patas,46,Ignora las subidas de DEF del rival
+81,Ataque rápido,Velocidad,Físico,40,100,35,Patas,1,Ataca siempre primero
+82,Agilidad,Velocidad,Estado,0,0,20,Torso,5,Sube VEL dos niveles
+83,Patada,Velocidad,Físico,60,100,25,Patas,11,—
+84,Embestida veloz,Velocidad,Físico,65,100,15,Torso,17,—
+85,Regate,Velocidad,Estado,0,0,20,Patas,23,Sube la evasión dos niveles
+86,Carrera,Velocidad,Físico,80,100,15,Patas,30,Más daño cuanta más VEL tenga que el rival
+87,Estela,Velocidad,Especial,90,95,10,Cabeza,38,10% Aturdido
+88,Velocidad terminal,Velocidad,Físico,120,90,5,Patas,46,Baja la DEF del usuario
+89,Pisotón,Coloso,Físico,40,100,35,Patas,1,—
+90,Bramido,Coloso,Estado,0,100,20,Cabeza,5,Asustado
+91,Empujón,Coloso,Físico,60,100,25,Torso,11,—
+92,Corpulencia,Coloso,Estado,0,0,20,Torso,17,Sube ATQ y DEF un nivel
+93,Cornada,Coloso,Físico,75,100,15,Extra,23,—
+94,Estampida,Coloso,Físico,85,95,10,Patas,30,20% Aturdido
+95,Golpe de masa,Coloso,Físico,100,90,10,Torso,38,—
+96,Terremoto colosal,Coloso,Físico,130,80,5,Patas,46,El usuario pierde el siguiente turno
+97,Mordisquitos,Enjambre,Físico,20,100,35,Cabeza,1,Golpea de 2 a 5 veces
+98,Zumbido,Enjambre,Estado,0,100,20,Torso,5,Confundido
+99,Feromona,Enjambre,Estado,0,0,20,Torso,11,Sube ATQ y VEL un nivel
+100,Nube de insectos,Enjambre,Especial,60,100,25,Torso,17,Atrapa al rival 2-4 turnos
+101,Mandíbulas,Enjambre,Físico,70,100,15,Cabeza,23,—
+102,Asalto en masa,Enjambre,Físico,25,95,35,Torso,30,Golpea de 2 a 5 veces
+103,Plaga,Enjambre,Especial,90,90,10,Torso,38,Baja la ESP del rival
+104,Marabunta,Enjambre,Físico,120,85,5,Torso,46,Baja la DEF del usuario
+105,Lanzar piedra,Ingenio,Físico,40,100,35,Patas,1,—
+106,Observar,Ingenio,Estado,0,0,20,Cabeza,5,El siguiente ataque no falla y es crítico
+107,Grito de alarma,Ingenio,Especial,55,100,25,Cabeza,11,20% Asustado
+108,Imitar,Ingenio,Estado,0,0,20,Cabeza,17,Usa el último ataque del rival
+109,Golpe calculado,Ingenio,Físico,70,100,15,Patas,23,Nunca falla
+110,Estrategia,Ingenio,Estado,0,0,20,Cabeza,30,Sube ESP dos niveles
+111,Herramienta,Ingenio,Físico,90,100,10,Patas,38,—
+112,Genialidad,Ingenio,Especial,120,90,5,Cabeza,46,Ignora las resistencias de tipo
+113,Chispa,Sensorial,Especial,40,100,35,Torso,1,10% Paralizado
+114,Ecolocalización,Sensorial,Estado,0,0,20,Cabeza,5,Sube la precisión y anula el Camuflaje rival
+115,Pulso eléctrico,Sensorial,Especial,60,100,25,Torso,11,20% Paralizado
+116,Onda sónica,Sensorial,Especial,65,100,15,Cabeza,17,20% Confundido
+117,Electrorrecepción,Sensorial,Estado,0,0,20,Cabeza,23,3 turnos: el rival no puede esquivar
+118,Golpe de cavitación,Sensorial,Físico,80,100,15,Extra,30,20% Aturdido
+119,Descarga,Sensorial,Especial,95,100,10,Torso,38,30% Paralizado
+120,Tormenta eléctrica,Sensorial,Especial,120,80,5,Torso,46,Baja la ESP del usuario
+121,Embestida,Coloso,Físico,40,100,35,Torso,1,—
