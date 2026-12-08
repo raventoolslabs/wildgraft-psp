@@ -9,7 +9,7 @@ y la sección "Modelos 3D"). Para modelar bestias: **skill `modelar-bestia`**
 
 > Este PLAN.md es para retomar el trabajo desde otra sesión o máquina. Léelo
 > junto con `CLAUDE.md`. Lo marcado con `[ ]` está pendiente.
-> **Ojo: a fecha de este documento NADA está commiteado** (ver §9).
+> Todo el trabajo está en la rama `claude/fusion-modelos-3d` (ver §9).
 
 ---
 
@@ -222,16 +222,15 @@ El usuario puede aportar animales en 3D para basarse en ellos.
 
 ## 9. Estado del repositorio y traspaso
 
-- Repo: `origin = https://github.com/raventoolslabs/wildgraft-psp`, rama `main`, un
-  único commit inicial. **Todo el trabajo descrito está sin commitear** (ficheros
-  sin seguimiento: `src/`, `tools/`, `tests/`, `data/`, `assets/`, `CMakeLists.txt`,
-  `CLAUDE.md`, `PLAN.md`, `.claude/`…; `README.md` modificado).
-- Para seguir en otra máquina/sesión hay que **commitear y hacer push** primero.
-- `.gitignore` está vacío: conviene ignorar `build/` (80 MB), `build-debug/` y,
-  según se quiera, `.claude/skills/modelar-bestia-workspace/` (15 MB de
-  resultados de evaluación). `assets/` (9 MB, generado) puede regenerarse con
-  `cmake --build build --target data`, pero versionarlo evita depender del
-  generador (~90 s en frío).
-- Lo que vive en `/tmp` (copias de evaluación, capturas) **no persiste**.
-- En una sesión nueva: `psp-cmake -S . -B build` (configurar), y para PPSSPP por
-  Flatpak `-DEMU=linux` o `tools/run.sh --linux`.
+- Repo: `origin = https://github.com/raventoolslabs/wildgraft-psp`. Todo el trabajo
+  está en la rama **`claude/fusion-modelos-3d`** (commit sobre el inicial de
+  `main`; `main` no se ha tocado). Para seguir:
+  `git clone https://github.com/raventoolslabs/wildgraft-psp && git checkout claude/fusion-modelos-3d`
+  (o abrir un PR hacia `main` y fusionarlo).
+- `.gitignore`: excluye `build/`, `build-debug/`, los resultados de evaluación de
+  la skill (`.claude/skills/modelar-bestia-workspace/`) y ficheros locales de
+  Claude Code. `assets/` (generado, ~9 MB) **sí** está versionado para no depender
+  del generador (~90 s en frío); se regenera con `cmake --build build --target data`.
+- Lo que vivía en `/tmp` (copias de evaluación, capturas) no se ha guardado.
+- En una máquina nueva: instalar PSPDEV (ver `CLAUDE.md`), `psp-cmake -S . -B build`,
+  `bash tools/test.sh`; para PPSSPP por Flatpak, `tools/run.sh --linux`.
