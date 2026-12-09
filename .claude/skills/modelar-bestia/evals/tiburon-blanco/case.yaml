@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tiburon-blanco
+expected_outcome: |
+  Hay una función a mano para el tiburón blanco registrada en MODELOS con el id 45, que genera sin errores, respeta el presupuesto de triángulos por pieza, pasa los tests y se reconoce como tiburón (morro cónico, aleta dorsal triangular, aleta caudal vertical, vientre claro), también como donante de fusiones.

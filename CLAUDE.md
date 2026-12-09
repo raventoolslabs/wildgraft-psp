@@ -1,0 +1,167 @@
+# CLAUDE.md
+
+Juego homebrew 3D para **PSP** (Sony PlayStation Portable), escrito en **C99**.
+RPG de criaturas por turnos donde se fusionan dos animales reales parte a parte
+(cabeza, torso, patas, cola, extra).
+Nombre provisional del juego: **`wildgraft`** (se usa en el título del EBOOT y en la
+ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
+`CMakeLists.txt` (TITLE), en `WG_BASE` de `src/main.c` y en `tools/*.sh`.
+
+> **Estado actual:** arranca en PPSSPP con **pantalla de título** (logo + menú:
+> Laboratorio de ADN / Bestiario / Salir), un **Laboratorio de ADN** donde se
+> eligen dos donantes A/B y se reparte cada una de las 5 partes entre ellos, una
+> escena de **resultado de la fusión** (modelo placeholder, tipos, stats, ataques)
+> y un **Bestiario** navegable. Todo con texto por GU y controles de teclado
+> (cruceta + X/O/START). La lógica de tipos/daño/fusión está en `src/core` y
+> testeada en PC. El **combate por turnos** todavía NO está implementado.
+
+## Stack (obligatorio)
+
+- **Toolchain:** PSPDEV (https://github.com/pspdev/pspdev) con psp-gcc y el PSPSDK. Nunca el SDK oficial de Sony.
+- **Compilación:** CMake con `psp-cmake`. Salida: `EBOOT.PBP`.
+- **Gráficos:** `sceGu` + `sceGum` (pipeline fijo, sin shaders). Prohibido OpenGL, PSPGL, SDL para render o motores externos.
+- **Entrada:** `sceCtrl`. **Audio:** `sceAudio` (aún sin usar). **Ficheros:** `sceIo`/stdio en `ms0:/PSP/GAME/wildgraft/`.
+- **Otras libs del PSPSDK:** pspkernel, pspdisplay, psprtc, psppower, pspdebug (solo depuración).
+- **Herramientas de PC:** Python 3 en `tools/` (conversores de datos y assets).
+- **Tests:** gcc nativo, sin PSPSDK. La lógica del juego (`src/core/`) vive separada del código específico de PSP (`src/psp/`).
+
+## Entorno: Windows + WSL2 (Debian/Ubuntu)
+
+- Todo se compila dentro de WSL. El proyecto está en el sistema de archivos de Linux, **nunca en /mnt/c** (compila muchísimo más lento). Si detectas /mnt/c, avisa.
+- PSPDEV instalado en `~/pspdev`, con `PSPDEV` y `PATH` en `~/.bashrc`. Toolchain preempaquetado desde los *releases* de pspdev (`pspdev-debian-latest.tar.gz`).
+- **Pruebas en PPSSPP** vía `tools/run.sh`:
+  - Por defecto, **PPSSPP de Windows**: ruta en `PPSSPP_EXE` (defecto `/mnt/c/Program Files/PPSSPP/PPSSPPWindows64.exe`), EBOOT pasado con `wslpath -w`. Memstick en `Documentos/PPSSPP/memstick`.
+  - Alternativa `--linux`: **PPSSPPSDL** nativo o el **Flatpak** `org.ppsspp.PPSSPP` (en este entorno se usa el Flatpak, abre vía WSLg). Memstick en `~/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP` (Flatpak) o `~/.config/ppsspp/PSP` (nativo). Config CMake: `-DEMU=linux`.
+- **Captura para verificar el render** sin ventana: `tools/screenshot.sh` (activa el volcado de frames de PPSSPP y extrae un frame con ffmpeg). PPSSPP no mide rendimiento real.
+
+## Comandos del día a día
+
+```bash
+psp-cmake -S . -B build               # configurar (una vez)
+cmake --build build                   # compilar EBOOT.PBP
+cmake --build build --target run      # compilar y abrir en PPSSPP (tools/run.sh)
+cmake --build build --target test     # tests de lógica en PC (gcc nativo)
+cmake --build build --target data     # regenerar assets desde los CSV
+tools/log.sh                          # ver log.txt del juego (solo builds -DDEBUG=ON)
+```
+
+Build de depuración (log a `ms0:.../log.txt`): `psp-cmake -S . -B build -DDEBUG=ON`.
+Después de cada cambio: compila, pasa los tests y, si toca algo visible, lanza `run`
+(o `tools/screenshot.sh` para una captura).
+
+## Límites del hardware (respetar siempre)
+
+- CPU MIPS Allegrex, 333 MHz máx.: `scePowerSetClockFrequency(333, 333, 166)`.
+- RAM: cuenta con **24 MB libres** (PSP 1000). No asumas los 64 MB de los modelos 2000/3000.
+- VRAM: **2 MB** para framebuffer doble 480×272, depth buffer y texturas.
+- Texturas en potencias de 2, máx. 512×512, preferiblemente con paleta de 4/8 bits y swizzle.
+- Vértices compactos (`int16`/`int8` mejor que `float`). Máx. ~5.000 triángulos por frame; 3.000 en el simulador de fusión.
+  - Nota: `GU_VERTEX_16BIT` se **normaliza** a [-1,1) por hardware (valor/32768); la escala a mundo se aplica en la matriz de modelo (ver `src/psp/gfx.c`).
+- Todo lo que lea la GPU alineado a **16 bytes**, y `sceKernelDcacheWritebackRange` (o `...All`) antes de enviarlo.
+- Sin `malloc` en el bucle principal: reservar al arrancar.
+- Objetivo: 60 fps, mínimo 30 estables en hardware real. **PPSSPP no sirve para medir rendimiento.**
+
+## Gotchas de render PSP (ya resueltos, no repetir)
+
+- `GU_VERTEX_16BIT` se **normaliza** a [-1,1) (valor/32768); la escala a mundo va en la matriz de modelo, no dividas tú otra vez.
+- `__attribute__((aligned(16)))` sobre un **struct de vértice** infla su `sizeof` (p.ej. 12→16) y descoloca el stride que lee la GPU. Alinea la **variable/array**, no el tipo.
+- El GU **descarta triángulos con vértices detrás del near-plane** (no recorta): no uses polígonos enormes (suelo) que crucen la cámara; tesela o acótalos.
+- Overlay de texto: usar **GU (sprites texturizados, `src/psp/text.c`)**, no `pspDebugScreen` (escritura por CPU que PPSSPP buffered no compone).
+- Texto **solo a escala entera**: con NEAREST a 480×272 nativos, escalar la fuente a 0,7/0,85 se salta filas (la T se ve como I). PPSSPP lo oculta por su resolución interna (para verlo: `InternalResolution = 1`). `wg_text_draw_scaled` cuantiza: < 0,95 → fuente pequeña 5×7 (`assets/font_small.raw`, de `tools/build_font.py`) a 1:1; si no, la grande ×1/×2. Iconos de botones (✕○△□, cruceta, START): pixel art en la fuente pequeña, vía `wg_ui_boton`/`wg_ui_pista` (`src/psp/ui.c`). Reglas completas de UI y verificación a 1×: skill `.claude/skills/interfaz-psp/`.
+- El GE deduce el **stride del formato**: un vértice solo-posición `GU_VERTEX_16BIT` mide **6 B** (sin relleno). Los structs de vértice deben coincidir exactamente (static asserts en `mesh.h`).
+- La escala de mundo va en la **matriz de VISTA** (`V·S(σ)`), no en la de modelo: así las normales no dependen de que el GE las renormalice. La de modelo queda rígida (ver `matrices_pieza` en `gfx.c`).
+- Luces: `sceGuLight(..., GU_AMBIENT_AND_DIFFUSE, ...)` + `sceGuEnable(GU_LIGHT0)` + `sceGuColorMaterial(GU_AMBIENT|GU_DIFFUSE)`; se fijan antes de cada criatura porque `sceGuColor` (contorno) pisa el material. Apagar `GU_LIGHTING`/`GU_CULL_FACE` para suelo, sombra y texto.
+- Texturas del modelo con UV de 16 bits (normalizadas): poner `sceGuTexScale(1,1)`/`TexOffset(0,0)` antes (el texto los deja cambiados).
+- Verificar render sin ventana: `tools/screenshot.sh` o el volcado de frames de PPSSPP (`DumpFrames`), extrayendo un frame con ffmpeg. El grab X11 directo no sirve (XWayland rootless).
+
+## Estructura (real)
+
+```
+CMakeLists.txt        targets: (defecto EBOOT), run, test, data
+src/
+  main.c              entry PSP: kernel, callbacks, 333 MHz, carga datos, bucle
+  core/               LÓGICA C99 PURA (sin PSPSDK) -> testeable en PC
+    gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
+    mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
+  psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU)
+  scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario)
+                      (tema visual y reglas de texto/botones: skill .claude/skills/interfaz-psp/)
+tools/
+  convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
+  build_model.py      modelos por partes -> assets/models/<id>.bin (10 a mano + maniquí procedural)
+  modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
+  visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
+  build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
+  run.sh  log.sh  test.sh  screenshot.sh
+data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
+assets/data/          *.bin generados (no editar a mano)
+assets/models/        modelos .bin generados
+assets/font.raw       textura de fuente 256x128 RGBA8888 (texto por GU)
+assets/font_small.raw fuente pequeña 5x7 nativa (generada por tools/build_font.py)
+assets/title.raw      logo del título 256x256 RGBA8888 (desde data/logo.png)
+assets/ICON0.PNG      icono del EBOOT (generado desde data/logo.png)
+tests/                tests de lógica (gcc nativo)
+```
+
+> Divergencias respecto a un diseño previo: los CSV están en `data/` (no en
+> `assets/data/`); el conversor es `convert_data.py` y emite **un .bin por tabla**
+> (no un único `data.bin` ni `src/data_ids.h`); el formato de modelo artístico
+> (`obj2psp.py`) aún no existe (hay un generador de placeholders). Si se prefiere el
+> esquema `data.bin` + `data_ids.h`, es un cambio pendiente.
+
+## Modelos 3D (por partes, formato WGM3)
+
+- **Descripción** (`tools/build_model.py`, biblioteca en `tools/modelado.py`): cada animal por ranuras `torso`, `cabeza`, `pata` (UNA, en local: origen = cadera, hacia +Z), `cola`, `extra`, más `anclas`, `extra_modo` y `pintura`. Ejes: +X delante, +Y arriba, +Z costado; coordenadas absolutas salvo la pata; el extra de par se modela solo en +Z.
+  - **Formas SDF** (`Elip`, `Cono`, `Caja`, `Lamina` para aletas/orejas/alas, `cadena()` para patas/colas/cuellos; `suave` = unión suave): se mallan juntas (Surface Nets + simplificación QEM, con densidad uniforme según el área y el presupuesto como tope) → superficies orgánicas sin costuras ni facetas. Es la opción por defecto.
+  - **Mallas explícitas**: `tubo`, `L`, `E`/`C`/`B` (solo para lo muy fino/numeroso o diminuto), `ojos(c, r, iris, pupila, dir)` (cúpulas texturizadas).
+  - **Pintura**: `Capa(región, color, borde)` y `Moteado(escala, fuerza)` por pieza (`vientre()`, `lomo()`, manchas con `Elip`/`Plano`) → se pinta en la textura, sobre superficies SDF y mallas explícitas ≥ 0,06 (aletas, patas, colas).
+- **Textura**: atlas T8 256×256 + CLUT por modelo: cartas UV por eje dominante y por elemento (±Z comparten carta: los animales son simétricos), pintado desde el color 3D, tesela de ojo 32×32 (ojos orientables con `dir`), paleta por median cut, swizzle offline. Los detalles pequeños usan color de vértice sobre un texel blanco.
+- **Oclusión ambiental** horneada en el color de vértice (gris que modula la textura), calculada con el SDF de todo el animal.
+- **Presupuesto** (malla principal, tope): torso 500, cabeza 300, patas 400 en total entre sus copias, cola 180, extra 150 (100 por lado si es par); el casco del contorno ~35 %. `test_montaje` comprueba 2 animales ≤5.000 tris (con contorno), la peor fusión ≤3.000 y cada modelo ≤ `MODEL_BUF_SZ` (128 KB, `src/scene/app.c`).
+- **Generación**: multiproceso + caché en `build/modelos_cache/` (por hash del generador + descripción + fila del CSV): ~20 s en frío, ~0,1 s con caché. `python3 tools/build_model.py [ids...] [--sin-cache]`.
+- **Visor en PC** sin PSP: `tools/visor.sh [-g celda_px] [-c cols] [-r giro] [-t pose_s] id | "cab,tor,pat,col,ext" ...` → PNG (mismo montaje y pose; imita luz, textura, culling y contorno).
+- **Montaje** (`src/core/montaje.c`): cabeza en `ANCLA_CABEZA`, cola en `ANCLA_COLA`, patas replicadas según la locomoción del donante de PATAS, extra según `extra_modo`; apoya en y=0 y centra. Jerarquía (`padre`): cabeza/cola/extra cuelgan del torso, extra de cabeza de la cabeza. `montaje_pose(t)` = animación idle pura (respiración, cabeza, cola, patas, alas, orejas).
+- **Render** (`wg_gfx_draw_montaje(m, pos, rot, escala, t, WG_DIBUJO_SOMBRA|WG_DIBUJO_CONTORNO)`): luz principal + relleno frío + ambiente del GU con el color de vértice como material, back-face culling (`GU_CCW`; las piezas reflejadas usan `GU_CW`), contorno fino = casco inflado dibujado por sus caras traseras en gris muy oscuro, sombra = abanico con alfa. Patas de 6/8 en abanico (en `montaje_pose`).
+- **Skill del proyecto**: `.claude/skills/modelar-bestia/` (flujo completo para modelar o retocar una bestia, guía de realismo, captura en PPSSPP con entrada simulada).
+
+## Datos del juego
+
+Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálculo y se exportan aquí.
+
+- `bestiario.csv` (100 animales), `tipos.csv` (matriz 15×15), `ataques.csv` (120 + comodín "Embestida"), `aprendizaje.csv` (800), `estados.csv` (10).
+- `tools/convert_data.py` los valida y los convierte a `assets/data/*.bin` (little-endian, empaquetado 1:1 con los structs de `src/core/dataset.h`). Se ejecuta con `--target data` (y desde `run.sh`/`test.sh` si faltan).
+- El orden canónico de los 15 tipos está en `src/core/gametypes.h` y DEBE coincidir con la cabecera de `tipos.csv` (el conversor lo verifica).
+- **Nunca** escribas datos de animales, ataques o tipos a mano en C. Si falta un dato, añádelo al CSV.
+- No cambies los nombres de columna de los CSV sin actualizar el conversor.
+- Texto con acentos: los `.bin` guardan UTF-8; el overlay de PPSSPP (`pspDebug`) es ASCII, así que la escena pliega acentos para mostrar (`ascii_fold`).
+
+## Reglas de diseño ya decididas
+
+- **15 tipos** basados en rasgos reales. Hábitat: Marino, Aéreo, Subterráneo, Glaciar, Desértico, Pantano. Estrategia: Depredador, Coraza, Veneno, Sigilo, Velocidad, Coloso, Enjambre, Ingenio, Sensorial.
+- Cada tipo pega ×2 a dos tipos y ×0,5 a otros dos. Si A pega ×2 a B, B pega ×0,5 a A. Contra doble tipo se multiplican. (Matriz en `tipos.csv`; lógica en `src/core/typechart.c`, en punto fijo ×10.)
+- **Fusión:** tipo principal = tipo1 del donante del TORSO; secundario = tipo1 del de la CABEZA (si coinciden, tipo2 de la cabeza).
+- **Estadísticas de la fusión:** media ponderada por ranura (TORSO 40%, CABEZA 20%, PATAS 20%, COLA 10%, EXTRA 10%). Las ranuras vacías ceden su peso al torso.
+- **Ataques:** los enseñan las partes (campo `parte` de `ataques.csv`; la columna `parte` de `aprendizaje.csv` hoy se ignora). Una fusión conoce los de las partes que hereda (máx. 10). Comodín "Embestida" (fila propia en `ataques.csv`) si no tiene daño a nivel 1.
+- **Reparto de partes:** en el lab cada ranura se asigna al donante A o B. COLA queda vacía si el donante no tiene cola, EXTRA si su `extra` es "—".
+- Nivel máx. 50, 4 ataques activos, PP, categorías Físico (ATQ/DEF) y Especial (ESP/ESP), STAB ×1,5, 10 estados alterados con inmunidades.
+- Criaturas, nombres y diseños **originales**: nada de personajes, nombres ni términos de otras franquicias.
+
+## Estilo de código
+
+- C99, comentarios y mensajes en **español**.
+- Un módulo por responsabilidad (`creature.c`, `battle.c`, `scene_fusion.c`...), con cabeceras mínimas.
+- Funciones de lógica puras y testeables, sin llamadas a `sce*` (todo lo `sce*` vive en `src/psp/`).
+- Lo que no se implemente del todo se marca con `TODO:` y una línea explicando qué falta.
+- No añadas dependencias nuevas sin preguntar.
+
+## TODO (próximos pasos, aún no implementados)
+
+- `src/core`: `battle.c` (turnos, PP, estados, STAB). (La fusión ya está en `creature.c`.)
+- Modelar a mano el resto del bestiario en `tools/build_model.py` (hoy 15: ids 1,2,7,8,13,14,20,21,26,27,38,40,45,54,57, todas con el estilo actual de `Lamina`/`cadena`; el resto es un maniquí procedural).
+- Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
+- Guardado del **progreso de partida** (equipo, nivel/PP) en `ms0:/PSP/GAME/wildgraft/`:
+  entra con el combate. Las **creaciones guardadas** (fusiones nombradas) ya están
+  hechas: modelo `src/core/saves.{c,h}`, escritura `wg_io_save` (`src/psp/io.c`),
+  carga al arrancar (`app_guardados_cargar`) y los modales NOMBRAR/
+  GUARDADOS del laboratorio (`saves.bin`); guardar lleva a la pantalla
+  «Fusión completada» (`result_scene.c`).

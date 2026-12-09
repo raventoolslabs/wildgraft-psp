@@ -1,0 +1,17 @@
+# Compilación (se regenera con psp-cmake / cmake --build)
+build/
+build-debug/
+
+input/
+dist/
+
+# Resultados de las evaluaciones de la skill modelar-bestia (grandes, regenerables)
+.claude/skills/modelar-bestia-workspace/
+
+# Estado local de sesiones de Claude Code
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc

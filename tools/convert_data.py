@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""convert_data.py — Convierte data/*.csv en assets/data/*.bin empaquetados.
+
+Los .bin se mapean 1:1 sobre los structs de src/core/dataset.h (little-endian,
+sin relleno interno). PSP (MIPS) y PC (x86) son little-endian -> mismos bytes.
+
+Uso:  python3 tools/convert_data.py
+"""
+import csv
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+OUT = ROOT / "assets" / "data"
+
+# --- Orden canónico (DEBE coincidir con src/core/gametypes.h y la cabecera de tipos.csv) ---
+TYPE_NAMES = [
+    "Marino", "Aéreo", "Subterráneo", "Glaciar", "Desértico",
+    "Pantano", "Depredador", "Coraza", "Veneno", "Sigilo",
+    "Velocidad", "Coloso", "Enjambre", "Ingenio", "Sensorial",
+]
+TYPE_IDX = {n: i for i, n in enumerate(TYPE_NAMES)}
+TIPO_NINGUNO = 255
+
+ESTADO_ORDER = [
+    "Envenenado", "Envenenado grave", "Paralizado", "Congelado", "Deshidratado",
+    "Confundido", "Aturdido", "Sangrado", "Atrapado", "Asustado",
+]
+ESTADO_IDX = {n: i for i, n in enumerate(ESTADO_ORDER)}
+
+CATEGORIA = {"Físico": 0, "Especial": 1, "Estado": 2}
+PARTE = {"Cabeza": 0, "Torso": 1, "Patas": 2, "Cola": 3, "Extra": 4}
+TAMANO = {"S": 0, "M": 1, "L": 2, "XL": 3}
+LOCOMOCION = {
+    "2 patas": 0, "4 patas": 1, "6 patas": 2, "8 patas": 3,
+    "Aletas": 4, "Sin patas": 5, "Tentáculos": 6,
+}
+
+# Magias (iguales a src/core/dataset.h) y cabecera.
+MAGIC_BESTIARIO = 0x31534257
+MAGIC_ATAQUES = 0x31514257
+MAGIC_ESTADOS = 0x31534557
+MAGIC_TIPOS = 0x31505957
+MAGIC_APRENDIZAJE = 0x31504157
+HEADER = struct.Struct("<IHHHHI")  # magic, version, count, record_size, res0, res1
+VERSION = 1
+
+
+def tipo_id(name):
+    name = name.strip()
+    if name in ("", "—", "-"):
+        return TIPO_NINGUNO
+    if name not in TYPE_IDX:
+        sys.exit(f"ERROR: tipo desconocido '{name}'")
+    return TYPE_IDX[name]
+
+
+def fit(name, value, size):
+    """Codifica a utf-8, null-terminado, dentro de `size` bytes. Error si no cabe."""
+    b = value.strip().encode("utf-8")
+    if len(b) > size - 1:
+        sys.exit(f"ERROR: campo '{name}' no cabe ({len(b)}+1 > {size}): {value!r}")
+    return b + b"\x00" * (size - len(b))
+
+
+def write_blob(path, magic, record_size, records):
+    body = b"".join(records)
+    assert len(body) == record_size * len(records), "tamaño de registro inconsistente"
+    hdr = HEADER.pack(magic, VERSION, len(records), record_size, 0, 0)
+    path.write_bytes(hdr + body)
+    print(f"  {path.name}: {len(records)} registros x {record_size} B = {len(hdr)+len(body)} B")
+
+
+def read_csv(name):
+    with open(DATA / name, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def conv_tipos():
+    # Lee la matriz respetando el orden de su cabecera y valida que coincide.
+    with open(DATA / "tipos.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    header = [c.strip() for c in rows[0][1:] if c.strip()]
+    if header != TYPE_NAMES:
+        sys.exit(f"ERROR: cabecera de tipos.csv no coincide con TYPE_NAMES\n{header}\n{TYPE_NAMES}")
+    matrix = bytearray()
+    body_rows = [r for r in rows[1:] if r and r[0].strip()]
+    if len(body_rows) != len(TYPE_NAMES):
+        sys.exit(f"ERROR: tipos.csv tiene {len(body_rows)} filas, esperaba {len(TYPE_NAMES)}")
+    for i, r in enumerate(body_rows):
+        if r[0].strip() != TYPE_NAMES[i]:
+            sys.exit(f"ERROR: fila {i} de tipos.csv es '{r[0]}', esperaba '{TYPE_NAMES[i]}'")
+        for v in r[1:1 + len(TYPE_NAMES)]:
+            matrix.append(int(round(float(v) * 10)))  # 0.5->5, 1.0->10, 2.0->20
+    hdr = HEADER.pack(MAGIC_TIPOS, VERSION, len(TYPE_NAMES), len(TYPE_NAMES), 0, 0)
+    (OUT / "tipos.bin").write_bytes(hdr + bytes(matrix))
+    print(f"  tipos.bin: matriz {len(TYPE_NAMES)}x{len(TYPE_NAMES)} = {len(matrix)} B")
+
+
+def conv_bestiario():
+    rec = struct.Struct("<H24sBBBBBBBBBB28s20s")  # 84 bytes
+    out, ids = [], {}
+    for r in read_csv("bestiario.csv"):
+        cid = int(r["id"])
+        ids[r["animal"].strip()] = cid
+        out.append(rec.pack(
+            cid,
+            fit("animal", r["animal"], 24),
+            tipo_id(r["tipo1"]), tipo_id(r["tipo2"]),
+            TAMANO[r["tamano"].strip()],
+            LOCOMOCION[r["locomocion"].strip()],
+            1 if r["cola"].strip().lower() in ("sí", "si") else 0,
+            int(r["vida"]), int(r["atq"]), int(r["def"]), int(r["vel"]), int(r["esp"]),
+            fit("habilidad", r["habilidad"], 28),
+            fit("extra", r["extra"], 20),
+        ))
+    write_blob(OUT / "bestiario.bin", MAGIC_BESTIARIO, rec.size, out)
+    return ids
+
+
+def conv_ataques():
+    rec = struct.Struct("<H24sBBBBBBBB58s")  # 92 bytes
+    out, ids = [], {}
+    for r in read_csv("ataques.csv"):
+        aid = int(r["id"])
+        ids[r["ataque"].strip()] = aid
+        out.append(rec.pack(
+            aid,
+            fit("ataque", r["ataque"], 24),
+            tipo_id(r["tipo"]), CATEGORIA[r["categoria"].strip()], PARTE[r["parte"].strip()],
+            int(r["potencia"]),
+            0 if r["precision"].strip() in ("", "—", "-") else int(r["precision"]),
+            int(r["pp"]), int(r["nivel_min"]), 0,
+            fit("efecto", r["efecto"], 58),
+        ))
+    write_blob(OUT / "ataques.bin", MAGIC_ATAQUES, rec.size, out)
+    return ids
+
+
+def conv_estados():
+    rec = struct.Struct("<BB22s40s96s")  # 160 bytes
+    out = []
+    for r in read_csv("estados.csv"):
+        name = r["estado"].strip()
+        if name not in ESTADO_IDX:
+            sys.exit(f"ERROR: estado desconocido '{name}'")
+        out.append(rec.pack(
+            ESTADO_IDX[name], tipo_id(r["inmune"]),
+            fit("estado", name, 22),
+            fit("duracion", r["duracion"], 40),
+            fit("efecto", r["efecto"], 96),
+        ))
+    write_blob(OUT / "estados.bin", MAGIC_ESTADOS, rec.size, out)
+
+
+def conv_aprendizaje(animal_ids, ataque_ids):
+    rec = struct.Struct("<HHBB")  # 6 bytes
+    out, missing = [], 0
+    for r in read_csv("aprendizaje.csv"):
+        animal = r["animal"].strip()
+        ataque = r["ataque"].strip()
+        if animal not in animal_ids:
+            sys.exit(f"ERROR: aprendizaje referencia animal inexistente '{animal}'")
+        aid = ataque_ids.get(ataque, 0xFFFF)
+        if aid == 0xFFFF:
+            missing += 1
+        out.append(rec.pack(animal_ids[animal], aid, int(r["nivel"]), 0))
+    write_blob(OUT / "aprendizaje.bin", MAGIC_APRENDIZAJE, rec.size, out)
+    if missing:
+        print(f"  aviso: {missing} ataques de aprendizaje sin id en ataques.csv (-> 0xFFFF)")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    print(f"Convirtiendo CSV -> {OUT.relative_to(ROOT)}")
+    conv_tipos()
+    animal_ids = conv_bestiario()
+    ataque_ids = conv_ataques()
+    conv_estados()
+    conv_aprendizaje(animal_ids, ataque_ids)
+    print("OK")
+
+
+if __name__ == "__main__":
+    main()

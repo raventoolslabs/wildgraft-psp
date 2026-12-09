@@ -1,0 +1,11 @@
+estado,efecto,duracion,inmune
+Envenenado,Pierde 1/8 de su VIDA al final de cada turno,Hasta curarse,Veneno
+Envenenado grave,"Pierde 1/16 de VIDA el primer turno, 2/16 el segundo, y así sucesivamente",Hasta curarse o cambiar,Veneno
+Paralizado,VEL a la mitad y 25% de perder el turno,Hasta curarse,Sensorial
+Congelado,No puede actuar; 20% de descongelarse cada turno,Hasta descongelarse,Glaciar
+Deshidratado,Pierde 1/16 de VIDA por turno y su ATQ baja a la mitad,Hasta curarse,Desértico
+Confundido,33% de golpearse a sí mismo en vez de atacar,2-5 turnos,Ingenio
+Aturdido,Pierde su siguiente acción,1 turno,Coloso
+Sangrado,Pierde 1/16 de VIDA por turno y no puede recuperar VIDA,4 turnos,Coraza
+Atrapado,No puede cambiar de criatura y pierde 1/16 de VIDA por turno,2-5 turnos,Sigilo
+Asustado,Baja su ATQ un nivel al instante,Inmediato,Depredador
