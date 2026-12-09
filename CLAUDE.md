@@ -148,7 +148,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 ## Estilo de código
 
-- C99, comentarios y mensajes en **español**.
+- C99. Identificadores **nuevos** en inglés (lo existente no se renombra); comentarios y texto del jugador en **español**. Detalle y flujo git (ramas desde `development`, PR, incidencias `WGPSP-n`): skills `write-code` y `cracoa-proyects`.
 - Un módulo por responsabilidad (`creature.c`, `battle.c`, `scene_fusion.c`...), con cabeceras mínimas.
 - Funciones de lógica puras y testeables, sin llamadas a `sce*` (todo lo `sce*` vive en `src/psp/`).
 - Lo que no se implemente del todo se marca con `TODO:` y una línea explicando qué falta.
