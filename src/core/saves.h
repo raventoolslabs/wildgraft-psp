@@ -1,0 +1,53 @@
+/* saves.h — Creaciones guardadas (fusiones). C99 puro, testeable en PC.
+ *
+ * Un guardado almacena lo mínimo para RECONSTRUIR la fusión en el laboratorio:
+ * el nombre que le puso el jugador, los dos donantes (por índice de registro del
+ * bestiario) y el reparto de las 5 partes entre A y B. Se serializa 1:1 como un
+ * bloque con cabecera (magic/version/count) en `ms0:/PSP/GAME/wildgraft/saves.bin`.
+ */
+#ifndef WG_SAVES_H
+#define WG_SAVES_H
+
+#include <stdint.h>
+#include <stddef.h>
+#include "creature.h"   /* WG_NUM_PARTES */
+
+#define WG_GUARDADOS_MAX       20
+#define WG_GUARDADO_NOMBRE_CAP 16    /* 12 visibles + terminador + margen */
+#define WG_MAGIC_GUARDADOS     0x31474757u  /* "WGG1" (little-endian) */
+#define WG_VERSION_GUARDADOS   1
+
+typedef struct {
+    char     nombre[WG_GUARDADO_NOMBRE_CAP]; /* ASCII, terminado en '\0' */
+    uint16_t donante_a, donante_b;           /* índices de registro del bestiario */
+    uint8_t  pick[WG_NUM_PARTES];            /* 0 = A, 1 = B, por Parte */
+    uint8_t  _pad;                           /* alineación estable (2) */
+} Guardado;                                  /* 26 bytes */
+
+typedef struct {
+    uint32_t magic;
+    uint16_t version;
+    uint16_t count;
+    Guardado items[WG_GUARDADOS_MAX];
+} Guardados;
+
+/* Deja la colección vacía y con cabecera válida. */
+void guardados_init(Guardados *g);
+
+/* Añade `item` al final. Devuelve el índice (0..) o <0 si está llena. */
+int  guardados_add(Guardados *g, const Guardado *item);
+
+/* Busca un guardado que produzca la MISMA fusión que `clave`: mismo donante en
+ * cada una de las 5 partes (da igual el nombre y el orden A/B: A=Delfín,B=Orca
+ * con cabeza de B equivale a A=Orca,B=Delfín con cabeza de A). Devuelve su
+ * índice o -1 si no hay ninguno. */
+int  guardados_buscar(const Guardados *g, const Guardado *clave);
+
+/* Borra el guardado `i` (desplaza los siguientes). */
+void guardados_remove(Guardados *g, int i);
+
+/* ¿Es `buf` (de `size` bytes) un blob de guardados válido? 0 = sí, <0 = no
+ * (tamaño/magic/version/count). Úsalo al cargar el fichero antes de usarlo. */
+int  guardados_validar(const void *buf, size_t size);
+
+#endif /* WG_SAVES_H */

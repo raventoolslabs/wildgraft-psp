@@ -22,6 +22,14 @@ ffmpeg -y -loglevel error -i data/logo.png \
   -vf "scale=256:256:force_original_aspect_ratio=decrease,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba" \
   -f rawvideo -pix_fmt rgba assets/title.raw
 
+# logo.raw: logo de marca (quimera) para la pantalla de título, 512x256 RGBA8888.
+if [ -f data/logo_wildgraft.png ]; then
+    echo ">> logo.raw (512x256 RGBA8888)"
+    ffmpeg -y -loglevel error -i data/logo_wildgraft.png \
+      -vf "scale=512:256:force_original_aspect_ratio=decrease,pad=512:256:(ow-iw)/2:(oh-ih)/2:color=black@0.0,format=rgba" \
+      -f rawvideo -pix_fmt rgba assets/logo.raw
+fi
+
 # font.raw: copiar del PSPSDK si falta (byte-order RGBA = GU_PSM_8888)
 if [ ! -f assets/font.raw ] && [ -n "${PSPDEV:-}" ] && [ -f "$PSPDEV/psp/sdk/samples/gu/text/font.raw" ]; then
     echo ">> font.raw (desde PSPSDK)"

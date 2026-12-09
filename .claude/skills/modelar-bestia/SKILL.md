@@ -22,6 +22,9 @@ esta skill (léelas antes de escribir el primer modelo de la sesión):
 - `references/planes_corporales.md` — puntos de partida por tipo de cuerpo
   (cuadrúpedo, ave, cetáceo/pez, bípedo erguido, excavador, serpiente,
   insecto/arácnido, cefalópodo) con coordenadas y anclajes que funcionan.
+- `references/referencias.md` — **si el usuario aporta un modelo 3D o fotos**:
+  cómo medirlos con `tools/referencia.py` (proporciones, secciones, paleta) y
+  reconstruir con el DSL (no se importa la malla). Léela solo en ese caso.
 
 ## Ritmo: calidad sin perder tiempo
 
@@ -44,6 +47,16 @@ en mirar. Lo que más alarga el trabajo es dar vueltas a ciegas, así que:
   generación). Pon las láminas en piezas pequeñas (patas, cola, extra).
 
 ## Flujo de trabajo
+
+### 0. ¿Hay referencia 3D o fotos? (opcional)
+Si el usuario aporta un modelo 3D (`input/3d/<nombre>/`, OBJ + texturas) o fotos,
+mídelo antes de diseñar: `python3 tools/referencia.py input/3d/<nombre> --silueta
+/ruta/ref.png` da proporciones, secciones (mismas columnas que `perfil.py`), ojos y
+la paleta real de la piel. Se **reconstruye en el DSL, no se importa la malla**
+(las piezas tienen que intercambiarse en las fusiones). Toma solo lo que se lea a
+150 px; la pose y la paleta final son decisiones de diseño. Detalle y límites en
+`references/referencias.md`. Sin referencia, sigue con el plan corporal más
+parecido de `references/planes_corporales.md`.
 
 ### 1. Datos del animal
 Busca su fila en `data/bestiario.csv`: `id`, `tipo1/tipo2`, `tamano`,
@@ -109,6 +122,8 @@ un ángulo lo enseña otro (orejas que atraviesan la cabeza, patas que salen del
 vientre, aletas al revés). Usa `Read` sobre el PNG. Una pose animada (`-t 1.3`)
 basta en la última vuelta. Para revisar un detalle (pies, ojos, dientes) acerca
 con `-z 2` (o 3) en vez de recortar imágenes. Ver "Ritmo" arriba: ~3 vueltas.
+Si tienes referencia, el visor a `-r 0` (perfil) se superpone con la silueta que
+da `tools/referencia.py --silueta` para cotejar proporciones.
 
 Si una mancha o color no sale donde esperas, vuelca el atlas de textura:
 ```bash

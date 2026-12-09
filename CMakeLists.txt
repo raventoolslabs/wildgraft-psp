@@ -24,11 +24,13 @@ add_executable(WildGraft
     src/core/mesh.c
     src/core/creature.c
     src/core/montaje.c
+    src/core/saves.c
     src/psp/gfx.c
     src/psp/input.c
     src/psp/io.c
     src/psp/log.c
     src/psp/text.c
+    src/psp/ui.c
     src/scene/app.c
     src/scene/title_scene.c
     src/scene/lab_scene.c
@@ -61,6 +63,7 @@ endif()
 add_custom_target(data
     COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/convert_data.py
     COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/build_model.py
+    COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/build_font.py
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Generando assets desde data/*.csv"
 )

@@ -58,16 +58,25 @@ if ! cmake --build build 2>&1 | tee "$TMP/build.txt" | grep -q "Built target Wil
 fi
 bash tools/run.sh --linux --no-launch >/dev/null 2>&1
 
+# Deduplica líneas Dump por si un sed anterior las duplicó (eso ROMPE el volcado).
+awk '!(/^DumpFrames = / && f++)' "$INI" > "$INI.t" && mv "$INI.t" "$INI"
+awk '!(/^DumpVideoOutput = / && g++)' "$INI" > "$INI.t" && mv "$INI.t" "$INI"
 sed -i 's/^DumpFrames = .*/DumpFrames = True/; s/^DumpVideoOutput = .*/DumpVideoOutput = True/' "$INI"
+rm -f "$MEM/VIDEO/"*.avi 2>/dev/null                 # evita quedarnos con un AVI viejo
 touch "$TMP/t0"
 flatpak run --command=PPSSPPSDL org.ppsspp.PPSSPP --escape-exit "$DEST/EBOOT.PBP" >"$TMP/ppsspp.txt" 2>&1 &
 PID=$!
-sleep $(( SEG + 6 ))
+sleep $(( SEG + 18 ))                                # margen: arranque (shaders) + render
 kill "$PID" 2>/dev/null; flatpak kill org.ppsspp.PPSSPP 2>/dev/null; pkill -f PPSSPPSDL 2>/dev/null
-sleep 2
+sleep 3
 
-VID="$(find "$MEM" -newer "$TMP/t0" -type f -iname '*.avi' 2>/dev/null | head -1)"
-[ -n "$VID" ] || { echo "ERROR: PPSSPP no volcó vídeo (¿WSLg/DISPLAY?)"; exit 1; }
-ffmpeg -y -loglevel error -ss "$SEG" -i "$VID" -frames:v 1 "$SALIDA"
+# AVI del output EN VIVO (lo que se ve en pantalla, a la resolución interna): el mayor/reciente.
+VID="$(find "$MEM" -newer "$TMP/t0" -type f -iname '*.avi' 2>/dev/null | xargs -r ls -S 2>/dev/null | head -1)"
+[ -n "$VID" ] || { echo "ERROR: PPSSPP no volcó vídeo (¿WSLg/DISPLAY?)"; tail -5 "$TMP/ppsspp.txt"; exit 1; }
+# Frame tardío POR NÚMERO (los primeros son el arranque en negro; la duración suele venir sin cabecera).
+NF="$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$VID" 2>/dev/null)"
+N="$(python3 -c "print(max(0,int(${NF:-0}*0.85)))" 2>/dev/null || echo 0)"
+ffmpeg -y -loglevel error -i "$VID" -vf "select=eq(n\,${N})" -frames:v 1 "$SALIDA" 2>/dev/null \
+    || ffmpeg -y -loglevel error -sseof -0.5 -i "$VID" -frames:v 1 "$SALIDA" 2>/dev/null
 rm -f "$VID"
-[ -f "$SALIDA" ] && echo "-> $SALIDA" || { echo "ERROR: sin frame en el segundo $SEG"; exit 1; }
+[ -f "$SALIDA" ] && echo "-> $SALIDA (frame $N de $NF)" || { echo "ERROR: sin frame"; exit 1; }

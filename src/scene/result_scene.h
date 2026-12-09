@@ -1,4 +1,4 @@
-/* result_scene.h — Muestra la criatura resultante de la última fusión. */
+/* result_scene.h — «Fusión completada»: la criatura recién creada y guardada. */
 #ifndef WG_RESULT_SCENE_H
 #define WG_RESULT_SCENE_H
 
@@ -14,6 +14,7 @@ typedef struct {
     int     mont_ok;
     float rot;
     float t;          /* tiempo de la animación idle (s) */
+    int   scroll;     /* primera fila visible de la lista de ataques */
 } ResultScene;
 
 void    result_scene_init(ResultScene *s, AppContext *app);

@@ -17,9 +17,22 @@ void wg_gfx_begin(void);
 /* Cámara: proyección en perspectiva + vista mirando de `eye` a `center`. */
 void wg_gfx_camera(const float eye[3], const float center[3]);
 
+/* Cámara que confina una criatura a una caja de pantalla (x,y,w,h) sin tocar el
+ * viewport global (robusta a la resolución interna de PPSSPP): scissor + proyección
+ * descentrada. Dibuja después con wg_gfx_draw_montaje; al terminar todas las cajas,
+ * wg_gfx_scissor_full. */
+void wg_gfx_camera_caja(const float eye[3], const float center[3],
+                        int x, int y, int w, int h);
+void wg_gfx_scissor_full(void);
+
+/* Restaura el estado 3D tras el overlay 2D (para dibujar 2D de fondo, luego 3D
+ * encima, y presentar). No abre lista ni limpia. */
+void wg_gfx_resume_3d(void);
+
 /* Opciones de wg_gfx_draw_montaje. */
 #define WG_DIBUJO_SOMBRA   1   /* sombra difusa bajo la criatura (sobre y=0) */
 #define WG_DIBUJO_CONTORNO 2   /* contorno cel-shading (casco invertido) */
+#define WG_DIBUJO_SUELO    4   /* disco de suelo (pedestal lima) bajo la criatura */
 
 /* Dibuja una criatura montada (ver core/montaje.h) con su base en `pos`,
  * girada `rot_y` radianes en Y y escalada `scale` (unidades de modelo -> mundo;
@@ -27,6 +40,12 @@ void wg_gfx_camera(const float eye[3], const float center[3]);
  * idle del instante `t` (segundos; 0 = reposo). `flags` = WG_DIBUJO_*. */
 void wg_gfx_draw_montaje(const Montaje *m, const float pos[3], float rot_y, float scale,
                          float t, int flags);
+
+/* Dibuja un montaje llenando la caja de pantalla (x,y,w,h): lo escala para que
+ * quepa de alto y de ancho (girando) y encuadra la cámara en su centro. Usa
+ * wg_gfx_camera_caja: al terminar todas las cajas, wg_gfx_scissor_full. */
+void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
+                                 float rot_y, float t, int flags);
 
 /* Dibuja un array de vértices indexado ya en espacio-mundo (int16), para el
  * suelo u otros elementos estáticos. */

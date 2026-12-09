@@ -63,3 +63,17 @@ const char *wg_tipo_nombre(unsigned char t) {
     if (t == TIPO_NINGUNO || t >= WG_NUM_TIPOS) return "-";
     return WG_TIPO_NOMBRE[t];
 }
+
+/* --- Guardado de creaciones --- */
+
+void app_guardados_cargar(AppContext *app) {
+    size_t sz = 0;
+    if (wg_io_load_into(WG_SAVES_PATH, &app->guardados, sizeof(Guardados), &sz) != 0 ||
+        guardados_validar(&app->guardados, sz) != 0) {
+        guardados_init(&app->guardados);   /* no existe o inválido: empezar vacío */
+    }
+}
+
+int app_guardados_guardar(const AppContext *app) {
+    return wg_io_save(WG_SAVES_PATH, &app->guardados, sizeof(Guardados));
+}

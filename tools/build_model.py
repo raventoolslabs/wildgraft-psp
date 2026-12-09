@@ -1203,6 +1203,110 @@ def lobo():
     )
 
 
+def tigre():
+    # Tigre (felino depredador, torso ≈ 1,3 de largo): más macizo y bajo que el
+    # lobo, pecho y ancas musculosos, lomo casi nivelado, cabeza ancha y redonda
+    # con hocico corto, carrilleras (mofletes) y orejas pequeñas redondeadas;
+    # patas robustas con zarpas grandes; cola larga y gruesa anillada. Rasgo
+    # firma: RAYAS negras verticales sobre naranja, vientre/pecho/mejillas crema,
+    # anillos y punta negra en la cola. (Proporciones y paleta medidas de la
+    # referencia input/3d/tigre con tools/referencia.py; naranja saturado para
+    # que lea a 150 px.)
+    naranja, nar_osc, crema = "cf7a2c", "9c531d", "ece0c8"
+    blanco, negro, rosa = "f4efe4", "1c160f", "c8897a"
+
+    # Oreja pequeña y REDONDEADA (sin agudos), sobre la coronilla, lado +Z.
+    Bo = (0.82, 0.37, 0.09)
+    Ao = norm((-0.1, 0.92, 0.3))
+    No = norm(sub((0.8, 0.0, 0.6), mul(Ao, dot((0.8, 0.0, 0.6), Ao))))
+    Wo = cross(Ao, No)
+    perfil_oreja = [(-0.065, 0.0), (-0.078, 0.045), (-0.058, 0.08), (-0.025, 0.098),
+                    (0.025, 0.098), (0.058, 0.08), (0.078, 0.045), (0.065, 0.0)]
+
+    def oreja(s):
+        pts = [add(Bo, add(mul(Wo, t), mul(Ao, h))) for t, h in perfil_oreja]
+        pts = [(x, y, z * s) for x, y, z in pts]
+        return Lamina(pts, 0.05, naranja, suave=0.04)
+
+    # Torso por masas: tronco largo, pecho hondo, cruz, escápulas, grupa y muslos
+    # macizos (músculo marcado dentro del presupuesto: define la silueta sin
+    # normal map).
+    torso = [Elip((-0.02, 0.05, 0), (0.62, 0.21, 0.2), naranja, suave=0),               # tronco
+             Elip((0.34, 0.0, 0), (0.33, 0.28, 0.22), naranja, suave=0.14),             # pecho hondo
+             Elip((0.33, 0.15, 0), (0.26, 0.16, 0.19), naranja, suave=0.12),            # cruz/hombros
+             *[Elip((0.2, 0.06, 0.13 * s), (0.2, 0.15, 0.08), naranja, suave=0.12)       # escápulas
+               for s in (1, -1)],
+             Elip((-0.46, 0.06, 0), (0.3, 0.23, 0.21), naranja, rot=(0, 0, -4), suave=0.14),  # grupa
+             *[Elip((-0.48, -0.04, 0.12 * s), (0.24, 0.23, 0.11), naranja, suave=0.1)    # muslos
+               for s in (1, -1)]]
+
+    # Rayas: anchura y largo variables, inclinación alterna leve y mayor densidad;
+    # alternan largas (desde el lomo) y medias (no llegan al espinazo), como un
+    # tigre real (no una reja uniforme). Simétricas en Z (envuelven el cuerpo).
+    raya_def = [(-0.56, 0.09, 0.019, 0.33, 7, 0.9), (-0.49, 0.03, 0.012, 0.2, 4, 0.7),
+                (-0.42, 0.09, 0.02, 0.36, 9, 0.9), (-0.35, 0.04, 0.013, 0.24, -5, 0.75),
+                (-0.28, 0.09, 0.018, 0.36, 6, 0.9), (-0.21, 0.04, 0.012, 0.23, -6, 0.72),
+                (-0.14, 0.09, 0.018, 0.37, 5, 0.9), (-0.07, 0.04, 0.012, 0.24, -5, 0.75),
+                (0.0, 0.09, 0.018, 0.36, 6, 0.9), (0.07, 0.04, 0.013, 0.25, -4, 0.75),
+                (0.14, 0.09, 0.017, 0.35, 5, 0.88), (0.22, 0.05, 0.012, 0.26, -6, 0.75),
+                (0.3, 0.09, 0.016, 0.33, 7, 0.86), (0.4, 0.06, 0.014, 0.28, -4, 0.8)]
+    rayas = [Capa(Elip((x, y, 0), (rx, ry, 0.6), rot=(0, 0, rz)), negro, 0.016, f)
+             for x, y, rx, ry, rz, f in raya_def]
+    return dict(
+        torso=torso,
+        cabeza=[Cono((0.5, 0.07, 0), (0.78, 0.2, 0), 0.21, 0.17, naranja, suave=0),      # cuello grueso
+                Elip((0.87, 0.25, 0), (0.17, 0.16, 0.17), naranja, suave=0.1),           # cráneo ancho
+                Elip((0.95, 0.3, 0), (0.09, 0.038, 0.1), naranja, suave=0.1),            # ceja sutil
+                *[Elip((0.84, 0.14, 0.13 * s), (0.11, 0.12, 0.09), naranja, suave=0.08)   # carrilleras (ruff)
+                  for s in (1, -1)],
+                Elip((0.92, 0.12, 0), (0.14, 0.1, 0.14), naranja, suave=0.08),           # mandíbula ancha
+                Cono((0.97, 0.18, 0), (1.12, 0.165, 0), 0.1, 0.075, naranja, suave=0.07),  # hocico corto
+                Elip((1.06, 0.1, 0), (0.1, 0.05, 0.08), naranja, suave=0.05),            # mentón
+                Elip((1.14, 0.18, 0), (0.03, 0.026, 0.032), rosa, suave=0.03),           # nariz rosada
+                oreja(1), oreja(-1),
+                *ojos((1.0, 0.27, 0.115), 0.023, iris="c8902c", dir=(0.5, 0.1, 1))],
+        # pata robusta digitígrada + zarpa grande
+        pata=[*cadena([(0, 0.05, 0), (0.0, -0.2, 0), (-0.01, -0.44, 0), (0.03, -0.54, 0)],
+                      [0.11, 0.075, 0.056, 0.052], naranja),
+              Elip((0.06, -0.56, 0), (0.08, 0.042, 0.065), naranja, suave=0.04)],
+        # cola larga y gruesa que cuelga con una curva suave
+        cola=[*cadena([(-0.66, 0.08, 0), (-0.82, 0.05, 0), (-0.98, -0.02, 0),
+                       (-1.12, -0.16, 0), (-1.2, -0.34, 0)],
+                      [0.05, 0.07, 0.072, 0.06, 0.038], naranja, suave=0.06)],
+        extra=[],
+        pintura=dict(
+            torso=[Capa(Elip((-0.02, 0.1, 0), (0.6, 0.2, 0.6)), aclarar(naranja, 0.1), 0.15, 0.35),  # flancos más claros
+                   lomo(0.14, nar_osc, 0.1, 0.6),                                        # lomo oscuro
+                   *rayas,
+                   vientre(-0.04, crema, 0.12),                                          # vientre crema
+                   Capa(Elip((0.46, -0.1, 0), (0.14, 0.22, 0.6)), crema, 0.1, 0.85),     # pecho/garganta
+                   Moteado(escala=0.04, fuerza=0.17)],                                   # grano de pelaje
+            cabeza=[Capa(Plano((0.95, 0.11, 0), (-0.5, 1, 0)), blanco, 0.05),            # garganta/mentón
+                    Capa(Elip((1.06, 0.15, 0), (0.1, 0.045, 0.6)), blanco, 0.03, 0.9),   # hocico/labio claro
+                    Capa(Elip((0.99, 0.31, 0), (0.07, 0.035, 0.6)), blanco, 0.03, 0.6),  # sobre los ojos
+                    Capa(Elip((0.9, 0.31, 0), (0.014, 0.12, 0.6)), negro, 0.015, 0.9),   # raya frontal central
+                    Capa(Elip((0.82, 0.3, 0), (0.012, 0.1, 0.6)), negro, 0.015, 0.85),   # raya frontal 2
+                    Capa(Elip((0.75, 0.29, 0), (0.011, 0.08, 0.6)), negro, 0.015, 0.75),  # raya frontal 3 (nuca)
+                    Capa(Elip((0.96, 0.24, 0.13), (0.015, 0.05, 0.05)), negro, 0.015, 0.7),  # raya mejilla/ojo
+                    Capa(Elip((0.82, 0.44, 0.09), (0.05, 0.06, 0.05)), negro, 0.03, 0.8),  # dorso de la oreja
+                    Capa(Elip((0.82, 0.44, 0.09), (0.02, 0.025, 0.03)), blanco, 0.02, 0.9),  # mancha blanca oreja
+                    Capa(Elip((1.135, 0.185, 0), (0.032, 0.03, 0.04)), rosa, 0.012),     # nariz
+                    Moteado(escala=0.045, fuerza=0.1)],
+            patas=[Capa(Plano((0, -0.42, 0), (0, 1, 0)), crema, 0.12, 0.55),             # zarpas más claras
+                   Capa(Elip((0.0, -0.12, 0), (0.014, 0.08, 0.1)), negro, 0.02, 0.5),    # rayas en la pata
+                   Capa(Elip((0.0, -0.3, 0), (0.012, 0.06, 0.1)), negro, 0.02, 0.45),
+                   Moteado(escala=0.04, fuerza=0.12)],
+            cola=[*[Capa(Elip((x, -0.1, 0), (0.02, 0.4, 0.4)), negro, 0.02, 0.85)        # anillos
+                    for x in (-0.8, -0.92, -1.04, -1.14)],
+                  Capa(Elip((-1.2, -0.34, 0), (0.07, 0.07, 0.07)), negro, 0.05),         # punta negra
+                  Moteado(escala=0.05, fuerza=0.12)]),
+        anclas=dict(cabeza=(0.58, 0.1, 0), cola=(-0.66, 0.08, 0), dorso=(0.0, 0.26, 0),
+                    cadera=(0.44, -0.14, 0.13), cadera2=(0.0, -0.14, 0.13), pecho=(0.5, -0.2, 0.15),
+                    lado=(0, 0.04, 0.21), cabeza_top=(0.85, 0.4, 0)),
+        extra_modo="dorso",
+    )
+
+
 def cobra_real():
     # Cobra real erguida en postura de amenaza: el tercio delantero se levanta
     # casi vertical con la capucha abierta y la cabeza en horizontal; el resto
@@ -1306,7 +1410,7 @@ def cobra_real():
 
 MODELOS = {1: delfin, 2: orca, 7: aguila, 8: halcon, 13: topo,
            14: rata_topo, 20: oso_polar, 21: pinguino, 26: camello, 27: fenec,
-           38: lobo, 45: tiburon_blanco, 54: cobra_real, 57: escorpion}
+           38: lobo, 40: tigre, 45: tiburon_blanco, 54: cobra_real, 57: escorpion}
 
 # --------------------------------------------------------------------------
 # Maniquí procedural para el resto del bestiario

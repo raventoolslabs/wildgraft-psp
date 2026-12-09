@@ -46,6 +46,7 @@ if [ "$LAUNCH_ONLY" -eq 0 ]; then
     echo ">> Generando assets"
     python3 tools/convert_data.py
     python3 tools/build_model.py
+    python3 tools/build_font.py
 fi
 
 if [ ! -f "$EBOOT" ]; then

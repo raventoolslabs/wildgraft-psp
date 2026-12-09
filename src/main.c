@@ -116,7 +116,11 @@ int main(void) {
 
     app.font = wg_io_load(WG_BASE "/assets/font.raw", NULL);
     wg_text_set_font(app.font);
+    app.font_small = wg_io_load(WG_BASE "/assets/font_small.raw", NULL);
+    wg_text_set_font_small(app.font_small);
     app.title_tex = wg_io_load(WG_BASE "/assets/title.raw", NULL);
+    app.logo_tex  = wg_io_load(WG_BASE "/assets/logo.raw", NULL);
+    app_guardados_cargar(&app);   /* creaciones guardadas (ms0:) */
 
     wg_log("recursos ok: %d criaturas", app.bestiario.count);
     scene_enter(SCENE_TITLE);

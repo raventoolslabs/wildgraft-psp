@@ -23,9 +23,18 @@ static float norm_axis(unsigned char raw) {
 void wg_input_poll(WgInput *in) {
     SceCtrlData pad;
     sceCtrlReadBufferPositive(&pad, 1);
-    in->buttons = pad.Buttons;
-    in->pressed = pad.Buttons & ~s_prev_buttons; /* flancos de subida */
-    s_prev_buttons = pad.Buttons;
     in->stick_x = norm_axis(pad.Lx);
     in->stick_y = norm_axis(pad.Ly);
+
+    /* El stick analógico cuenta como cruceta (con zona muerta): así la navegación
+     * funciona con el nub además de con la cruceta, en todas las escenas. */
+    unsigned int b = pad.Buttons;
+    if (in->stick_x < -0.5f) b |= PSP_CTRL_LEFT;
+    if (in->stick_x >  0.5f) b |= PSP_CTRL_RIGHT;
+    if (in->stick_y < -0.5f) b |= PSP_CTRL_UP;
+    if (in->stick_y >  0.5f) b |= PSP_CTRL_DOWN;
+
+    in->buttons = b;
+    in->pressed = b & ~s_prev_buttons; /* flancos de subida (incluye el stick) */
+    s_prev_buttons = b;
 }

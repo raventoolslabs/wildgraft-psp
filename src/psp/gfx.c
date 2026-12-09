@@ -54,7 +54,14 @@ static const unsigned short s_floor_idx[6] __attribute__((aligned(16))) = {
 typedef struct { unsigned int color; float x, y, z; } SombraVertex;
 static SombraVertex s_sombra[SOMBRA_SEG + 2] __attribute__((aligned(16)));
 
+/* Suelo circular (pedestal): abanico unitario con degradado lima del centro al
+ * borde + aro en el borde. Colores fijos: se rellenan una vez en wg_gfx_init. */
+#define DISCO_SEG 40
+static SombraVertex s_disco[DISCO_SEG + 2] __attribute__((aligned(16)));
+static SombraVertex s_aro[DISCO_SEG + 1]   __attribute__((aligned(16)));
+
 static ScePspFMatrix4 s_view;                 /* vista de la cámara, sin escala */
+static float s_aspect = (float)WG_SCR_W / (float)WG_SCR_H;  /* aspecto del viewport */
 
 /* Luz: una direccional fija en el mundo + ambiente; el color de vértice hace de
  * material (ambiente y difuso). Se fija entero antes de cada criatura porque el
@@ -119,6 +126,19 @@ void wg_gfx_init(void) {
     }
     sceKernelDcacheWritebackRange(s_sombra, sizeof(s_sombra));
 
+    /* Disco del suelo: lima ~25 % en el centro, ~3 % en el borde; aro ~30 %. */
+    s_disco[0].color = 0x403cf0c8; s_disco[0].x = 0.0f; s_disco[0].y = 0.0f; s_disco[0].z = 0.0f;
+    for (int i = 0; i <= DISCO_SEG; i++) {
+        float a = (float)i * (2.0f * GU_PI / DISCO_SEG);
+        SombraVertex *v = &s_disco[1 + i];
+        v->color = 0x083cf0c8;
+        v->x = cosf(a); v->y = 0.0f; v->z = -sinf(a);
+        s_aro[i].color = 0x503cf0c8;
+        s_aro[i].x = v->x; s_aro[i].y = 0.0f; s_aro[i].z = v->z;
+    }
+    sceKernelDcacheWritebackRange(s_disco, sizeof(s_disco));
+    sceKernelDcacheWritebackRange(s_aro, sizeof(s_aro));
+
     /* El suelo es dato estático que lee la GPU: writeback de la dcache una vez. */
     sceKernelDcacheWritebackRange(s_floor, sizeof(s_floor));
     sceKernelDcacheWritebackRange(s_floor_idx, sizeof(s_floor_idx));
@@ -142,6 +162,59 @@ void wg_gfx_begin(void) {
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 }
 
+/* Cámara que renderiza una criatura DENTRO de una caja de pantalla (x,y,w,h) sin
+ * tocar el viewport global (PPSSPP escala mal viewports pequeños a resolución
+ * interna alta): mantiene el viewport a pantalla completa y confina el modelo con
+ * (1) un scissor a la caja y (2) una proyección DESCENTRADA que mapea el volumen
+ * de vista al subrango NDC de la caja. Robusta a cualquier resolución. */
+void wg_gfx_camera_caja(const float eye[3], const float center[3],
+                        int x, int y, int w, int h) {
+    sceGuEnable(GU_SCISSOR_TEST);          /* reasegura el recorte a la caja */
+    sceGuScissor(x, y, x + w, y + h);
+
+    /* Subrango NDC de la caja (NDC: x derecha, y arriba). */
+    float cx = 2.0f * ((float)x + (float)w * 0.5f) / (float)WG_SCR_W - 1.0f;
+    float cy = 1.0f - 2.0f * ((float)y + (float)h * 0.5f) / (float)WG_SCR_H;
+    float hw = (float)w / (float)WG_SCR_W;
+    float hh = (float)h / (float)WG_SCR_H;
+
+    /* Matriz que escala el NDC [-1,1] al subrango de la caja y lo traslada a su
+     * centro (traslación en la columna w: se multiplica por w de clip). */
+    ScePspFMatrix4 sub;
+    sub.x.x = hw;  sub.x.y = 0;   sub.x.z = 0; sub.x.w = 0;
+    sub.y.x = 0;   sub.y.y = hh;  sub.y.z = 0; sub.y.w = 0;
+    sub.z.x = 0;   sub.z.y = 0;   sub.z.z = 1; sub.z.w = 0;
+    sub.w.x = cx;  sub.w.y = cy;  sub.w.z = 0; sub.w.w = 1;
+
+    sceGumMatrixMode(GU_PROJECTION);
+    sceGumLoadMatrix(&sub);
+    sceGumPerspective(70.0f, (float)w / (float)h, 0.5f, 1000.0f);  /* = sub · P */
+
+    ScePspFVector3 e = {eye[0], eye[1], eye[2]};
+    ScePspFVector3 c = {center[0], center[1], center[2]};
+    ScePspFVector3 up = {0.0f, 1.0f, 0.0f};
+    sceGumMatrixMode(GU_VIEW);
+    sceGumLoadIdentity();
+    sceGumLookAt(&e, &c, &up);
+    sceGumStoreMatrix(&s_view);
+}
+
+/* Restaura el scissor a pantalla completa (tras dibujar en cajas). */
+void wg_gfx_scissor_full(void) {
+    sceGuScissor(0, 0, WG_SCR_W, WG_SCR_H);
+}
+
+/* Restaura el estado de render 3D tras el overlay 2D (sin abrir lista ni
+ * limpiar): para intercalar 2D de fondo -> 3D -> presentar. */
+void wg_gfx_resume_3d(void) {
+    sceGuDisable(GU_TEXTURE_2D);
+    sceGuDisable(GU_BLEND);
+    sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST);
+    sceGuDepthMask(GU_FALSE);
+}
+
 void wg_gfx_camera(const float eye[3], const float center[3]) {
     ScePspFVector3 e = {eye[0], eye[1], eye[2]};
     ScePspFVector3 c = {center[0], center[1], center[2]};
@@ -149,7 +222,7 @@ void wg_gfx_camera(const float eye[3], const float center[3]) {
 
     sceGumMatrixMode(GU_PROJECTION);
     sceGumLoadIdentity();
-    sceGumPerspective(70.0f, (float)WG_SCR_W / (float)WG_SCR_H, 0.5f, 1000.0f);
+    sceGumPerspective(70.0f, s_aspect, 0.5f, 1000.0f);
 
     sceGumMatrixMode(GU_VIEW);
     sceGumLoadIdentity();
@@ -204,10 +277,39 @@ static void sombra(const Montaje *m, const float pos[3], float rot_y, float s) {
     sceGuDisable(GU_BLEND);
 }
 
+/* Disco de suelo bajo el montaje: radio = media huella horizontal (peor caso al
+ * girar) con un poco de margen. No escribe profundidad; la criatura va encima. */
+static void suelo_disco(const Montaje *m, const float pos[3], float s) {
+    float bw = m->max[0] - m->min[0], bd = m->max[2] - m->min[2];
+    float r = 0.42f * sqrtf(bw * bw + bd * bd) * s;
+    ScePspFVector3 t = {pos[0], pos[1] + 0.005f, pos[2]};
+    ScePspFVector3 e = {r, 1.0f, r};
+    sceGumMatrixMode(GU_VIEW);
+    sceGumLoadMatrix(&s_view);
+    sceGumMatrixMode(GU_MODEL);
+    sceGumLoadIdentity();
+    sceGumTranslate(&t);
+    sceGumScale(&e);
+
+    sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_TEXTURE_2D);
+    sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_BLEND);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+    sceGuDepthMask(GU_TRUE);              /* no escribe profundidad */
+    sceGumDrawArray(GU_TRIANGLE_FAN, WG_VTYPE_SOMBRA, DISCO_SEG + 2, 0, s_disco);
+    sceGumDrawArray(GU_LINE_STRIP,   WG_VTYPE_SOMBRA, DISCO_SEG + 1, 0, s_aro);
+    sceGuDepthMask(GU_FALSE);
+    sceGuDisable(GU_BLEND);
+}
+
 void wg_gfx_draw_montaje(const Montaje *m, const float pos[3], float rot_y, float scale,
                          float t, int flags) {
     PoseMat pose[WG_MONTAJE_MAX];
     montaje_pose(m, t, pose);
+
+    if (flags & WG_DIBUJO_SUELO)
+        suelo_disco(m, pos, scale);
 
     if (flags & WG_DIBUJO_SOMBRA)
         sombra(m, pos, rot_y, scale);
@@ -294,4 +396,30 @@ int wg_gfx_finish(void) {
 void wg_gfx_present(void) {
     sceDisplayWaitVblankStart();
     s_draw = sceGuSwapBuffers(); /* muestra el buffer dibujado, devuelve el siguiente */
+}
+
+#define TAN35 0.7002075f   /* tan(35°): mitad del FOV vertical (70°) */
+void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
+                                 float rot_y, float t, int flags) {
+    float bw = m->max[0] - m->min[0];        /* ancho del modelo */
+    float bd = m->max[2] - m->min[2];        /* fondo del modelo */
+    float bh = m->max[1] - m->min[1];        /* alto del modelo (min[1]=0) */
+    float horiz = sqrtf(bw * bw + bd * bd);  /* huella horizontal peor caso al girar */
+    if (bh < 0.01f) bh = 0.01f;
+    if (horiz < 0.01f) horiz = 0.01f;
+
+    const float D = 4.0f;                    /* distancia de cámara (poca distorsión) */
+    float ar = (float)w / (float)h;
+    float half_v = D * TAN35;                /* semialto visible a z=0 */
+    float s_alto  = 1.55f * half_v / bh;          /* que quepa en alto */
+    float s_ancho = 1.55f * half_v * ar / horiz;  /* que quepa en ancho */
+    float s = (s_alto < s_ancho ? s_alto : s_ancho) * 0.80f;  /* margen para la animación */
+
+    float cy = bh * s * 0.5f;                /* centro vertical del modelo en mundo */
+    float eye[3]    = { 0.0f, cy + 0.10f * half_v, D };
+    float center[3] = { 0.0f, cy, 0.0f };
+    float pos[3]    = { 0.0f, 0.0f, 0.0f };
+
+    wg_gfx_camera_caja(eye, center, x, y, w, h);
+    wg_gfx_draw_montaje(m, pos, rot_y, s, t, flags);
 }

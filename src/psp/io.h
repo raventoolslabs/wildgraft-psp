@@ -16,6 +16,10 @@ void *wg_io_load(const char *path, size_t *out_size);
  * (incluido si no cabe en `bufsize`). `*out_size` recibe el tamaño leído. */
 int wg_io_load_into(const char *path, void *buf, size_t bufsize, size_t *out_size);
 
+/* Escribe `size` bytes de `buf` en `path` (crea/trunca). Devuelve 0 en éxito,
+ * <0 si falla. Para el guardado de partidas/creaciones. */
+int wg_io_save(const char *path, const void *buf, size_t size);
+
 /* Writeback de la dcache de un rango concreto (datos que leerá la GPU). */
 void wg_io_dcache_writeback(const void *ptr, size_t size);
 

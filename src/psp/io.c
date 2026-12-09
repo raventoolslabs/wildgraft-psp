@@ -33,6 +33,21 @@ int wg_io_load_into(const char *path, void *buf, size_t bufsize, size_t *out_siz
     return 0;
 }
 
+int wg_io_save(const char *path, const void *buf, size_t size) {
+    SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd < 0) {
+        wg_log("io: no se pudo escribir %s (0x%08X)", path, (unsigned)fd);
+        return -1;
+    }
+    int wr = sceIoWrite(fd, buf, (unsigned int)size);
+    sceIoClose(fd);
+    if (wr != (int)size) {
+        wg_log("io: escritura corta de %s (%d/%u)", path, wr, (unsigned)size);
+        return -2;
+    }
+    return 0;
+}
+
 void *wg_io_load(const char *path, size_t *out_size) {
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) {

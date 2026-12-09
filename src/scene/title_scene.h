@@ -10,11 +10,7 @@
 typedef struct {
     AppContext *app;
     int   sel;        /* opción de menú seleccionada */
-    Mesh  bg;         /* criatura de fondo (Delfín) */
-    Montaje bg_m;
-    int   bg_ok;
-    float rot;        /* rotación de la criatura de fondo */
-    float t;          /* tiempo de la animación idle (s) */
+    float t;          /* tiempo (parpadeo del cursor, etc.) */
 } TitleScene;
 
 void    title_scene_init(TitleScene *s, AppContext *app);

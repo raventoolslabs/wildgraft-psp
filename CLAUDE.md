@@ -67,6 +67,7 @@ Después de cada cambio: compila, pasa los tests y, si toca algo visible, lanza 
 - `__attribute__((aligned(16)))` sobre un **struct de vértice** infla su `sizeof` (p.ej. 12→16) y descoloca el stride que lee la GPU. Alinea la **variable/array**, no el tipo.
 - El GU **descarta triángulos con vértices detrás del near-plane** (no recorta): no uses polígonos enormes (suelo) que crucen la cámara; tesela o acótalos.
 - Overlay de texto: usar **GU (sprites texturizados, `src/psp/text.c`)**, no `pspDebugScreen` (escritura por CPU que PPSSPP buffered no compone).
+- Texto **solo a escala entera**: con NEAREST a 480×272 nativos, escalar la fuente a 0,7/0,85 se salta filas (la T se ve como I). PPSSPP lo oculta por su resolución interna (para verlo: `InternalResolution = 1`). `wg_text_draw_scaled` cuantiza: < 0,95 → fuente pequeña 5×7 (`assets/font_small.raw`, de `tools/build_font.py`) a 1:1; si no, la grande ×1/×2. Iconos de botones (✕○△□, cruceta, START): pixel art en la fuente pequeña, vía `wg_ui_boton`/`wg_ui_pista` (`src/psp/ui.c`). Reglas completas de UI y verificación a 1×: skill `.claude/skills/interfaz-psp/`.
 - El GE deduce el **stride del formato**: un vértice solo-posición `GU_VERTEX_16BIT` mide **6 B** (sin relleno). Los structs de vértice deben coincidir exactamente (static asserts en `mesh.h`).
 - La escala de mundo va en la **matriz de VISTA** (`V·S(σ)`), no en la de modelo: así las normales no dependen de que el GE las renormalice. La de modelo queda rígida (ver `matrices_pieza` en `gfx.c`).
 - Luces: `sceGuLight(..., GU_AMBIENT_AND_DIFFUSE, ...)` + `sceGuEnable(GU_LIGHT0)` + `sceGuColorMaterial(GU_AMBIENT|GU_DIFFUSE)`; se fijan antes de cada criatura porque `sceGuColor` (contorno) pisa el material. Apagar `GU_LIGHTING`/`GU_CULL_FACE` para suelo, sombra y texto.
@@ -83,7 +84,8 @@ src/
     gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
     mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
   psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU)
-  scene/              app (contexto+máquina de estados), title_scene, lab_scene, battle_scene (bestiario)
+  scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario)
+                      (tema visual y reglas de texto/botones: skill .claude/skills/interfaz-psp/)
 tools/
   convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
   build_model.py      modelos por partes -> assets/models/<id>.bin (10 a mano + maniquí procedural)
@@ -95,6 +97,7 @@ data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
 assets/data/          *.bin generados (no editar a mano)
 assets/models/        modelos .bin generados
 assets/font.raw       textura de fuente 256x128 RGBA8888 (texto por GU)
+assets/font_small.raw fuente pequeña 5x7 nativa (generada por tools/build_font.py)
 assets/title.raw      logo del título 256x256 RGBA8888 (desde data/logo.png)
 assets/ICON0.PNG      icono del EBOOT (generado desde data/logo.png)
 tests/                tests de lógica (gcc nativo)
@@ -154,6 +157,11 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 ## TODO (próximos pasos, aún no implementados)
 
 - `src/core`: `battle.c` (turnos, PP, estados, STAB). (La fusión ya está en `creature.c`.)
-- Modelar a mano el resto del bestiario en `tools/build_model.py` (hoy 14: ids 1,2,7,8,13,14,20,21,26,27,38,45,54,57, todas con el estilo actual de `Lamina`/`cadena`; el resto es un maniquí procedural).
+- Modelar a mano el resto del bestiario en `tools/build_model.py` (hoy 15: ids 1,2,7,8,13,14,20,21,26,27,38,40,45,54,57, todas con el estilo actual de `Lamina`/`cadena`; el resto es un maniquí procedural).
 - Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
-- Guardado en `ms0:/PSP/GAME/wildgraft/`.
+- Guardado del **progreso de partida** (equipo, nivel/PP) en `ms0:/PSP/GAME/wildgraft/`:
+  entra con el combate. Las **creaciones guardadas** (fusiones nombradas) ya están
+  hechas: modelo `src/core/saves.{c,h}`, escritura `wg_io_save` (`src/psp/io.c`),
+  carga al arrancar (`app_guardados_cargar`) y los modales NOMBRAR/
+  GUARDADOS del laboratorio (`saves.bin`); guardar lleva a la pantalla
+  «Fusión completada» (`result_scene.c`).

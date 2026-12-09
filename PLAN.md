@@ -25,7 +25,7 @@ y la sección "Modelos 3D"). Para modelar bestias: **skill `modelar-bestia`**
   - [x] **Resultado de la fusión** (`result_scene`): la criatura **montada pieza a pieza** con los modelos de cada donante, nombre, tipos, stats, ataques y qué donante aporta cada parte.
   - [x] **Bestiario**: visor de las 100 criaturas (tamaño según `tamano`, zoom con U/D).
 - [x] **Fusión** (`src/core/creature.{h,c}`): tipos, stats ponderadas, nombre, learnset por partes + comodín. Verificada contra una referencia Python en las 10.000 parejas.
-- [x] **Modelos 3D por partes** (ver §4): **14 bestias modeladas a mano** (ids 1 delfín, 2 orca, 7 águila, 8 halcón, 13 topo, 14 rata topo, 20 oso polar, 21 pingüino, 26 camello, 27 fénec, 38 lobo, 45 tiburón blanco, 54 cobra real, 57 escorpión) y **maniquí procedural** para las otras 86.
+- [x] **Modelos 3D por partes** (ver §4): **15 bestias modeladas a mano** (ids 1 delfín, 2 orca, 7 águila, 8 halcón, 13 topo, 14 rata topo, 20 oso polar, 21 pingüino, 26 camello, 27 fénec, 38 lobo, 40 tigre, 45 tiburón blanco, 54 cobra real, 57 escorpión) y **maniquí procedural** para las otras 85. El **tigre (#40)** se reconstruyó en el DSL a partir de su referencia GLB (`input/3d/tigre`) con `tools/referencia.py`: felino copiando `lobo`, rayas negras verticales sobre naranja, vientre crema, cola anillada; 1380 tris.
 - [x] **Render**: luz principal + relleno + ambiente del GU, back-face culling, contorno cel-shading fino (casco invertido, gris muy oscuro), sombra difusa, texturas T8 256×256 con swizzle + CLUT, animación idle.
 - [x] **Herramientas**: visor de PC (`tools/visor.sh`), captura en PPSSPP con entrada simulada y medición de modelos (scripts de la skill `modelar-bestia`).
 
@@ -154,28 +154,46 @@ tokens, 3-4 vueltas.
 
 ---
 
-## 5. Siguiente paso propuesto: modelos 3D de referencia
+## 5. Modelos 3D de referencia — HERRAMIENTA HECHA
 
-El usuario puede aportar animales en 3D para basarse en ellos.
-- **Formato:** OBJ + MTL + textura PNG/JPG (preferido, se lee con Python puro),
-  o glTF 2.0 (`.glb`). STL solo forma. Evitar FBX/.blend/.max (necesitarían Blender/assimp).
-- **Preparación:** pose neutra de pie, simétrico, boca cerrada, ≤ ~100k tris,
-  licencia propia o CC0/CC-BY, nada de juegos/franquicias. Carpeta sugerida
-  `data/referencias/<id>_<nombre>.obj`.
-- **Vía recomendada — referencia:** medir proporciones/secciones/silueta y sacar
-  colores de la textura; reconstruir con el DSL actual (mantiene presupuestos,
-  estilo y compatibilidad de fusiones). Falta: [ ] script en la skill que lea
-  OBJ/glTF y compare secciones/silueta con nuestro modelo.
-- **Vía alternativa — importación directa:** [ ] conversor OBJ → WGM3 (decimar con
-  la QEM existente, hornear textura a T8). Requiere el modelo troceado en las 5
-  piezas (una sola pata) y anclajes compatibles; riesgo de choque de estilo.
-- Probar primero con 1 bestia ya hecha (para comparar) y 1 nueva.
+El usuario puede aportar animales en 3D (o fotos) para basarse en ellos. **Modo
+híbrido**: no hace falta un modelo por bestia; con fotos ortográficas + el plan
+corporal a copiar basta para la mayoría (así se hicieron las 14 a mano). Reserva
+el modelo 3D para cuerpos raros, siluetas difíciles o para recortar iteración.
+
+- **Formato:** OBJ o **glTF 2.0 (`.glb`/`.gltf`)** + texturas (se leen con Python
+  puro + ffmpeg); evitar FBX/.blend. Carpeta `input/3d/<nombre>/` (ignorada por
+  git; son pesados — el normal map de la cobra solo son 9,5 MB).
+- [x] **`tools/referencia.py`** (vía recomendada — **reconstruir, no importar**):
+  lee OBJ y GLB/glTF (en GLB aplica transformaciones de nodos y extrae la BaseColor
+  embebida), normaliza ejes/escala, mide proporciones y **secciones en las mismas
+  columnas que `perfil.py`** (unidades = longitud total), separa los ojos, y extrae
+  la **paleta de la piel muestreando la BaseColor solo por las UV del cuerpo**;
+  `--silueta` saca un PNG para superponer con el visor a `-r 0`.
+  Documentado en `.claude/skills/modelar-bestia/references/referencias.md` y paso
+  0 de `SKILL.md`.
+- **Límites (importante):** la PSP descarta casi todo (sin normal mapping; ~3.000
+  tris por fusión; T8 256 colores). De una referencia solo aprovechas silueta,
+  proporciones, pose, 3 valores de color y rasgos-firma. En cuerpos enroscados las
+  secciones por eje global solo valen en tramos rectos (fíate de proporciones +
+  paleta + silueta). La paleta de un albedo PBR puede salir demasiado oscura: es
+  una medida, no un mandato.
+- **Piloto cobra (hecho):** `input/3d/cobra`. La herramienta confirmó cuerpo muy
+  fino, tercio delantero alzado ~0,30 de la longitud y ojo ≈0,026. Hallazgos: su
+  detalle de escamas vive en un normal map (invisible en PSP), su BaseColor es muy
+  oscura (peor a 150 px que nuestro oliva/crema) y está casi tendida, no en pose
+  de amenaza. Conclusión: `cobra_real` (id 54) ya está en su techo de PSP y **no
+  se cambió**; un retoque de moteado/tono se probó y se revirtió por no leerse a
+  150 px. El valor del flujo está en las 86 bestias que siguen siendo maniquí.
+- **No objetivo — importación directa OBJ → WGM3:** descartada. Una malla entera no
+  se trocea en las 5 piezas intercambiables de las fusiones (núcleo del juego) y
+  chocaría de estilo.
 
 ---
 
 ## 6. Roadmap posterior
 
-- [ ] **Modelos**: las 86 bestias restantes por tandas con la skill (cada tipo de
+- [ ] **Modelos**: las 85 bestias restantes por tandas con la skill (cada tipo de
   cuerpo ya tiene una referencia que copiar; ver tabla en `planes_corporales.md`).
 - [ ] **Combate por turnos** (`src/core/battle.c`): 4 ataques activos, PP, orden por
   VEL, daño (ya existe `combat.c`), STAB ×1.5, 10 estados con inmunidades, nivel máx 50.
@@ -206,6 +224,7 @@ El usuario puede aportar animales en 3D para basarse en ellos.
 | Descripción de cada bestia | `tools/build_model.py` (`MODELOS`, `maniqui()`) |
 | Mallado, pintura, atlas | `tools/modelado.py` |
 | Visor de PC | `tools/visor.{c,sh}` |
+| Medir un modelo/foto de referencia | `tools/referencia.py` (+ `references/referencias.md`) |
 | Skill de modelado | `.claude/skills/modelar-bestia/` |
 
 ## 8. Recordatorios importantes (ver CLAUDE.md para el detalle)
