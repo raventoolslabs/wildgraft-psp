@@ -35,6 +35,9 @@
  * rival: está delante y se ve de espaldas (más estrecha). */
 #define RIVAL_SIZE  0.68f
 #define PLAYER_SIZE (RIVAL_SIZE * 1.8f * R3H / P3H)
+/* Cámara alejada con perspectiva plana: lo que apunta a la cámara no se agranda
+ * ni se sale de su caja. */
+#define CAM_DIST    2.5f
 #define RIVAL_ROT  -2.3f     /* de frente, mirando a la izquierda */
 #define PLAYER_ROT  0.9f     /* de espaldas, mirando a la derecha */
 
@@ -472,10 +475,10 @@ void combat_scene_render(CombatScene *s, float fps) {
     wg_gfx_resume_3d();
     if (s->mont_ok[1] && visible(s, WG_SIDE_RIVAL))
         wg_gfx_draw_montaje_en_caja_tam(&s->mont[1], R3X, R3Y, R3W, R3H, RIVAL_ROT, s->t + 0.7f,
-                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE, 1.0f);
+                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE, CAM_DIST);
     if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
         wg_gfx_draw_montaje_en_caja_tam(&s->mont[0], P3X, P3Y, P3W, P3H, PLAYER_ROT, s->t,
-                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE, 1.0f);
+                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE, CAM_DIST);
     wg_gfx_scissor_full();
 
     /* PASE C (2D): toda la interfaz encima. */
