@@ -18,6 +18,8 @@
 #include "scene/lab_scene.h"
 #include "scene/battle_scene.h"
 #include "scene/result_scene.h"
+#include "scene/battle_select_scene.h"
+#include "scene/combat_scene.h"
 
 PSP_MODULE_INFO("WildGraft", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -46,6 +48,8 @@ static TitleScene  sc_title;
 static LabScene    sc_lab;
 static BattleScene sc_best;
 static ResultScene sc_res;
+static BattleSelectScene sc_bsel;
+static CombatScene sc_combat;
 static SceneId     current;
 
 static void scene_enter(SceneId id) {
@@ -54,6 +58,8 @@ static void scene_enter(SceneId id) {
         case SCENE_LAB:       lab_scene_init(&sc_lab, &app);     break;
         case SCENE_BESTIARIO: battle_scene_init(&sc_best, &app); break;
         case SCENE_RESULTADO: result_scene_init(&sc_res, &app);  break;
+        case SCENE_BATTLE_SELECT: battle_select_scene_init(&sc_bsel, &app); break;
+        case SCENE_BATTLE:    combat_scene_init(&sc_combat, &app); break;
         default: break;
     }
     current = id;
@@ -66,6 +72,8 @@ static SceneId scene_update(const WgInput *in, float dt) {
         case SCENE_LAB:       return lab_scene_update(&sc_lab, in, dt);
         case SCENE_BESTIARIO: return battle_scene_update(&sc_best, in, dt);
         case SCENE_RESULTADO: return result_scene_update(&sc_res, in, dt);
+        case SCENE_BATTLE_SELECT: return battle_select_scene_update(&sc_bsel, in, dt);
+        case SCENE_BATTLE:    return combat_scene_update(&sc_combat, in, dt);
         default: return SCENE_STAY;
     }
 }
@@ -76,6 +84,8 @@ static void scene_render(float fps) {
         case SCENE_LAB:       lab_scene_render(&sc_lab, fps);     break;
         case SCENE_BESTIARIO: battle_scene_render(&sc_best, fps); break;
         case SCENE_RESULTADO: result_scene_render(&sc_res, fps);  break;
+        case SCENE_BATTLE_SELECT: battle_select_scene_render(&sc_bsel, fps); break;
+        case SCENE_BATTLE:    combat_scene_render(&sc_combat, fps); break;
         default: break;
     }
 }
@@ -112,6 +122,20 @@ int main(void) {
         dataset_open(&app.aprendizaje, apr_buf, sz, WG_MAGIC_APRENDIZAJE, sizeof(Aprendizaje)) != 0) {
         app.aprendizaje.count = 0;
         wg_log("aviso: aprendizaje.bin no cargado");
+    }
+
+    /* Estados y tabla de tipos: sin ellos el combate va sin estados y a ×1. */
+    void *est_buf = wg_io_load(WG_BASE "/assets/data/estados.bin", &sz);
+    if (!est_buf ||
+        dataset_open(&app.estados, est_buf, sz, WG_MAGIC_ESTADOS, sizeof(Estado)) != 0) {
+        app.estados.count = 0;
+        wg_log("aviso: estados.bin no cargado");
+    }
+    void *tip_buf = wg_io_load(WG_BASE "/assets/data/tipos.bin", &sz);
+    if (!tip_buf || tipos_open(&app.tipos, tip_buf, sz) != 0) {
+        for (int i = 0; i < WG_NUM_TIPOS; i++)
+            for (int j = 0; j < WG_NUM_TIPOS; j++) app.tipos.m[i][j] = 10;
+        wg_log("aviso: tipos.bin no cargado");
     }
 
     app.font = wg_io_load(WG_BASE "/assets/font.raw", NULL);

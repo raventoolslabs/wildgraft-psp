@@ -52,24 +52,7 @@ void result_scene_init(ResultScene *s, AppContext *app) {
     s->scroll = 0;
     s->mont_ok = 0;
 
-    /* Un slot de modelo por donante distinto; cada ranura apunta al suyo. */
-    const Fusion *f = &app->fusion;
-    int ids[WG_MODEL_SLOTS], ok[WG_MODEL_SLOTS], n = 0;
-    const Mesh *fuente[WG_NUM_PARTES];
-    for (int p = 0; p < WG_NUM_PARTES; p++) {
-        fuente[p] = 0;
-        int id = f->donante_id[p];
-        if (!id) continue;                       /* ranura vacía */
-        int k = 0;
-        while (k < n && ids[k] != id) k++;
-        if (k == n) {
-            ids[n] = id;
-            ok[n] = app_load_model(n, id, &s->mesh[n]);
-            n++;
-        }
-        if (ok[k]) fuente[p] = &s->mesh[k];
-    }
-    s->mont_ok = (montar(fuente, &s->mont) == 0);
+    s->mont_ok = app_montar_fusion(0, &app->fusion, s->mesh, &s->mont, NULL);
 }
 
 SceneId result_scene_update(ResultScene *s, const WgInput *in, float dt) {

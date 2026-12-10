@@ -25,6 +25,8 @@ add_executable(WildGraft
     src/core/creature.c
     src/core/montaje.c
     src/core/saves.c
+    src/core/rng.c
+    src/core/battle.c
     src/psp/gfx.c
     src/psp/input.c
     src/psp/io.c
@@ -36,6 +38,8 @@ add_executable(WildGraft
     src/scene/lab_scene.c
     src/scene/battle_scene.c
     src/scene/result_scene.c
+    src/scene/battle_select_scene.c
+    src/scene/combat_scene.c
 )
 
 target_include_directories(WildGraft PRIVATE src)
