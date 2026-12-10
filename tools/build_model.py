@@ -521,7 +521,7 @@ def rata_topo():
     # el lomo algo grisáceo, vientre más rosado y moteado irregular.
     piel, lomo_c, panza = "e0a99f", "c99a90", "eeb3a8"
     pliegue, brillo, labio = "b07c76", "f2c4ba", "c98a84"
-    diente, encia = "f2e4b4", "7a4a48"
+    diente, encia = "f4dcbc", "7a4a48"
 
     # pliegues de la piel: irregulares (separación, inclinación y fuerza
     # variables), oscuros con un filo claro delante para dar relieve
@@ -532,12 +532,15 @@ def rata_topo():
         pliegues_t += [Capa(Elip((x, -0.07, 0), (0.012, 0.21, 0.6), rot=(0, 0, inc)), pliegue, 0.025, f),
                        Capa(Elip((x + 0.028, -0.07, 0), (0.01, 0.19, 0.6), rot=(0, 0, inc)), brillo, 0.025,
                             f * 0.45)]
-    # incisivos: cada par en una forma (arriba cortos hacia abajo, abajo largos
-    # hacia delante y arriba); el color va pintado encima porque el color de
-    # forma se mezcla con la piel vecina; la raya entre los dos dientes, pintada
-    ejes = (((1.07, -0.1, 0), (1.115, -0.205, 0), 0.04, 0.026), ((1.0, -0.25, 0), (1.16, -0.19, 0), 0.036, 0.024))
-    dientes = [elip_entre(a, b, an, al, diente, suave=0.012) for a, b, an, al in ejes]
-    dientes_r = [elip_entre(a, b, an + 0.01, al + 0.01, diente) for a, b, an, al in ejes]
+    # incisivos: 4 tubos explícitos (en SDF son demasiado finos para la rejilla
+    # y salían como una mancha); color de vértice limpio, sin pintura encima.
+    # Arriba cortos hacia abajo; abajo más largos, hacia delante y arriba.
+    ejes_d = [(pts, rad) for z in (0.022, -0.022)
+              for pts, rad in (([(1.05, -0.1, z), (1.085, -0.16, z), (1.1, -0.215, z)], [0.024, 0.021, 0.016]),
+                               ([(0.97, -0.205, z), (1.06, -0.212, z), (1.14, -0.182, z)], [0.024, 0.021, 0.016]))]
+    dientes = [tubo(pts, rad, diente, lados=5, aplanar=0.7) for pts, rad in ejes_d]
+    # la pintura de la cabeza también tiñe mallas grandes: marfil solo sobre cada diente
+    pinta_d = [Capa(elip_entre(pts[0], pts[-1], 0.035, 0.035, diente), diente, 0.004) for pts, _ in ejes_d]
     return dict(
         torso=[Elip((-0.04, 0.0, 0), (0.7, 0.26, 0.29), piel, suave=0),
                Elip((0.3, -0.01, 0), (0.34, 0.25, 0.29), piel, suave=0.15),      # hombros
@@ -570,10 +573,9 @@ def rata_topo():
                     Capa(Elip((1.078, -0.05, 0.032), (0.008, 0.007, 0.01)), encia, 0.008, 0.3),
                     Capa(Elip((1.078, -0.05, -0.032), (0.008, 0.007, 0.01)), encia, 0.008, 0.3),
                     Capa(Elip((0.95, -0.13, 0), (0.07, 0.008, 0.6), rot=(0, 0, -10)), encia, 0.012, 0.6),
-                    # color de los incisivos, raya entre los dos de cada par y boca entre ambos pares
-                    *[Capa(d, diente, 0.012) for d in dientes_r],
-                    Capa(Elip((1.09, -0.18, 0), (0.1, 0.1, 0.004)), "8a6a38", 0.006, 0.8),
-                    Capa(Elip((1.1, -0.2, 0), (0.045, 0.007, 0.06), rot=(0, 0, 20)), "8a6a38", 0.01, 0.7),
+                    *pinta_d,
+                    # boca: hueco oscuro entre los labios, detrás de los incisivos
+                    Capa(Elip((1.0, -0.175, 0), (0.05, 0.014, 0.05)), encia, 0.012, 0.85),
                     Moteado(escala=0.07, fuerza=0.1, col="b88a82"), Moteado(escala=0.03, fuerza=0.05)],
             patas=[Capa(Elip((0.1, -0.16, 0.055), (0.03, 0.03, 0.06)), brillo, 0.02, 0.8),
                    Moteado(escala=0.04, fuerza=0.08)],
