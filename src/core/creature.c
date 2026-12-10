@@ -36,6 +36,17 @@ int fusion_parte_disponible(const Criatura *d, int p) {
     return 1;
 }
 
+int fusion_slot_options(const Criatura *a, const Criatura *b, int p) {
+    return (fusion_parte_disponible(a, p) ? 1 : 0) | (fusion_parte_disponible(b, p) ? 2 : 0);
+}
+
+int fusion_slot_pick(const Criatura *a, const Criatura *b, int p, int pref, int off) {
+    int opts = fusion_slot_options(a, b, p);
+    if (opts == 3) return pref ? 1 : 0;
+    if (opts == 0 || off) return WG_PICK_NONE;
+    return opts == 1 ? 0 : 1;
+}
+
 /* --- Nombre: mitad (en caracteres) del torso + mitad del de la cabeza --- */
 
 /* strlen acotado (strnlen no es C99). */

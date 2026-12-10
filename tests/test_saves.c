@@ -36,6 +36,8 @@ int main(void) {
     CHECK(guardados_buscar(&g, &q) < 0);
     q = it; q.donante_b = 7;                    /* otro donante B */
     CHECK(guardados_buscar(&g, &q) < 0);
+    q = it; q.pick[PARTE_EXTRA] = WG_PICK_NONE; /* extra desmarcado != extra de A */
+    CHECK(guardados_buscar(&g, &q) < 0);
 
     /* Llenar hasta el tope. */
     for (int i = 1; i < WG_GUARDADOS_MAX; i++)

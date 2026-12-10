@@ -10,6 +10,7 @@
 #define WG_COL_TEXTO    0xffe0e4d8u  /* #d8e4e0  texto principal */
 #define WG_COL_APAGADO  0xffb4b89fu  /* #9fb8b4  texto apagado */
 #define WG_COL_TENUE    0xff969a7fu  /* #7f9a96  texto muy apagado */
+#define WG_COL_DESACTIVADO 0xff3f5552u /* #52553f opción no disponible */
 #define WG_COL_CALIDO   0xffa8d9e8u  /* #e8d9a8  habilidad (cálido) */
 #define WG_COL_SALMON   0xff8a9affu  /* #ff9a8a  nombres de ataque */
 #define WG_COL_FONDO    0xff121007u  /* #071012  fondo profundo */

@@ -165,6 +165,22 @@ int main(void) {
     CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);
     CHECK_EQ_INT(f.tipo2, TIPO_INGENIO);
 
+    /* --- Reparto de ranuras opcionales entre dos donantes --- */
+    const Criatura *halcon = por_nombre(&best, "Halc\xC3\xB3n peregrino");
+    CHECK(halcon != NULL);
+    CHECK_EQ_INT(fusion_slot_options(lobo, aguila, PARTE_EXTRA), 2);    /* solo B */
+    CHECK_EQ_INT(fusion_slot_pick(lobo, aguila, PARTE_EXTRA, 0, 0), 1);
+    CHECK_EQ_INT(fusion_slot_pick(lobo, aguila, PARTE_EXTRA, 0, 1), WG_PICK_NONE);
+    CHECK_EQ_INT(fusion_slot_options(delfin, orca, PARTE_EXTRA), 0);    /* ninguno */
+    CHECK_EQ_INT(fusion_slot_pick(delfin, orca, PARTE_EXTRA, 1, 0), WG_PICK_NONE);
+    if (halcon) {
+        CHECK_EQ_INT(fusion_slot_options(aguila, halcon, PARTE_EXTRA), 3);
+        CHECK_EQ_INT(fusion_slot_pick(aguila, halcon, PARTE_EXTRA, 1, 1), 1);  /* off no aplica */
+        CHECK_EQ_INT(fusion_slot_pick(aguila, halcon, PARTE_EXTRA, 0, 0), 0);
+    }
+    CHECK_EQ_INT(fusion_slot_options(morsa, delfin, PARTE_COLA), 2);
+    CHECK_EQ_INT(fusion_slot_options(morsa, delfin, PARTE_TORSO), 3);
+
     /* Un donante puro conserva sus tipos. */
     for (uint16_t i = 0; i < best.count; i++) {
         const Criatura *c = (const Criatura *)dataset_record(&best, i);

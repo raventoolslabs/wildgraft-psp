@@ -42,6 +42,16 @@ typedef struct {
  * que tenga alas o pinzas (`extra` distinto de "—"). El resto, sí. */
 int fusion_parte_disponible(const Criatura *d, int p);
 
+/* Reparto entre dos donantes A (0) y B (1). WG_PICK_NONE = ranura vacía. */
+#define WG_PICK_NONE 2
+
+/* Máscara de quién puede aportar la parte `p`: bit 0 = A, bit 1 = B. */
+int fusion_slot_options(const Criatura *a, const Criatura *b, int p);
+
+/* Donante efectivo de la ranura `p`: `pref` si ambos tienen la parte; el único
+ * que la tiene salvo que `off` la desmarque; WG_PICK_NONE si ninguno. */
+int fusion_slot_pick(const Criatura *a, const Criatura *b, int p, int pref, int off);
+
 /* Parte que da un tipo de rasgo: COLA para Marino, EXTRA para Aéreo; -1 si no lo es. */
 int trait_part(uint8_t type);
 

@@ -69,17 +69,39 @@ static void reload(LabScene *s, int slot) {
     s->mesh_ok[slot] = app_montar_animal(slot, c->id, &s->mesh[slot], &s->mont[slot]);
 }
 
+static int slot_options(const LabScene *s, int p) {
+    return fusion_slot_options(app_criatura(s->app, s->sel[0]), app_criatura(s->app, s->sel[1]), p);
+}
+
+/* Donante efectivo de la ranura (0, 1 o WG_PICK_NONE). */
+static int slot_pick(const LabScene *s, int p) {
+    return fusion_slot_pick(app_criatura(s->app, s->sel[0]), app_criatura(s->app, s->sel[1]),
+                            p, s->asign[p], s->part_off[p]);
+}
+
+static int fila_activa(const LabScene *s, int fila) {
+    return fila < LAB_FILA_PARTE0 || slot_options(s, fila - LAB_FILA_PARTE0) != 0;
+}
+
+/* Mueve el cursor en `dir` (+1/-1) saltando las filas que no tiene ningún donante. */
+static void mover_fila(LabScene *s, int dir) {
+    int f = s->fila;
+    do f = (f + LAB_NUM_FILAS + dir) % LAB_NUM_FILAS; while (!fila_activa(s, f));
+    s->fila = f;
+}
+
 static void donantes_actuales(const LabScene *s, const Criatura *d[WG_NUM_PARTES]) {
-    for (int p = 0; p < WG_NUM_PARTES; p++)
-        d[p] = app_criatura(s->app, s->sel[s->asign[p]]);
+    for (int p = 0; p < WG_NUM_PARTES; p++) {
+        int k = slot_pick(s, p);
+        d[p] = (k == WG_PICK_NONE) ? 0 : app_criatura(s->app, s->sel[k]);
+    }
 }
 
 static void rebuild_fusion(LabScene *s) {
     const Mesh *fuente[WG_NUM_PARTES];
     for (int p = 0; p < WG_NUM_PARTES; p++) {
-        int slot = s->asign[p];
-        const Criatura *d = app_criatura(s->app, s->sel[slot]);
-        fuente[p] = (s->mesh_ok[slot] && fusion_parte_disponible(d, p)) ? &s->mesh[slot] : 0;
+        int k = slot_pick(s, p);
+        fuente[p] = (k != WG_PICK_NONE && s->mesh_ok[k]) ? &s->mesh[k] : 0;
     }
     s->mont_fusion_ok = (montar(fuente, &s->mont_fusion) == 0);
 }
@@ -103,6 +125,7 @@ void lab_scene_init(LabScene *s, AppContext *app) {
         s->asign[PARTE_COLA]   = 0;
         s->asign[PARTE_CABEZA] = 1;
         s->asign[PARTE_EXTRA]  = 1;
+        memset(s->part_off, 0, sizeof(s->part_off));
         s->fila = LAB_FILA_DONANTE_A;
     }
     s->rot = 0.0f;
@@ -134,7 +157,7 @@ static void clave_actual(const LabScene *s, Guardado *g) {
     memset(g, 0, sizeof *g);
     g->donante_a = (uint16_t)s->sel[0];
     g->donante_b = (uint16_t)s->sel[1];
-    for (int p = 0; p < WG_NUM_PARTES; p++) g->pick[p] = (uint8_t)s->asign[p];
+    for (int p = 0; p < WG_NUM_PARTES; p++) g->pick[p] = (uint8_t)slot_pick(s, p);
 }
 
 /* Teclado de nombre. Si se va a sobrescribir un guardado, arranca con SU nombre;
@@ -184,8 +207,12 @@ static void cargar_guardado(LabScene *s, int i) {
     const Guardado *g = &s->app->guardados.items[i];
     s->sel[0] = g->donante_a;
     s->sel[1] = g->donante_b;
-    for (int p = 0; p < WG_NUM_PARTES; p++) s->asign[p] = g->pick[p];
+    for (int p = 0; p < WG_NUM_PARTES; p++) {
+        s->asign[p] = (g->pick[p] == 1);
+        s->part_off[p] = (g->pick[p] == WG_PICK_NONE);
+    }
     reload(s, 0); reload(s, 1);
+    if (!fila_activa(s, s->fila)) mover_fila(s, +1);
     recalcular_previa(s);
     s->modal = WG_MODAL_NONE;
 }
@@ -242,10 +269,8 @@ SceneId lab_scene_update(LabScene *s, const WgInput *in, float dt) {
     }
     int n = s->app->bestiario.count;
 
-    if (in->pressed & PSP_CTRL_UP)
-        s->fila = (s->fila + LAB_NUM_FILAS - 1) % LAB_NUM_FILAS;
-    if (in->pressed & PSP_CTRL_DOWN)
-        s->fila = (s->fila + 1) % LAB_NUM_FILAS;
+    if (in->pressed & PSP_CTRL_UP)   mover_fila(s, -1);
+    if (in->pressed & PSP_CTRL_DOWN) mover_fila(s, +1);
 
     int dir = 0;
     if (in->pressed & PSP_CTRL_LEFT)  dir = -1;
@@ -255,13 +280,18 @@ SceneId lab_scene_update(LabScene *s, const WgInput *in, float dt) {
         if (dir) {
             int slot = s->fila - LAB_FILA_DONANTE_A;
             s->sel[slot] = (s->sel[slot] + n + dir) % n;
+            memset(s->part_off, 0, sizeof(s->part_off));   /* lo disponible entra por defecto */
             reload(s, slot);
             recalcular_previa(s);
         }
     } else {
         int p = s->fila - LAB_FILA_PARTE0;
-        if (dir) {
+        int opts = slot_options(s, p);
+        if (dir && opts == 3) {
             s->asign[p] ^= 1;                           /* A <-> B */
+            recalcular_previa(s);
+        } else if (dir && opts) {
+            s->part_off[p] ^= 1;                        /* único donante: con o sin la parte */
             recalcular_previa(s);
         }
     }
@@ -332,7 +362,7 @@ static void panel_donante(LabScene *s, int slot, int y) {
     /* Nombre bajo el hueco (y+15+52): grande si cabe, si no pequeño, centrado
      * en la misma línea; flechas < > a los lados. */
     const int yn = y + 70;                                  /* mayúsculas y+73..y+81 */
-    unsigned int fle = foco ? WG_COL_LIMA : 0xff3f5552;
+    unsigned int fle = foco ? WG_COL_LIMA : WG_COL_DESACTIVADO;
     wg_text_draw(AX + 1, yn, fle, "<");
     wg_text_draw(AX + LW - 11, yn, fle, ">");
     wg_ascii_fold(c->nombre, nombre, sizeof(nombre));
@@ -358,20 +388,25 @@ static void panel_reparto(LabScene *s) {
 
     for (int p = 0; p < WG_NUM_PARTES; p++) {
         int foco = (s->fila == LAB_FILA_PARTE0 + p);
+        int opts = slot_options(s, p), pick = slot_pick(s, p);
         int y = RY + 26 + p * 36;
         if (foco) wg_ui_rect(RX + 3, y - 2, RW - 6, 32, 0x2a3cf0c8);
         /* Fuente grande a escala 1: mayúsculas en y+10..y+18, centradas con
          * los botones (y+4..y+24). */
-        wg_text_draw(RX + 6, y + 7, foco ? WG_COL_LIMA : WG_COL_TENUE, ">");
-        wg_text_draw(RX + 18, y + 7, foco ? WG_COL_TEXTO : WG_COL_APAGADO, WG_PARTE_NOMBRE[p]);
+        unsigned int cn = !opts ? WG_COL_DESACTIVADO : foco ? WG_COL_TEXTO : WG_COL_APAGADO;
+        wg_text_draw(RX + 6, y + 7, foco ? WG_COL_LIMA : opts ? WG_COL_TENUE : WG_COL_DESACTIVADO, ">");
+        wg_text_draw(RX + 18, y + 7, cn, WG_PARTE_NOMBRE[p]);
 
+        /* Relleno = elegido; borde de color = disponible sin elegir; gris = ese
+         * donante no tiene la parte. */
         const int bw = 28, bh = 20, by = y + 4, bx[2] = { RX + 78, RX + 110 };
         for (int k = 0; k < 2; k++) {
-            int on = (s->asign[p] == k);
-            if (on) wg_ui_rect(bx[k], by, bw, bh, COL_DON[k]);
-            else    wg_ui_border(bx[k], by, bw, bh, 1, COL_DON[k]);
+            int avail = (opts >> k) & 1, on = (pick == k);
+            unsigned int col = avail ? COL_DON[k] : WG_COL_DESACTIVADO;
+            if (on) wg_ui_rect(bx[k], by, bw, bh, col);
+            else    wg_ui_border(bx[k], by, bw, bh, 1, col);
             char L[2] = { (char)('A' + k), 0 };
-            centrado(bx[k], bw, by + 3, on ? WG_COL_FONDO : COL_DON[k], L, 1.0f);
+            centrado(bx[k], bw, by + 3, on ? WG_COL_FONDO : col, L, 1.0f);
         }
     }
 }
