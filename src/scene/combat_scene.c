@@ -21,19 +21,20 @@
 #define BAR_Y  246
 #define LOW_Y  174           /* zona inferior: ataques / mensajes */
 
-/* Cajas 3D (sin marco: el modelo flota sobre el fondo). */
-#define R3X 284
-#define R3Y 26
-#define R3W 180
-#define R3H 104
-#define P3X 20
-#define P3Y 56            /* arriba la tapa el panel del rival (va encima) */
-#define P3W 190
-#define P3H 116
-/* Misma escala en píxeles para las dos (los modelos comparten unidades: así se
- * ven proporcionadas); la tuya, en primer plano, un 20 % mayor. */
-#define RIVAL_UNIT  0.7f                                 /* altos de caja por unidad */
-#define PLAYER_UNIT (RIVAL_UNIT * 1.2f * R3H / P3H)
+/* Cajas 3D del mismo tamaño (sin marco: el modelo flota sobre el fondo). La del
+ * jugador sube bajo el panel del rival, que se dibuja encima. */
+#define BOX_W 190
+#define BOX_H 108
+#define R3X 280
+#define R3Y 25
+#define P3X 14
+#define P3Y (LOW_Y - 2 - BOX_H)
+/* Tamaño percibido (altos de caja). La tuya se ve de espaldas, más estrecha y
+ * con la caja más vacía: necesita más para sentirse igual (y está delante). */
+#define RIVAL_SIZE  0.55f
+#define PLAYER_SIZE (RIVAL_SIZE * 1.4f)
+#define RIVAL_ROT  -2.3f     /* de frente, mirando a la izquierda */
+#define PLAYER_ROT  0.9f     /* de espaldas, mirando a la derecha */
 
 /* Paneles de estado. */
 #define RPX 8
@@ -468,11 +469,11 @@ void combat_scene_render(CombatScene *s, float fps) {
     /* PASE B (3D): rival de frente (mirando a la izquierda) y tu creación de espaldas. */
     wg_gfx_resume_3d();
     if (s->mont_ok[1] && visible(s, WG_SIDE_RIVAL))
-        wg_gfx_draw_montaje_en_caja_escala(&s->mont[1], R3X, R3Y, R3W, R3H, -2.3f, s->t + 0.7f,
-                                           WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_UNIT);
+        wg_gfx_draw_montaje_en_caja_tam(&s->mont[1], R3X, R3Y, BOX_W, BOX_H, RIVAL_ROT, s->t + 0.7f,
+                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE);
     if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
-        wg_gfx_draw_montaje_en_caja_escala(&s->mont[0], P3X, P3Y, P3W, P3H, 0.9f, s->t,
-                                           WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_UNIT);
+        wg_gfx_draw_montaje_en_caja_tam(&s->mont[0], P3X, P3Y, BOX_W, BOX_H, PLAYER_ROT, s->t,
+                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE);
     wg_gfx_scissor_full();
 
     /* PASE C (2D): UI encima. */

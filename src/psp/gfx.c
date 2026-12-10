@@ -433,14 +433,22 @@ void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
     draw_in_box(m, x, y, w, h, rot_y, t, flags, fit_scale(m, w, h, half_v), half_v, BOX_CAM_D);
 }
 
-void wg_gfx_draw_montaje_en_caja_escala(const Montaje *m, int x, int y, int w, int h,
-                                        float rot_y, float t, int flags, float unit) {
-    (void)w;
+void wg_gfx_draw_montaje_en_caja_tam(const Montaje *m, int x, int y, int w, int h,
+                                     float rot_y, float t, int flags, float size) {
     float half_v = BOX_CAM_D * TAN35;
-    float s = unit * 2.0f * half_v;
-    /* Sin giro continuo: basta con que quepa en alto, con margen para la
-     * perspectiva y la animación. */
+    float bw = m->max[0] - m->min[0];
+    float bd = m->max[2] - m->min[2];
     float bh = m->max[1] - m->min[1];
-    float fit = bh > 0.01f ? 1.6f * half_v / bh : s;
-    draw_in_box(m, x, y, w, h, rot_y, t, flags, s < fit ? s : fit, half_v, BOX_CAM_D);
+    /* Ancho visible con este giro (la cámara mira por -Z). */
+    float wx = fabsf(bw * cosf(rot_y)) + fabsf(bd * sinf(rot_y));
+    if (bh < 0.01f) bh = 0.01f;
+    if (wx < 0.01f) wx = 0.01f;
+    /* Tamaño percibido ~ media geométrica de ancho y alto en pantalla. */
+    float s = size * 2.0f * half_v / sqrtf(wx * bh);
+    /* Que quepa entero, con margen para la perspectiva y la animación. */
+    float fit_h = 0.80f * 2.0f * half_v / bh;
+    float fit_w = 0.80f * 2.0f * half_v * ((float)w / (float)h) / wx;
+    if (s > fit_h) s = fit_h;
+    if (s > fit_w) s = fit_w;
+    draw_in_box(m, x, y, w, h, rot_y, t, flags, s, half_v, BOX_CAM_D);
 }
