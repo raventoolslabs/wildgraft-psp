@@ -5,7 +5,7 @@
 #include "../src/core/dataset.h"
 #include "../src/core/montaje.h"
 
-#define N_ANIMALES 100
+#define N_ANIMALES 20
 static unsigned char *s_buf[N_ANIMALES + 1];
 static Mesh s_mesh[N_ANIMALES + 1];
 static long s_tam[N_ANIMALES + 1];
@@ -73,7 +73,7 @@ int main(void) {
     CHECK(bbuf && dataset_open(&best, bbuf, (size_t)n, WG_MAGIC_BESTIARIO, sizeof(Criatura)) == 0);
     if (!bbuf) WG_TEST_REPORT("montaje");
 
-    /* --- Los 100 modelos cargan, son coherentes con el CSV y caben --- */
+    /* --- Todos los modelos cargan, son coherentes con el CSV y caben --- */
     int peor_animal = 0, max_torso = 0, max_cabeza = 0, max_patas = 0, max_cola = 0, max_extra = 0;
     for (uint16_t i = 0; i < best.count; i++) {
         const Criatura *c = (const Criatura *)dataset_record(&best, i);
@@ -116,10 +116,11 @@ int main(void) {
     CHECK(2 * peor_animal <= 5000);
     CHECK(peor_fusion <= 3000);
 
-    const Mesh *delfin = modelo(1), *orca = modelo(2), *aguila = modelo(7);
-    const Mesh *camello = modelo(26), *fenec = modelo(27);
-    CHECK(delfin && orca && aguila && camello && fenec);
-    if (!delfin || !orca || !aguila || !camello || !fenec) WG_TEST_REPORT("montaje");
+    /* Ids de data/bestiario.csv. */
+    const Mesh *delfin = modelo(4), *lobo = modelo(20), *aguila = modelo(2);
+    const Mesh *fenec = modelo(13);
+    CHECK(delfin && lobo && aguila && fenec);
+    if (!delfin || !lobo || !aguila || !fenec) WG_TEST_REPORT("montaje");
 
     /* --- Delfín: torso (con la dorsal), cabeza, 2 aletas (una reflejada) y cola --- */
     Montaje m;
@@ -134,26 +135,26 @@ int main(void) {
         CHECK(CERCA(a0->off[2], -a1->off[2]));             /* simétricas en Z */
     }
 
-    /* --- Torso de delfín con patas de camello: 4 patas, 2 reflejadas --- */
-    const Mesh *f[WG_MESH_PARTES] = { delfin, delfin, camello, delfin, delfin };
+    /* --- Torso de delfín con patas de lobo: 4 patas, 2 reflejadas --- */
+    const Mesh *f[WG_MESH_PARTES] = { delfin, delfin, lobo, delfin, delfin };
     CHECK_EQ_INT(montar(f, &m), 0);
     CHECK_EQ_INT(contar(&m, PARTE_PATAS), 4);
     int refl = 0;
     for (int i = 0; i < m.n; i++) refl += (m.pieza[i].parte == PARTE_PATAS && m.pieza[i].espejo);
     CHECK_EQ_INT(refl, 2);
     CHECK(CERCA(m.min[1], 0.0f));
-    /* Las patas largas del camello levantan el cuerpo: más alto que el delfín solo. */
+    /* Las patas del lobo levantan el cuerpo: más alto que el delfín solo. */
     Montaje solo;
     montar_animal(delfin, &solo);
     CHECK(m.max[1] > solo.max[1] + 0.2f);
 
-    /* --- Torso de camello con aletas de delfín: 2 piezas de patas --- */
-    const Mesh *g[WG_MESH_PARTES] = { camello, camello, delfin, camello, camello };
+    /* --- Torso de lobo con aletas de delfín: 2 piezas de patas --- */
+    const Mesh *g[WG_MESH_PARTES] = { lobo, lobo, delfin, lobo, lobo };
     CHECK_EQ_INT(montar(g, &m), 0);
     CHECK_EQ_INT(contar(&m, PARTE_PATAS), 2);
 
     /* --- Alas de águila sobre torso de delfín: van al costado del delfín --- */
-    const Mesh *h[WG_MESH_PARTES] = { orca, delfin, delfin, delfin, aguila };
+    const Mesh *h[WG_MESH_PARTES] = { lobo, delfin, delfin, delfin, aguila };
     CHECK_EQ_INT(montar(h, &m), 0);
     CHECK_EQ_INT(contar(&m, PARTE_EXTRA), 2);              /* par */
     const PiezaMontada *tor = buscar(&m, PARTE_TORSO, 0), *ala = buscar(&m, PARTE_EXTRA, 0);
@@ -165,14 +166,14 @@ int main(void) {
     }
 
     /* --- Ranuras vacías: sin cola ni extra no se dibujan --- */
-    const Mesh *v[WG_MESH_PARTES] = { orca, delfin, delfin, NULL, NULL };
+    const Mesh *v[WG_MESH_PARTES] = { lobo, delfin, delfin, NULL, NULL };
     CHECK_EQ_INT(montar(v, &m), 0);
     CHECK_EQ_INT(contar(&m, PARTE_COLA), 0);
     CHECK_EQ_INT(contar(&m, PARTE_EXTRA), 0);
 
     /* --- Pose idle --- */
     {
-        const Mesh *ff[WG_MESH_PARTES] = { fenec, delfin, camello, delfin, aguila };
+        const Mesh *ff[WG_MESH_PARTES] = { fenec, delfin, lobo, delfin, aguila };
         Montaje mp;
         CHECK_EQ_INT(montar(ff, &mp), 0);
         int cab = -1;
@@ -227,7 +228,7 @@ int main(void) {
     }
 
     /* Sin torso -> error. */
-    const Mesh *sin_torso[WG_MESH_PARTES] = { orca, NULL, delfin, delfin, delfin };
+    const Mesh *sin_torso[WG_MESH_PARTES] = { lobo, NULL, delfin, delfin, delfin };
     CHECK(montar(sin_torso, &m) < 0);
 
     /* Buffer corrupto -> rechazado. */

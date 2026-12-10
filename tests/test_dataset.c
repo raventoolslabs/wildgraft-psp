@@ -10,22 +10,27 @@ int main(void) {
     if (best) {
         Dataset ds;
         CHECK_EQ_INT(dataset_open(&ds, best, (size_t)n, WG_MAGIC_BESTIARIO, sizeof(Criatura)), 0);
-        CHECK_EQ_INT(ds.count, 100);
+        CHECK_EQ_INT(ds.count, 20);
         const Criatura *c = (const Criatura *)dataset_record(&ds, 0);
         CHECK_EQ_INT(c->id, 1);
-        CHECK(strcmp(c->nombre, "Delf\xC3\xADn") == 0); /* "Delfín" en UTF-8 */
-        CHECK_EQ_INT(c->tipo1, TIPO_MARINO);
-        CHECK_EQ_INT(c->tipo2, TIPO_INGENIO);
-        CHECK_EQ_INT(c->tamano, TAM_M);
-        CHECK_EQ_INT(c->locomocion, LOC_ALETAS);
+        CHECK(strcmp(c->nombre, "Le\xC3\xB3n") == 0); /* "León" en UTF-8 */
+        CHECK_EQ_INT(c->tipo1, TIPO_DEPREDADOR);
+        CHECK_EQ_INT(c->tipo2, TIPO_DESERTICO);
+        CHECK_EQ_INT(c->tamano, TAM_L);
+        CHECK_EQ_INT(c->locomocion, LOC_4_PATAS);
         CHECK_EQ_INT(c->cola, 1);
-        CHECK_EQ_INT(c->vida, 60);
-        CHECK_EQ_INT(c->atq, 54);
-        CHECK_EQ_INT(c->def, 49);
-        CHECK_EQ_INT(c->vel, 69);
-        CHECK_EQ_INT(c->esp, 73);
+        CHECK_EQ_INT(c->vida, 80);
+        CHECK_EQ_INT(c->atq, 100);
+        CHECK_EQ_INT(c->def, 67);
+        CHECK_EQ_INT(c->vel, 51);
+        CHECK_EQ_INT(c->esp, 52);
         CHECK(strcmp(c->extra, "\xE2\x80\x94") == 0);          /* "—" */
-        CHECK(strcmp(c->rasgo, "Aleta dorsal") == 0);
+        CHECK(strcmp(c->rasgo, "Melena") == 0);
+        /* Los 5 iniciales (ids 1-5) suman 350 de stats. */
+        for (uint16_t i = 0; i < 5; i++) {
+            const Criatura *k = (const Criatura *)dataset_record(&ds, i);
+            CHECK_EQ_INT(k->vida + k->atq + k->def + k->vel + k->esp, 350);
+        }
         /* EXTRA solo admite Alas, Pinzas o "—". */
         for (uint16_t i = 0; i < ds.count; i++) {
             const Criatura *k = (const Criatura *)dataset_record(&ds, i);
@@ -73,11 +78,11 @@ int main(void) {
     if (apr) {
         Dataset ds;
         CHECK_EQ_INT(dataset_open(&ds, apr, (size_t)n, WG_MAGIC_APRENDIZAJE, sizeof(Aprendizaje)), 0);
-        CHECK_EQ_INT(ds.count, 800);
+        CHECK_EQ_INT(ds.count, 160);
         const Aprendizaje *l = (const Aprendizaje *)dataset_record(&ds, 0);
-        CHECK_EQ_INT(l->animal_id, 1);   /* Delfín */
+        CHECK_EQ_INT(l->animal_id, 1);   /* León */
         CHECK_EQ_INT(l->nivel, 1);
-        CHECK_EQ_INT(l->ataque_id, 1);   /* Chapuzón */
+        CHECK_EQ_INT(l->ataque_id, 49);  /* Mordisco */
         free(apr);
     }
 

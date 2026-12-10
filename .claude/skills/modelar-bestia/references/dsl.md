@@ -31,7 +31,7 @@ def fenec():
         extra_modo="cabeza+par",                         # ver §8
     )
 ```
-Se registra en `MODELOS = {id: fenec, ...}`. La función se ejecuta dos veces
+Se registra en `MODELOS = {"Fénec": fenec, ...}` (por el nombre de la columna `animal`, no por id). La función se ejecuta dos veces
 (modelo y versión simplificada para el contorno), así que debe ser pura: nada de
 aleatoriedad sin semilla fija ni estado global.
 
@@ -220,10 +220,10 @@ ojos). Es normal que un detalle pequeño no tenga contorno.
 El test global: 2 animales ≤ 5.000 tris y la peor fusión posible ≤ 3.000
 (incluido el contorno).
 
-## 10. Ejemplo comentado (fénec, id 27)
+## 10. Ejemplo comentado (fénec)
 
 (El fénec aún usa `tubo` y `L`. Para el estilo actual —`Lamina` y `cadena`,
-sin detalles poligonales— mira `delfin()` y `orca()` en `tools/build_model.py`.)
+sin detalles poligonales— mira `delfin()` en `tools/build_model.py` y `orca()` en `tools/descartados/modelos.py`.)
 
 ```python
 def fenec():
