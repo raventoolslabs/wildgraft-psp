@@ -1,13 +1,13 @@
 # Planes corporales: puntos de partida
 
-## Qué bestia copiar (todas en `tools/build_model.py`, estilo actual)
+## Qué bestia copiar (estilo actual; en `tools/build_model.py`, salvo las marcadas † que están en `tools/descartados/modelos.py`)
 | Plan corporal | Copia | Por qué |
 |---|---|---|
-| Cetáceo | `delfin`, `orca` | torso por masas, cabeza que continúa el cuerpo sin escalón, aletas `Lamina`, caudal fundida |
-| Pez | `tiburon_blanco` | caudal vertical, dorsal alta, branquias y boca pintadas, base de cabeza = sección del torso |
+| Cetáceo | `delfin`, `orca`† | torso por masas, cabeza que continúa el cuerpo sin escalón, aletas `Lamina`, caudal fundida |
+| Pez | `tiburon_blanco`† | caudal vertical, dorsal alta, branquias y boca pintadas, base de cabeza = sección del torso |
 | Ave | `aguila`, `halcon` (plantilla `ave(...)`) | pico en `cadena`, garras SDF, alas `Lamina` con primarias, barrado pintado |
-| Cuadrúpedo robusto | `oso_polar` | ancas/hombros, patas columna + pie `Elip`, cola corta visible |
-| Cuadrúpedo de patas largas / cuello | `camello` | cuello en "U" que nace del pecho, rodillas, joroba en el torso |
+| Cuadrúpedo robusto | `oso_polar`† | ancas/hombros, patas columna + pie `Elip`, cola corta visible |
+| Cuadrúpedo de patas largas / cuello | `camello`† | cuello en "U" que nace del pecho, rodillas, joroba en el torso |
 | Cuadrúpedo pequeño | `fenec` | orejas `Lamina` grandes, cola tupida SDF, cara pintada |
 | Cánido / felino (depredador) | `lobo` | patas digitígradas, orejas `Lamina` en la cabeza (sin extra), silla oscura, cola tupida |
 | Serpiente | `cobra_real` | cuerpo en S con `cadena`, tercio delantero alzado, capucha de dos `Lamina` en el torso, bandas simétricas en Z |

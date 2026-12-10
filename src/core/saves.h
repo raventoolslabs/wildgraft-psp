@@ -15,7 +15,7 @@
 #define WG_GUARDADOS_MAX       20
 #define WG_GUARDADO_NOMBRE_CAP 16    /* 12 visibles + terminador + margen */
 #define WG_MAGIC_GUARDADOS     0x31474757u  /* "WGG1" (little-endian) */
-#define WG_VERSION_GUARDADOS   1
+#define WG_VERSION_GUARDADOS   2    /* 2: bestiario renumerado (20 animales) */
 
 typedef struct {
     char     nombre[WG_GUARDADO_NOMBRE_CAP]; /* ASCII, terminado en '\0' */
@@ -38,8 +38,8 @@ void guardados_init(Guardados *g);
 int  guardados_add(Guardados *g, const Guardado *item);
 
 /* Busca un guardado que produzca la MISMA fusión que `clave`: mismo donante en
- * cada una de las 5 partes (da igual el nombre y el orden A/B: A=Delfín,B=Orca
- * con cabeza de B equivale a A=Orca,B=Delfín con cabeza de A). Devuelve su
+ * cada una de las 5 partes (da igual el nombre y el orden A/B: A=Delfín,B=Lobo
+ * con cabeza de B equivale a A=Lobo,B=Delfín con cabeza de A). Devuelve su
  * índice o -1 si no hay ninguno. */
 int  guardados_buscar(const Guardados *g, const Guardado *clave);
 

@@ -92,11 +92,11 @@ En `tools/build_model.py`, junto a las demás bestias a mano:
    Copia la bestia ya modelada más parecida (tabla al principio de
    `references/planes_corporales.md`) y adáptala: es mucho más rápido que
    empezar de cero y hereda anclajes que ya funcionan.
-2. Regístrala en `MODELOS = {id: funcion, ...}`.
+2. Regístrala en `MODELOS = {"Nombre del CSV": funcion, ...}` (por nombre, no por id).
 3. Los auxiliares que solo use este animal, defínelos **dentro** de su función:
    así su caché es independiente. Si creas una plantilla compartida (como
    `ave()`), añádela a la lista `aux` de `_clave()`; una función nueva en el nivel
-   superior del fichero cambia el "código común" y obliga a regenerar los 100
+   superior del fichero cambia el "código común" y obliga a regenerar todos los
    modelos (unos 25 s; no es grave, pero evítalo si no hace falta). Registrar el
    animal en `MODELOS` no invalida a los demás.
 

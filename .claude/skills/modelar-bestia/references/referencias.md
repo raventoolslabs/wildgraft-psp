@@ -98,7 +98,7 @@ tercio delantero que se alza ~0,30 de la longitud, ojo ≈ 0,026 de la longitud
 sobre el frente de la cabeza. **Lecciones**: (1) su detalle de escamas vive en un
 normal map que la PSP no muestra; (2) su BaseColor es muy oscura (serpiente
 melánica), peor a 150 px que nuestro oliva/crema de `cobra_real`; (3) está casi
-tendida, no en la pose de amenaza que elegimos. Resultado: `cobra_real` (id 54) ya
+tendida, no en la pose de amenaza que elegimos. Resultado: `cobra_real` ya
 estaba en su techo de PSP y **no se cambió**; la referencia sirvió para validar la
 herramienta y calibrar expectativas. El valor de este flujo está sobre todo en las
 bestias que aún son maniquí procedural.
