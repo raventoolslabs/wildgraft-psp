@@ -5,6 +5,7 @@
 #include <pspctrl.h>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #define PI 3.14159265358979f
 
@@ -77,6 +78,20 @@ void battle_scene_render(BattleScene *s, float fps) {
     wg_text_draw(8, 42, 0xffd0d0d0, linea);
     snprintf(linea, sizeof(linea), "Habilidad: %s", habil);
     wg_text_draw(8, 60, 0xffa0ffa0, linea);
+
+    /* Partes propias: EXTRA (alas/pinzas) y el rasgo que vive en otra ranura. */
+    static const char guion[] = "\xE2\x80\x94";   /* "—" en UTF-8 */
+    char extra[24], rasgo[24];
+    wg_ascii_fold(c->extra, extra, sizeof(extra));
+    wg_ascii_fold(c->rasgo, rasgo, sizeof(rasgo));
+    int has_extra = strcmp(c->extra, guion) != 0;
+    int has_trait = strcmp(c->rasgo, guion) != 0;
+    if (has_extra || has_trait) {
+        snprintf(linea, sizeof(linea), "%s%s%s%s",
+                 has_extra ? "Extra: " : "", has_extra ? extra : "",
+                 has_trait ? (has_extra ? "   Rasgo: " : "Rasgo: ") : "", has_trait ? rasgo : "");
+        wg_text_draw(8, 78, 0xffa0ffa0, linea);
+    }
 
     snprintf(linea, sizeof(linea), "L/R: criatura   U/D: zoom   O: volver   %.0f fps", fps);
     wg_text_draw(8, 256, 0xffc0c0c0, linea);
