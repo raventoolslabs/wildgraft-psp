@@ -137,7 +137,7 @@ Las piezas se reutilizan en otros cuerpos. Renderiza fusiones con donantes de
 **otro tipo de cuerpo** (formato `cab,tor,pat,col,ext` = ids por ranura, 0 = vacía):
 ```bash
 tools/visor.sh -o /ruta/fus.png -g 360 -c 4 -r -0.6 \
-  <id>,26,<id>,<id>,<id>   26,<id>,26,26,26   <id>,21,7,<id>,<id>   2,<id>,27,1,<id>
+  <id>,20,<id>,<id>,<id>   20,<id>,20,20,20   <id>,19,2,<id>,<id>   3,<id>,13,4,<id>
 ```
 Comprueba que su cabeza queda bien sobre otro torso (el cuello arranca en
 `ANCLA_CABEZA`), que su torso acepta patas ajenas (caderas razonables) y que su
@@ -148,7 +148,7 @@ en las `anclas` (ver `references/dsl.md`).
 ```bash
 bash tools/test.sh          # (= cmake --build build --target test, sin necesitar build/)
 ```
-`test_montaje` valida los 100 modelos: tamaño ≤ 128 KB, secciones alineadas,
+`test_montaje` valida todos los modelos del bestiario: tamaño ≤ 128 KB, secciones alineadas,
 triángulos orientados hacia fuera, cola presente sólo si el CSV la tiene, y el
 **presupuesto global** (2 animales ≤ 5.000 tris, peor fusión posible ≤ 3.000). Si
 falla el presupuesto, recorta la pieza más cara (menos mallas explícitas, menos

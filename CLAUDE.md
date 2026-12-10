@@ -162,7 +162,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 ## TODO (próximos pasos, aún no implementados)
 
 - `src/core`: `battle.c` (turnos, PP, estados, STAB). (La fusión ya está en `creature.c`.)
-- Modelar a mano el resto del bestiario activo en `tools/build_model.py` (hoy 10 de 20: Águila real, Cobra real, Delfín, Rata topo, Halcón peregrino, Topo, Fénec, Escorpión, Pingüino emperador y Lobo; faltan León, Tortuga caimán, Ajolote, Armadillo, Zorro ártico, Abeja, Nutria, Cuervo, Pez piedra y Liebre, que hoy son maniquí). `MODELOS` va **por nombre de animal**, no por id.
+- Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
 - Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
 - Guardado del **progreso de partida** (equipo, nivel/PP) en `ms0:/PSP/GAME/wildgraft/`:
   entra con el combate. Las **creaciones guardadas** (fusiones nombradas) ya están
