@@ -1,19 +1,14 @@
 /* combat.c — Lógica de combate (C99 puro, aritmética entera determinista). */
 #include "combat.h"
 
-#define WG_NO_ESTADO 0xFF
-
-int combat_vida_max(const Criatura *base, int nivel) {
-    /* Fórmula tipo RPG: base de VIDA escala con el nivel.
-     * vida = (base.vida * 2 * nivel)/100 + nivel + 10 */
-    if (nivel < 1) nivel = 1;
-    return (base->vida * 2 * nivel) / 100 + nivel + 10;
+int combat_max_hp(int base_hp, int level) {
+    /* vida = (base * 2 * nivel)/100 + nivel + 10 */
+    if (level < 1) level = 1;
+    return (base_hp * 2 * level) / 100 + level + 10;
 }
 
-void combatiente_init(Combatiente *c, const Criatura *base, int nivel) {
-    c->base = base;
-    c->vida_act = combat_vida_max(base, nivel);
-    c->estado = WG_NO_ESTADO;
+int combat_vida_max(const Criatura *base, int nivel) {
+    return combat_max_hp(base->vida, nivel);
 }
 
 int combat_damage(const DamageInput *in) {

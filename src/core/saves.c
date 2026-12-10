@@ -47,3 +47,27 @@ int guardados_validar(const void *buf, size_t size) {
     if (g->count > WG_GUARDADOS_MAX)      return -4;
     return 0;
 }
+
+int save_donors(const Guardado *g, const Dataset *bestiario,
+                const Criatura *out[WG_NUM_PARTES]) {
+    if (g->donante_a >= bestiario->count || g->donante_b >= bestiario->count) return -1;
+    const Criatura *a = (const Criatura *)dataset_record(bestiario, g->donante_a);
+    const Criatura *b = (const Criatura *)dataset_record(bestiario, g->donante_b);
+    for (int p = 0; p < WG_NUM_PARTES; p++)
+        out[p] = g->pick[p] == WG_PICK_NONE ? NULL : (g->pick[p] ? b : a);
+    return 0;
+}
+
+void save_random(Rng *r, const Dataset *bestiario, Guardado *out) {
+    memset(out, 0, sizeof(*out));
+    int n = bestiario->count;
+    out->donante_a = (uint16_t)rng_range(r, 0, n - 1);
+    out->donante_b = (uint16_t)(n > 1 ? (out->donante_a + rng_range(r, 1, n - 1)) % n : 0);
+    const Criatura *a = (const Criatura *)dataset_record(bestiario, out->donante_a);
+    const Criatura *b = (const Criatura *)dataset_record(bestiario, out->donante_b);
+    for (int p = 0; p < WG_NUM_PARTES; p++) {
+        int opts = fusion_slot_options(a, b, p);
+        out->pick[p] = (uint8_t)(opts == 3 ? rng_range(r, 0, 1)
+                               : opts == 1 ? 0 : opts == 2 ? 1 : WG_PICK_NONE);
+    }
+}

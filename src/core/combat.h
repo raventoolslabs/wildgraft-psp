@@ -5,18 +5,11 @@
 #include "dataset.h"
 #include "typechart.h"
 
-/* Estado de un combatiente en combate. */
-typedef struct {
-    const Criatura *base;
-    int32_t vida_act;   /* VIDA actual (puede superar 255, por eso int32) */
-    uint8_t estado;     /* EstadoID, o 0xFF si ninguno */
-} Combatiente;
-
-/* Inicializa un combatiente a partir de su criatura base y un nivel. */
-void combatiente_init(Combatiente *c, const Criatura *base, int nivel);
-
 /* VIDA máxima calculada para un nivel dado (fórmula estilo RPG). */
 int combat_vida_max(const Criatura *base, int nivel);
+
+/* Igual, a partir de la VIDA base suelta (las fusiones no son una Criatura). */
+int combat_max_hp(int base_hp, int level);
 
 /* Entrada para el cálculo de daño. */
 typedef struct {

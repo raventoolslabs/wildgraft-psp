@@ -7,6 +7,7 @@ sin relleno interno). PSP (MIPS) y PC (x86) son little-endian -> mismos bytes.
 Uso:  python3 tools/convert_data.py
 """
 import csv
+import re
 import struct
 import sys
 from pathlib import Path
@@ -126,8 +127,24 @@ def conv_bestiario():
     return ids
 
 
+ESTADO_NINGUNO = 255
+
+
+def status_from_effect(efecto):
+    """Estado alterado (id, prob %) que aplica un ataque según su texto `efecto`.
+    Solo reconoce «N% Estado», «Estado» (con o sin paréntesis) y «Atrapa al rival…»;
+    el resto de efectos no aplica estado (ESTADO_NINGUNO, 0)."""
+    e = efecto.strip()
+    if e.startswith("Atrapa al rival"):
+        return ESTADO_IDX["Atrapado"], 100
+    m = re.fullmatch(r"(?:(\d+)% )?([^(]+?)(?: \(.*\))?", e)
+    if m and m.group(2) in ESTADO_IDX:
+        return ESTADO_IDX[m.group(2)], int(m.group(1) or 100)
+    return ESTADO_NINGUNO, 0
+
+
 def conv_ataques():
-    rec = struct.Struct("<H24sBBBBBBBB58s")  # 92 bytes
+    rec = struct.Struct("<H24sBBBBBBBBB57s")  # 92 bytes
     out, ids = [], {}
     for r in read_csv("ataques.csv"):
         aid = int(r["id"])
@@ -138,8 +155,9 @@ def conv_ataques():
             tipo_id(r["tipo"]), CATEGORIA[r["categoria"].strip()], PARTE[r["parte"].strip()],
             int(r["potencia"]),
             0 if r["precision"].strip() in ("", "—", "-") else int(r["precision"]),
-            int(r["pp"]), int(r["nivel_min"]), 0,
-            fit("efecto", r["efecto"], 58),
+            int(r["pp"]), int(r["nivel_min"]),
+            *status_from_effect(r["efecto"]),
+            fit("efecto", r["efecto"], 57),
         ))
     write_blob(OUT / "ataques.bin", MAGIC_ATAQUES, rec.size, out)
     return ids

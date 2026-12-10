@@ -50,6 +50,7 @@ typedef struct {
 } Criatura;                   /* 104 bytes */
 
 /* --- Ataque --- */
+#define WG_NO_STATUS 0xFF
 typedef struct {
     uint16_t id;
     char     nombre[24];
@@ -60,8 +61,9 @@ typedef struct {
     uint8_t  precision;       /* 0..100 (0 en ataques de Estado) */
     uint8_t  pp;
     uint8_t  nivel_min;
-    uint8_t  reserved;
-    char     efecto[58];
+    uint8_t  status;          /* EstadoID que aplica, o WG_NO_STATUS */
+    uint8_t  status_chance;   /* % de aplicarlo (derivado de `efecto` por el conversor) */
+    char     efecto[57];
 } Ataque;                     /* 92 bytes */
 
 /* --- Estado --- */

@@ -11,10 +11,7 @@ int main(void) {
     CHECK_EQ_INT(combat_vida_max(&c, 1), (60 * 2 * 1) / 100 + 1 + 10);    /* = 11 */
     CHECK_EQ_INT(combat_vida_max(&c, 0), combat_vida_max(&c, 1));         /* clamp a 1 */
 
-    Combatiente cb;
-    combatiente_init(&cb, &c, 50);
-    CHECK_EQ_INT(cb.vida_act, 120);
-    CHECK_EQ_INT(cb.estado, 0xFF);
+    CHECK_EQ_INT(combat_max_hp(60, 50), 120);
 
     /* Daño determinista (roll=100, sin STAB, neutro):
      * base = ((2*50/5+2) * 80 * 100 / 100)/50 + 2 = (22*80)/50 + 2 = 35 + 2 = 37. */

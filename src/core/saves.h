@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "creature.h"   /* WG_NUM_PARTES */
+#include "rng.h"
 
 #define WG_GUARDADOS_MAX       20
 #define WG_GUARDADO_NOMBRE_CAP 16    /* 12 visibles + terminador + margen */
@@ -49,5 +50,14 @@ void guardados_remove(Guardados *g, int i);
 /* ¿Es `buf` (de `size` bytes) un blob de guardados válido? 0 = sí, <0 = no
  * (tamaño/magic/version/count). Úsalo al cargar el fichero antes de usarlo. */
 int  guardados_validar(const void *buf, size_t size);
+
+/* Donantes por Parte del guardado `g` (NULL = ranura vacía). Devuelve <0 si
+ * algún índice de donante se sale del bestiario. */
+int  save_donors(const Guardado *g, const Dataset *bestiario,
+                 const Criatura *out[WG_NUM_PARTES]);
+
+/* Reparto al azar: dos donantes distintos y, en cada ranura, uno de los que
+ * tienen esa parte (vacía solo si ninguno la tiene). Sin nombre. */
+void save_random(Rng *r, const Dataset *bestiario, Guardado *out);
 
 #endif /* WG_SAVES_H */

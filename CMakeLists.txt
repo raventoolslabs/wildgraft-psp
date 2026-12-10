@@ -25,6 +25,8 @@ add_executable(WildGraft
     src/core/creature.c
     src/core/montaje.c
     src/core/saves.c
+    src/core/rng.c
+    src/core/battle.c
     src/psp/gfx.c
     src/psp/input.c
     src/psp/io.c

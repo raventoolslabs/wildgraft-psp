@@ -56,6 +56,23 @@ int main(void) {
         CHECK_EQ_INT(a->potencia, 40);
         CHECK_EQ_INT(a->precision, 100);
         CHECK_EQ_INT(a->pp, 35);
+        CHECK_EQ_INT(a->status, WG_NO_STATUS);   /* efecto «—» */
+        /* Estado derivado del texto `efecto`: «N% Estado» y «Estado» a secas. */
+        int con_pct = 0, sin_pct = 0;
+        for (uint16_t i = 0; i < ds.count; i++) {
+            const Ataque *x = (const Ataque *)dataset_record(&ds, i);
+            if (strcmp(x->efecto, "30% Envenenado") == 0) {
+                CHECK_EQ_INT(x->status, EST_ENVENENADO);
+                CHECK_EQ_INT(x->status_chance, 30);
+                con_pct++;
+            }
+            if (strcmp(x->efecto, "Confundido") == 0) {
+                CHECK_EQ_INT(x->status, EST_CONFUNDIDO);
+                CHECK_EQ_INT(x->status_chance, 100);
+                sin_pct++;
+            }
+        }
+        CHECK(con_pct > 0 && sin_pct > 0);
         free(atk);
     }
 
