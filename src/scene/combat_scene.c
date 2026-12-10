@@ -21,18 +21,20 @@
 #define BAR_Y  246
 #define LOW_Y  174           /* zona inferior: ataques / mensajes */
 
-/* Cajas 3D del mismo tamaño (sin marco: el modelo flota sobre el fondo). La del
- * jugador sube bajo el panel del rival, que se dibuja encima. */
-#define BOX_W 190
-#define BOX_H 108
-#define R3X 280
-#define R3Y 25
-#define P3X 14
-#define P3Y (LOW_Y - 2 - BOX_H)
-/* Tamaño percibido (altos de caja). La tuya se ve de espaldas, más estrecha y
- * con la caja más vacía: necesita más para sentirse igual (y está delante). */
-#define RIVAL_SIZE  0.55f
-#define PLAYER_SIZE (RIVAL_SIZE * 1.4f)
+/* Cajas 3D (sin marco: el modelo flota sobre el fondo). La tuya, más cerca de la
+ * cámara: grande y bajando sobre el menú de ataques (se dibuja encima de él). */
+#define R3X 232
+#define R3Y 24
+#define R3W 244
+#define R3H 112
+#define P3X 0
+#define P3Y 40
+#define P3W 240
+#define P3H 192
+/* Tamaño percibido en altos de su caja. La tuya, en píxeles, 1,8 veces la del
+ * rival: está delante y se ve de espaldas (más estrecha). */
+#define RIVAL_SIZE  0.68f
+#define PLAYER_SIZE (RIVAL_SIZE * 1.8f * R3H / P3H)
 #define RIVAL_ROT  -2.3f     /* de frente, mirando a la izquierda */
 #define PLAYER_ROT  0.9f     /* de espaldas, mirando a la derecha */
 
@@ -386,7 +388,7 @@ static void attack_desc(const CombatScene *s) {
 
 static void message_box(const CombatScene *s) {
     char l1[96], l2[96];
-    wg_ui_rect(GX, GY, 480 - 2 * GX, DH, 0x4d000000u);
+    wg_ui_rect(GX, GY, 480 - 2 * GX, DH, 0xff0c0a06u);   /* opaca: tapa a tu bestia */
     wg_ui_border(GX, GY, 480 - 2 * GX, DH, 1, 0x26c4d45fu);
     wg_ui_rect(GX, GY, 2, DH, s->ev[s->ev_i].side == WG_SIDE_PLAYER ? WG_COL_LIMA : WG_COL_NARANJA);
     event_text(s, l1, l2, sizeof l1);
@@ -466,37 +468,40 @@ void combat_scene_render(CombatScene *s, float fps) {
     for (int gx = 0; gx < 480; gx += 16) wg_ui_rect(gx, 0, 1, 272, 0x0dc4d45f);
     for (int gy = 0; gy < 272; gy += 16) wg_ui_rect(0, gy, 480, 1, 0x0dc4d45f);
 
-    /* PASE B (3D): rival de frente (mirando a la izquierda) y tu creación de espaldas. */
+    /* PASE B (3D): el rival, al fondo. */
     wg_gfx_resume_3d();
     if (s->mont_ok[1] && visible(s, WG_SIDE_RIVAL))
-        wg_gfx_draw_montaje_en_caja_tam(&s->mont[1], R3X, R3Y, BOX_W, BOX_H, RIVAL_ROT, s->t + 0.7f,
+        wg_gfx_draw_montaje_en_caja_tam(&s->mont[1], R3X, R3Y, R3W, R3H, RIVAL_ROT, s->t + 0.7f,
                                         WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE);
-    if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
-        wg_gfx_draw_montaje_en_caja_tam(&s->mont[0], P3X, P3Y, BOX_W, BOX_H, PLAYER_ROT, s->t,
-                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE);
     wg_gfx_scissor_full();
 
-    /* PASE C (2D): UI encima. */
+    /* PASE C (2D): cabecera y menú de ataques (tu bestia irá encima). */
     wg_text_begin();
     wg_ui_rect(0, 0, 480, HDR_H, 0x59000000u);
     wg_ui_rect(0, HDR_H, 480, 1, 0x333cf0c8u);
     wg_ui_rombo(12, HDR_H / 2, 4, WG_COL_LIMA);
     wg_text_draw_track(24, 3, WG_COL_LIMA, "COMBATE", 1.0f, 1);
-
-    status_panel(s, WG_SIDE_RIVAL, RPX, RPY);
-    status_panel(s, WG_SIDE_PLAYER, PPX, PPY);
-
     wg_ui_rect(0, LOW_Y, 480, BAR_Y - LOW_Y, 0xbf0b0903u);
     wg_ui_rect(0, LOW_Y, 480, 1, 0x333cf0c8u);
-    if (s->phase == COMBAT_EVENTS) {
-        message_box(s);
-    } else {
+    if (s->phase != COMBAT_EVENTS) {
         for (int i = 0; i < WG_BATTLE_MOVES; i++)
             attack_cell(s, i, GX + (i & 1) * (CW + 6), GY + (i >> 1) * (CH + 3));
         attack_desc(s);
     }
-    footer(s);
 
+    /* PASE D (3D): tu bestia, en primer plano. */
+    wg_gfx_resume_3d();
+    if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
+        wg_gfx_draw_montaje_en_caja_tam(&s->mont[0], P3X, P3Y, P3W, P3H, PLAYER_ROT, s->t,
+                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE);
+    wg_gfx_scissor_full();
+
+    /* PASE E (2D): lo que nunca se tapa (paneles, mensajes, botones, final). */
+    wg_text_begin();
+    status_panel(s, WG_SIDE_RIVAL, RPX, RPY);
+    status_panel(s, WG_SIDE_PLAYER, PPX, PPY);
+    if (s->phase == COMBAT_EVENTS) message_box(s);
+    footer(s);
     if (s->phase == COMBAT_END) end_overlay(s);
 
     wg_gfx_finish();

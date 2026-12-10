@@ -447,7 +447,7 @@ void wg_gfx_draw_montaje_en_caja_tam(const Montaje *m, int x, int y, int w, int 
     float s = size * 2.0f * half_v / sqrtf(wx * bh);
     /* Que quepa entero, con margen para la perspectiva y la animación. */
     float fit_h = 0.80f * 2.0f * half_v / bh;
-    float fit_w = 0.80f * 2.0f * half_v * ((float)w / (float)h) / wx;
+    float fit_w = 0.72f * 2.0f * half_v * ((float)w / (float)h) / wx;
     if (s > fit_h) s = fit_h;
     if (s > fit_w) s = fit_w;
     draw_in_box(m, x, y, w, h, rot_y, t, flags, s, half_v, BOX_CAM_D);
