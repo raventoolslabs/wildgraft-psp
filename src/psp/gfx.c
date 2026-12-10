@@ -167,8 +167,9 @@ void wg_gfx_begin(void) {
  * interna alta): mantiene el viewport a pantalla completa y confina el modelo con
  * (1) un scissor a la caja y (2) una proyección DESCENTRADA que mapea el volumen
  * de vista al subrango NDC de la caja. Robusta a cualquier resolución. */
-void wg_gfx_camera_caja(const float eye[3], const float center[3],
-                        int x, int y, int w, int h) {
+/* Cámara de caja con un campo de visión vertical `fov` (grados). */
+static void camera_box_fov(const float eye[3], const float center[3],
+                           int x, int y, int w, int h, float fov) {
     sceGuEnable(GU_SCISSOR_TEST);          /* reasegura el recorte a la caja */
     sceGuScissor(x, y, x + w, y + h);
 
@@ -188,7 +189,7 @@ void wg_gfx_camera_caja(const float eye[3], const float center[3],
 
     sceGumMatrixMode(GU_PROJECTION);
     sceGumLoadMatrix(&sub);
-    sceGumPerspective(70.0f, (float)w / (float)h, 0.5f, 1000.0f);  /* = sub · P */
+    sceGumPerspective(fov, (float)w / (float)h, 0.5f, 1000.0f);  /* = sub · P */
 
     ScePspFVector3 e = {eye[0], eye[1], eye[2]};
     ScePspFVector3 c = {center[0], center[1], center[2]};
@@ -197,6 +198,11 @@ void wg_gfx_camera_caja(const float eye[3], const float center[3],
     sceGumLoadIdentity();
     sceGumLookAt(&e, &c, &up);
     sceGumStoreMatrix(&s_view);
+}
+
+void wg_gfx_camera_caja(const float eye[3], const float center[3],
+                        int x, int y, int w, int h) {
+    camera_box_fov(eye, center, x, y, w, h, 70.0f);
 }
 
 /* Restaura el scissor a pantalla completa (tras dibujar en cajas). */
@@ -401,13 +407,14 @@ void wg_gfx_present(void) {
 #define TAN35 0.7002075f   /* tan(35°): mitad del FOV vertical (70°) */
 /* Encuadra la cámara en la caja y dibuja con la escala `s` ya decidida. */
 static void draw_in_box(const Montaje *m, int x, int y, int w, int h,
-                        float rot_y, float t, int flags, float s, float half_v, float D) {
+                        float rot_y, float t, int flags, float s, float half_v, float D,
+                        float fov) {
     float bh = m->max[1] - m->min[1];
     float cy = bh * s * 0.5f;                /* centro vertical del modelo en mundo */
     float eye[3]    = { 0.0f, cy + 0.10f * half_v, D };
     float center[3] = { 0.0f, cy, 0.0f };
     float pos[3]    = { 0.0f, 0.0f, 0.0f };
-    wg_gfx_camera_caja(eye, center, x, y, w, h);
+    camera_box_fov(eye, center, x, y, w, h, fov);
     wg_gfx_draw_montaje(m, pos, rot_y, s, t, flags);
 }
 
@@ -430,25 +437,36 @@ static float fit_scale(const Montaje *m, int w, int h, float half_v) {
 void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
                                  float rot_y, float t, int flags) {
     float half_v = BOX_CAM_D * TAN35;        /* semialto visible a z=0 */
-    draw_in_box(m, x, y, w, h, rot_y, t, flags, fit_scale(m, w, h, half_v), half_v, BOX_CAM_D);
+    draw_in_box(m, x, y, w, h, rot_y, t, flags, fit_scale(m, w, h, half_v), half_v, BOX_CAM_D, 70.0f);
 }
 
 void wg_gfx_draw_montaje_en_caja_tam(const Montaje *m, int x, int y, int w, int h,
-                                     float rot_y, float t, int flags, float size) {
+                                     float rot_y, float t, int flags, float size,
+                                     float cam_dist) {
     float half_v = BOX_CAM_D * TAN35;
     float bw = m->max[0] - m->min[0];
     float bd = m->max[2] - m->min[2];
     float bh = m->max[1] - m->min[1];
-    /* Ancho visible con este giro (la cámara mira por -Z). */
+    /* Ancho visible y fondo hacia la cámara con este giro (la cámara mira por -Z). */
     float wx = fabsf(bw * cosf(rot_y)) + fabsf(bd * sinf(rot_y));
+    float dz = fabsf(bw * sinf(rot_y)) + fabsf(bd * cosf(rot_y));
     if (bh < 0.01f) bh = 0.01f;
     if (wx < 0.01f) wx = 0.01f;
+    if (dz < 0.01f) dz = 0.01f;
     /* Tamaño percibido ~ media geométrica de ancho y alto en pantalla. */
     float s = size * 2.0f * half_v / sqrtf(wx * bh);
-    /* Que quepa entero, con margen para la perspectiva y la animación. */
+    /* Que quepa entero, con margen para la perspectiva y la animación... */
     float fit_h = 0.80f * 2.0f * half_v / bh;
     float fit_w = 0.72f * 2.0f * half_v * ((float)w / (float)h) / wx;
+    /* Cámara alejada `k` veces con el campo de visión estrechado lo mismo: igual
+     * encuadre a z=0, pero la perspectiva se aplana (lo cercano no se agranda). */
+    float k = cam_dist < 1.0f ? 1.0f : cam_dist;
+    float D = BOX_CAM_D * k;
+    float fov = 2.0f * atanf(TAN35 / k) * (180.0f / 3.14159265f);
+    /* ...y que lo más cercano nunca cruce la cámara. */
+    float fit_d = 2.0f * D / dz;
     if (s > fit_h) s = fit_h;
     if (s > fit_w) s = fit_w;
-    draw_in_box(m, x, y, w, h, rot_y, t, flags, s, half_v, BOX_CAM_D);
+    if (s > fit_d) s = fit_d;
+    draw_in_box(m, x, y, w, h, rot_y, t, flags, s, half_v, D, fov);
 }

@@ -13,7 +13,7 @@ typedef struct {
     Mesh    mesh[WG_MODEL_SLOTS];
     Montaje mont;
     int     mont_ok;
-    float   t, rot;
+    float   t;
 } BattleSelectScene;
 
 void    battle_select_scene_init(BattleSelectScene *s, AppContext *app);

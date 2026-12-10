@@ -1,8 +1,7 @@
 /* battle_select_scene.c — «Iniciar partida» (provisional): lista de creaciones
- * guardadas con su ficha y preview 3D; ✕ arranca un combate de prueba contra una
+ * guardadas con su ficha (stats) y preview 3D de frente; ✕ arranca un combate de prueba contra una
  * fusión aleatoria. */
 #include "battle_select_scene.h"
-#include "../core/battle.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -33,7 +32,11 @@
 #define M3X (FX + 2)
 #define M3Y (FY + 2)
 #define M3W (FW - 4)
-#define M3H 88
+#define M3H 134         /* la ficha solo lleva nombre, tipos y stats debajo */
+/* De frente a la cámara, apenas girada para que se vea el volumen. */
+#define PREVIEW_ROT  -1.35f
+#define PREVIEW_SIZE 0.9f    /* tamaño percibido, en altos de caja */
+#define PREVIEW_DIST 3.0f    /* cámara alejada: perspectiva plana, se ve entera */
 #define X0 (FX + 8)
 #define X1 (FX + FW - 8)
 
@@ -51,7 +54,6 @@ void battle_select_scene_init(BattleSelectScene *s, AppContext *app) {
     s->app = app;
     s->sel = 0;
     s->t = 0.0f;
-    s->rot = 0.6f;
     load_preview(s);
 }
 
@@ -129,7 +131,6 @@ static void draw_list(const BattleSelectScene *s) {
 }
 
 static void draw_sheet(const BattleSelectScene *s) {
-    const AppContext *app = s->app;
     const Fusion *f = &s->preview;
     char buf[64], name[40];
 
@@ -158,20 +159,6 @@ static void draw_sheet(const BattleSelectScene *s) {
         snprintf(buf, sizeof buf, "%d", val[i]);
         wg_text_draw_scaled(X1 - wg_text_width(buf, 0.7f), yy, 0xffffffffu, buf, 0.7f);
     }
-
-    /* Los ataques con los que entrará al combate (nivel 1). */
-    y += 55;
-    wg_ui_rect(X0, y, X1 - X0, 1, COL_SEP);
-    wg_text_draw_scaled(X0, y + 3, WG_COL_TEAL, "ATAQUES A NIVEL 1", 0.7f);
-    Fighter fi;
-    fighter_init(&fi, f, 1, &app->ataques);
-    for (int i = 0; i < fi.num_moves; i++) {
-        const Ataque *a = ataque_por_id(&app->ataques, fi.moves[i].attack_id);
-        if (!a) continue;
-        wg_ascii_fold(a->nombre, name, sizeof name);
-        int cx = X0 + (i % 2) * ((X1 - X0) / 2);
-        wg_text_draw_scaled(cx, y + 14 + (i / 2) * 10, WG_COL_SALMON, name, 0.7f);
-    }
 }
 
 void battle_select_scene_render(BattleSelectScene *s, float fps) {
@@ -186,8 +173,9 @@ void battle_select_scene_render(BattleSelectScene *s, float fps) {
 
     wg_gfx_resume_3d();
     if (s->mont_ok)
-        wg_gfx_draw_montaje_en_caja(&s->mont, M3X, M3Y, M3W, M3H, s->rot, s->t,
-                                    WG_DIBUJO_SUELO | WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO);
+        wg_gfx_draw_montaje_en_caja_tam(&s->mont, M3X, M3Y, M3W, M3H, PREVIEW_ROT, s->t,
+                                        WG_DIBUJO_SUELO | WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO,
+                                        PREVIEW_SIZE, PREVIEW_DIST);
     wg_gfx_scissor_full();
 
     wg_text_begin();

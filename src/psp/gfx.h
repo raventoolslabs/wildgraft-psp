@@ -49,10 +49,14 @@ void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
 
 /* Como la anterior, pero a tamaño PERCIBIDO fijo: la media geométrica del ancho
  * visible (con ese giro) y el alto mide `size` altos de caja, sin salirse de
- * ella. Varias criaturas con el mismo `size` se sienten del mismo tamaño aunque
- * una sea alta (alas) y otra alargada (combate). */
+ * ella ni acercarse demasiado a la cámara. Varias criaturas con el mismo `size`
+ * se sienten del mismo tamaño aunque una sea alta (alas) y otra alargada.
+ * `cam_dist` (>= 1) aleja la cámara y cierra el campo de visión en la misma
+ * proporción: mismo tamaño, perspectiva más plana (se ve entera aunque un
+ * extremo apunte a la cámara). 1 = perspectiva normal. */
 void wg_gfx_draw_montaje_en_caja_tam(const Montaje *m, int x, int y, int w, int h,
-                                     float rot_y, float t, int flags, float size);
+                                     float rot_y, float t, int flags, float size,
+                                     float cam_dist);
 
 /* Dibuja un array de vértices indexado ya en espacio-mundo (int16), para el
  * suelo u otros elementos estáticos. */
