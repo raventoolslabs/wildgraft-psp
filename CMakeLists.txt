@@ -38,6 +38,8 @@ add_executable(WildGraft
     src/scene/lab_scene.c
     src/scene/battle_scene.c
     src/scene/result_scene.c
+    src/scene/battle_select_scene.c
+    src/scene/combat_scene.c
 )
 
 target_include_directories(WildGraft PRIVATE src)

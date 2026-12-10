@@ -12,7 +12,7 @@
 /* Menú: num + etiqueta (MAYÚSCULAS) + destino + bloqueado. Solo los no
  * bloqueados se pueden seleccionar; el cursor arranca en el primero útil. */
 static const struct { const char *num, *label; SceneId target; int bloqueado; } MENU[] = {
-    { "01", "INICIAR PARTIDA",    SCENE_STAY,       1 },
+    { "01", "INICIAR PARTIDA",    SCENE_BATTLE_SELECT, 0 },  /* TODO: combate de prueba, no la partida real */
     { "02", "CARGAR PARTIDA",     SCENE_STAY,       1 },
     { "03", "LABORATORIO DE ADN", SCENE_LAB,        0 },
     { "04", "BESTIARIO",          SCENE_BESTIARIO,  0 },
@@ -22,7 +22,7 @@ static const struct { const char *num, *label; SceneId target; int bloqueado; } 
 
 void title_scene_init(TitleScene *s, AppContext *app) {
     s->app = app;
-    s->sel = 2;        /* "Laboratorio de ADN" (primer ítem no bloqueado) */
+    s->sel = 0;        /* "Iniciar partida" */
     s->t = 0.0f;
 }
 

@@ -3,6 +3,7 @@
 #include "../psp/io.h"
 #include "../core/gametypes.h"
 #include <stdio.h>
+#include <string.h>
 
 #define WG_BASE "ms0:/PSP/GAME/wildgraft"
 #define MODEL_BUF_SZ 131072  /* el mayor modelo ronda 110 KB (build_model.py lo informa) */
@@ -31,6 +32,39 @@ int app_load_model(int slot, int creature_id, Mesh *out) {
 int app_montar_animal(int slot, int creature_id, Mesh *mesh, Montaje *out) {
     if (!app_load_model(slot, creature_id, mesh)) return 0;
     return montar_animal(mesh, out) == 0;
+}
+
+int app_montar_fusion(int first_slot, const Fusion *f, Mesh meshes[WG_MODEL_SLOTS],
+                      Montaje *out, int *slots_used) {
+    int ids[WG_MODEL_SLOTS], ok[WG_MODEL_SLOTS], n = 0;
+    const Mesh *src[WG_NUM_PARTES];
+    for (int p = 0; p < WG_NUM_PARTES; p++) {
+        src[p] = 0;
+        int id = f->donante_id[p];
+        if (!id) continue;                       /* ranura vacía */
+        int k = 0;
+        while (k < n && ids[k] != id) k++;
+        if (k == n) {
+            if (first_slot + n >= WG_MODEL_SLOTS) continue;
+            ids[n] = id;
+            ok[n] = app_load_model(first_slot + n, id, &meshes[first_slot + n]);
+            n++;
+        }
+        if (ok[k]) src[p] = &meshes[first_slot + k];
+    }
+    if (slots_used) *slots_used = n;
+    return montar(src, out) == 0;
+}
+
+int app_fusion_from_save(const AppContext *app, const Guardado *g, Fusion *out) {
+    const Criatura *d[WG_NUM_PARTES];
+    if (save_donors(g, &app->bestiario, d) != 0 || fusionar(d, out) != 0) return 0;
+    fusion_aprender(out, d, &app->aprendizaje, &app->ataques);
+    if (g->nombre[0]) {
+        strncpy(out->nombre, g->nombre, WG_FUSION_NOMBRE_CAP - 1);
+        out->nombre[WG_FUSION_NOMBRE_CAP - 1] = '\0';
+    }
+    return 1;
 }
 
 void wg_ascii_fold(const char *src, char *dst, int cap) {

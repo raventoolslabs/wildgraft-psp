@@ -15,6 +15,8 @@ typedef enum {
     SCENE_LAB,
     SCENE_BESTIARIO,
     SCENE_RESULTADO,
+    SCENE_BATTLE_SELECT,   /* elegir la creación con la que combatir */
+    SCENE_BATTLE,          /* combate de prueba contra una fusión aleatoria */
     SCENE_QUIT
 } SceneId;
 
@@ -28,6 +30,8 @@ typedef struct {
     Dataset     bestiario;   /* 100 criaturas */
     Dataset     ataques;     /* 120 ataques + comodín (count 0 si no cargó) */
     Dataset     aprendizaje; /* learnset (count 0 si no cargó) */
+    Dataset     estados;     /* estados alterados (count 0 si no cargó) */
+    TablaTipos  tipos;       /* efectividad; neutra (×1) si no cargó */
     const void *font;        /* assets/font.raw  (256x128 RGBA8888) */
     const void *font_small;  /* assets/font_small.raw (256x128 RGBA8888, 5x7) */
     const void *title_tex;   /* assets/title.raw (256x256 RGBA8888) */
@@ -41,6 +45,11 @@ typedef struct {
 
     /* Creaciones guardadas (persisten en ms0:). */
     Guardados       guardados;
+
+    /* Combate de prueba: fusión del jugador [0] y del rival [1]. */
+    Fusion          battle_fusion[2];
+    uint32_t        battle_seed;
+
 } AppContext;
 
 /* Ruta del fichero de guardado en la memstick. */
@@ -56,6 +65,16 @@ int app_load_model(int slot, int creature_id, Mesh *out);
 /* Carga el modelo de `creature_id` en el slot y lo monta como animal completo.
  * Devuelve 1 en éxito, 0 si falla. */
 int app_montar_animal(int slot, int creature_id, Mesh *mesh, Montaje *out);
+
+/* Carga los modelos de los donantes de `f` (uno por donante distinto, desde el
+ * slot `first_slot`, en `meshes[slot]`) y monta la fusión. `*slots_used` = nº
+ * de slots ocupados. Devuelve 1 si el montaje salió bien. */
+int app_montar_fusion(int first_slot, const Fusion *f, Mesh meshes[WG_MODEL_SLOTS],
+                      Montaje *out, int *slots_used);
+
+/* Reconstruye la fusión de un guardado (tipos, stats y ataques). Si el
+ * guardado tiene nombre, la fusión lo toma. Devuelve 1 si salió bien. */
+int app_fusion_from_save(const AppContext *app, const Guardado *g, Fusion *out);
 
 /* --- Utilidades de texto compartidas --- */
 

@@ -8,12 +8,14 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 `CMakeLists.txt` (TITLE), en `WG_BASE` de `src/main.c` y en `tools/*.sh`.
 
 > **Estado actual:** arranca en PPSSPP con **pantalla de título** (logo + menú:
-> Laboratorio de ADN / Bestiario / Salir), un **Laboratorio de ADN** donde se
+> Iniciar partida / Laboratorio de ADN / Bestiario / Salir), un **Laboratorio de ADN** donde se
 > eligen dos donantes A/B y se reparte cada una de las 5 partes entre ellos, una
 > escena de **resultado de la fusión** (modelo placeholder, tipos, stats, ataques)
 > y un **Bestiario** navegable. Todo con texto por GU y controles de teclado
 > (cruceta + X/O/START). La lógica de tipos/daño/fusión está en `src/core` y
-> testeada en PC. El **combate por turnos** todavía NO está implementado.
+> testeada en PC. **Combate por turnos de prueba**: «Iniciar partida» elige una
+> creación guardada y pelea a nivel 1 contra una fusión aleatoria (no es aún el
+> flujo de partida real).
 
 ## Stack (obligatorio)
 
@@ -82,9 +84,11 @@ src/
   main.c              entry PSP: kernel, callbacks, 333 MHz, carga datos, bucle
   core/               LÓGICA C99 PURA (sin PSPSDK) -> testeable en PC
     gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
+    battle.{c,h} (turnos, estados, eventos)  rng.{c,h} (xorshift32)  saves.{c,h} (creaciones)
     mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
   psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU)
-  scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario)
+  scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario),
+                      battle_select_scene (elegir creación), combat_scene (combate)
                       (tema visual y reglas de texto/botones: skill .claude/skills/interfaz-psp/)
 tools/
   convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
@@ -136,6 +140,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - El orden canónico de los 15 tipos está en `src/core/gametypes.h` y DEBE coincidir con la cabecera de `tipos.csv` (el conversor lo verifica).
 - **Nunca** escribas datos de animales, ataques o tipos a mano en C. Si falta un dato, añádelo al CSV.
 - No cambies los nombres de columna de los CSV sin actualizar el conversor.
+- El estado alterado de cada ataque (`Ataque.status`/`status_chance`) lo deduce el conversor del texto `efecto` («30% Envenenado», «Confundido», «Atrapa al rival…»); el resto de efectos aún no tiene lógica.
 - Texto con acentos: los `.bin` guardan UTF-8; el overlay de PPSSPP (`pspDebug`) es ASCII, así que la escena pliega acentos para mostrar (`ascii_fold`).
 
 ## Reglas de diseño ya decididas
@@ -161,7 +166,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 ## TODO (próximos pasos, aún no implementados)
 
-- `src/core`: `battle.c` (turnos, PP, estados, STAB). (La fusión ya está en `creature.c`.)
+- Combate (`battle.c`): objetos (WGPSP-6), efectos de ataque que no son estados (subidas/bajadas de stats, prioridad, multigolpe, clima, curación…), experiencia y niveles, y el flujo de partida real en vez del combate de prueba.
 - Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
 - Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
 - Guardado del **progreso de partida** (equipo, nivel/PP) en `ms0:/PSP/GAME/wildgraft/`:
