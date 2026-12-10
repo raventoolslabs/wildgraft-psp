@@ -13,9 +13,10 @@ fi
 [ -f data/logo.png ] || { echo "ERROR: falta data/logo.png"; exit 1; }
 
 echo ">> ICON0.PNG (144x82)"
-ffmpeg -y -loglevel error -i data/logo.png \
-  -vf "scale=144:82:force_original_aspect_ratio=decrease,pad=144:82:(ow-iw)/2:(oh-ih)/2:color=black" \
-  assets/ICON0.PNG
+# Fondo blanco opaco: con alfa, el XMB deja ver su fondo y lo atenúa en gris al seleccionar.
+ffmpeg -y -loglevel error -f lavfi -i "color=white:s=144x82" -i data/logo.png \
+  -filter_complex "[1:v]scale=144:82:force_original_aspect_ratio=decrease[l];[0:v][l]overlay=(W-w)/2:(H-h)/2:shortest=1,format=rgb24" \
+  -frames:v 1 assets/ICON0.PNG
 
 echo ">> title.raw (256x256 RGBA8888)"
 ffmpeg -y -loglevel error -i data/logo.png \
