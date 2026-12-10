@@ -116,17 +116,18 @@ int main(void) {
     CHECK(2 * peor_animal <= 5000);
     CHECK(peor_fusion <= 3000);
 
-    const Mesh *delfin = modelo(1), *orca = modelo(2), *camello = modelo(26), *fenec = modelo(27);
-    CHECK(delfin && orca && camello && fenec);
-    if (!delfin || !orca || !camello || !fenec) WG_TEST_REPORT("montaje");
+    const Mesh *delfin = modelo(1), *orca = modelo(2), *aguila = modelo(7);
+    const Mesh *camello = modelo(26), *fenec = modelo(27);
+    CHECK(delfin && orca && aguila && camello && fenec);
+    if (!delfin || !orca || !aguila || !camello || !fenec) WG_TEST_REPORT("montaje");
 
-    /* --- Delfín: torso, cabeza, 2 aletas (una reflejada), cola y aleta dorsal --- */
+    /* --- Delfín: torso (con la dorsal), cabeza, 2 aletas (una reflejada) y cola --- */
     Montaje m;
     CHECK_EQ_INT(montar_animal(delfin, &m), 0);
-    CHECK_EQ_INT(m.n, 6);
+    CHECK_EQ_INT(m.n, 5);
     CHECK_EQ_INT(contar(&m, PARTE_PATAS), 2);
     CHECK(buscar(&m, PARTE_PATAS, 0) && buscar(&m, PARTE_PATAS, 1));
-    CHECK_EQ_INT(contar(&m, PARTE_EXTRA), 1);              /* dorsal: no es par */
+    CHECK_EQ_INT(contar(&m, PARTE_EXTRA), 0);              /* EXTRA solo alas o pinzas */
     const PiezaMontada *a0 = buscar(&m, PARTE_PATAS, 0), *a1 = buscar(&m, PARTE_PATAS, 1);
     if (a0 && a1) {
         CHECK(CERCA(a0->off[0], a1->off[0]));
@@ -151,16 +152,16 @@ int main(void) {
     CHECK_EQ_INT(montar(g, &m), 0);
     CHECK_EQ_INT(contar(&m, PARTE_PATAS), 2);
 
-    /* --- Orejas de fénec sobre cabeza de orca: van a la coronilla de la orca --- */
-    const Mesh *h[WG_MESH_PARTES] = { orca, delfin, delfin, delfin, fenec };
+    /* --- Alas de águila sobre torso de delfín: van al costado del delfín --- */
+    const Mesh *h[WG_MESH_PARTES] = { orca, delfin, delfin, delfin, aguila };
     CHECK_EQ_INT(montar(h, &m), 0);
     CHECK_EQ_INT(contar(&m, PARTE_EXTRA), 2);              /* par */
-    const PiezaMontada *cab = buscar(&m, PARTE_CABEZA, 0), *ore = buscar(&m, PARTE_EXTRA, 0);
-    CHECK(cab && ore && cab->mesh == orca && ore->mesh == fenec);
-    if (cab && ore) {
-        const float *top = orca->hdr->ancla[ANCLA_CABEZA_TOP];
-        CHECK(CERCA(ore->off[0] - cab->off[0], top[0]));
-        CHECK(CERCA(ore->off[1] - cab->off[1], top[1]));
+    const PiezaMontada *tor = buscar(&m, PARTE_TORSO, 0), *ala = buscar(&m, PARTE_EXTRA, 0);
+    CHECK(tor && ala && tor->mesh == delfin && ala->mesh == aguila);
+    if (tor && ala) {
+        const float *lado = delfin->hdr->ancla[ANCLA_LADO];
+        CHECK(CERCA(ala->off[0] - tor->off[0], lado[0]));
+        CHECK(CERCA(ala->off[1] - tor->off[1], lado[1]));
     }
 
     /* --- Ranuras vacías: sin cola ni extra no se dibujan --- */
@@ -171,7 +172,7 @@ int main(void) {
 
     /* --- Pose idle --- */
     {
-        const Mesh *ff[WG_MESH_PARTES] = { fenec, delfin, camello, delfin, fenec };
+        const Mesh *ff[WG_MESH_PARTES] = { fenec, delfin, camello, delfin, aguila };
         Montaje mp;
         CHECK_EQ_INT(montar(ff, &mp), 0);
         int cab = -1;
@@ -179,8 +180,7 @@ int main(void) {
         CHECK(cab > 0);
         for (int i = 0; i < mp.n; i++) {
             const PiezaMontada *p = &mp.pieza[i];
-            int esperado = (p->parte == PARTE_TORSO || p->parte == PARTE_PATAS) ? -1
-                         : (p->parte == PARTE_EXTRA) ? cab : 0;   /* orejas -> cabeza */
+            int esperado = (p->parte == PARTE_TORSO || p->parte == PARTE_PATAS) ? -1 : 0;
             CHECK_EQ_INT(p->padre, esperado);
         }
 

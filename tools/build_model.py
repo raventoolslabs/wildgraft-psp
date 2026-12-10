@@ -146,7 +146,11 @@ def delfin():
                Elip((0.6, -0.01, 0), (0.5, 0.27, 0.265), gris, suave=0.2),
                Elip((-0.3, 0.05, 0), (0.62, 0.22, 0.18), gris, suave=0.25),
                Elip((0.2, -0.07, 0), (0.5, 0.25, 0.24), gris, suave=0.15),
-               Elip((-0.76, 0.06, 0), (0.42, 0.15, 0.09), gris, suave=0.15)],
+               Elip((-0.76, 0.06, 0), (0.42, 0.15, 0.09), gris, suave=0.15),
+               # dorsal falciforme: borde de ataque convexo, punta hacia atrás
+               Lamina([(0.36, 0.22, 0), (0.22, 0.37, 0), (0.06, 0.5, 0), (-0.1, 0.6, 0),
+                       (-0.28, 0.66, 0), (-0.22, 0.54, 0), (-0.16, 0.4, 0), (-0.18, 0.22, 0)],
+                      0.06, aleta, agudos=(4,), suave=0.04)],
         # cabeza: cono que sigue el afinado del tronco (misma sección en la
         # junta) + melón + garganta + pico corto con pliegue neto
         cabeza=[Cono((0.74, -0.01, 0), (1.22, 0.0, 0), 0.272, 0.12, gris, suave=0),
@@ -163,12 +167,11 @@ def delfin():
                        (-1.64, 0.065, -0.13), (-1.69, 0.065, -0.3), (-1.72, 0.065, -0.44),
                        (-1.54, 0.065, -0.32), (-1.4, 0.065, -0.16)],
                       0.045, aleta, agudos=(3, 6, 9), curva=0.01, suave=0.06)],
-        # dorsal falciforme: borde de ataque convexo, punta hacia atrás
-        extra=[Lamina([(0.36, 0.22, 0), (0.22, 0.37, 0), (0.06, 0.5, 0), (-0.1, 0.6, 0),
-                       (-0.28, 0.66, 0), (-0.22, 0.54, 0), (-0.16, 0.4, 0), (-0.18, 0.22, 0)],
-                      0.06, aleta, agudos=(4,))],
+        extra=[],
         pintura=dict(
-            torso=[*contrasombra(), Moteado(escala=0.1, fuerza=0.05)],
+            torso=[*contrasombra(),
+                   Capa(Elip((-0.26, 0.64, 0), (0.12, 0.1, 0.3)), oscurecer(aleta, 0.7), 0.08, 0.6),
+                   Moteado(escala=0.1, fuerza=0.05)],
             cabeza=[*contrasombra(),
                     # pico algo más oscuro
                     Capa(Elip((1.56, -0.03, 0), (0.12, 0.05, 0.8)), oscuro, 0.06, 0.6),
@@ -181,13 +184,10 @@ def delfin():
             patas=[Capa(Plano((0, 0, 0), cara), aclarar(aleta, 0.55), 0.006),
                    Moteado(escala=0.1, fuerza=0.05)],
             cola=[*contrasombra(), Capa(Elip((-1.6, 0.06, 0), (0.25, 0.1, 0.6)), capa, 0.1, 0.5),
-                  Moteado(escala=0.1, fuerza=0.05)],
-            extra=[Capa(Elip((-0.26, 0.64, 0), (0.12, 0.1, 0.3)), oscurecer(aleta, 0.7), 0.08, 0.6),
-                   Moteado(escala=0.1, fuerza=0.05)]),
+                  Moteado(escala=0.1, fuerza=0.05)]),
         anclas=dict(cabeza=(0.8, 0.0, 0), cola=(-0.86, 0.06, 0), dorso=(0.08, 0.29, 0),
                     cadera2=(0.62, -0.17, 0.2), lado=(0.1, 0.05, 0.27), cadera=(0.55, -0.2, 0.18),
                     pecho=(0.62, -0.2, 0.18), cabeza_top=(1.05, 0.25, 0)),
-        extra_modo="dorso",
     )
 
 
@@ -235,7 +235,11 @@ def orca():
                Elip((0.6, -0.01, 0), (0.5, 0.31, 0.315), negro, suave=0.2),
                Elip((-0.3, 0.05, 0), (0.62, 0.27, 0.215), negro, suave=0.25),
                Elip((0.2, -0.08, 0), (0.5, 0.29, 0.28), negro, suave=0.15),
-               Elip((-0.76, 0.05, 0), (0.42, 0.19, 0.11), negro, suave=0.15)],
+               Elip((-0.76, 0.05, 0), (0.42, 0.19, 0.11), negro, suave=0.15),
+               # dorsal alta y casi recta (macho), de base ancha
+               Lamina([(0.38, 0.27, 0), (0.27, 0.48, 0), (0.15, 0.72, 0), (0.05, 0.94, 0),
+                       (-0.03, 1.05, 0), (-0.09, 0.9, 0), (-0.13, 0.66, 0), (-0.18, 0.44, 0),
+                       (-0.25, 0.27, 0)], 0.08, negro, agudos=(4,), suave=0.04)],
         # cabeza roma: cono que continúa el tronco + frente + mandíbula + morro
         cabeza=[Cono((0.74, -0.01, 0), (1.24, -0.02, 0), 0.31, 0.17, negro, suave=0),
                 Elip((1.14, 0.05, 0), (0.3, 0.19, 0.2), negro, suave=0.12),
@@ -252,21 +256,16 @@ def orca():
                       (-1.64, 0.065, -0.14), (-1.69, 0.065, -0.31), (-1.72, 0.065, -0.45),
                       (-1.54, 0.065, -0.33), (-1.4, 0.065, -0.17)],
                      0.05, negro, agudos=(3, 6, 9), curva=0.01, suave=0.06)],
-        # dorsal alta y casi recta (macho), de base ancha
-        extra=[Lamina([(0.38, 0.27, 0), (0.27, 0.48, 0), (0.15, 0.72, 0), (0.05, 0.94, 0),
-                       (-0.03, 1.05, 0), (-0.09, 0.9, 0), (-0.13, 0.66, 0), (-0.18, 0.44, 0),
-                       (-0.25, 0.27, 0)], 0.08, negro, agudos=(4,))],
+        extra=[],
         pintura=dict(
             torso=patron(),
             cabeza=patron(),
             cola=[*patron(),
                   # envés de la caudal blanco con el borde negro
-                  Capa(Elip((-1.6, 0.03, 0), (0.12, 0.028, 0.36)), blanco, 0.03)],
-            extra=[Moteado(escala=0.1, fuerza=0.04)]),
+                  Capa(Elip((-1.6, 0.03, 0), (0.12, 0.028, 0.36)), blanco, 0.03)]),
         anclas=dict(cabeza=(0.8, 0.0, 0), cola=(-0.86, 0.05, 0), dorso=(0.08, 0.36, 0),
                     cadera2=(0.6, -0.2, 0.25), lado=(0.1, 0.05, 0.33), cadera=(0.55, -0.24, 0.22),
                     pecho=(0.62, -0.24, 0.22), cabeza_top=(1.0, 0.27, 0)),
-        extra_modo="dorso",
     )
 
 
@@ -528,13 +527,14 @@ def topo():
     piel, lomo_c, panza = "3c3b40", "2e2d32", "57514d"
     rosa, rosa_osc, una = "d8968f", "b0706c", "ece3cf"
 
-    # Mano-pala (lado +Z): plano de la palma mirando hacia fuera y atrás,
-    # dedos hacia delante, fuera y algo abajo.
+    # Mano-pala, en local de la pata (origen = cadera (0.45, -0.2, 0.2)): plano
+    # de la palma mirando hacia fuera y atrás, dedos hacia delante, fuera y algo
+    # abajo. La pata se replica: las traseras también llevan pala.
     n_palma = norm((-0.45, 0.05, 0.89))
     u = norm((0.85, -0.3, 0.43))                       # dirección de los dedos
     u = norm(sub(u, mul(n_palma, dot(u, n_palma))))
     v = cross(n_palma, u)                              # "arriba" en la palma
-    cm = (0.62, -0.17, 0.37)                           # centro de la mano
+    cm = (0.17, 0.03, 0.17)                            # centro de la mano
 
     def pm(a, b):
         return add(cm, add(mul(u, a), mul(v, b)))
@@ -560,13 +560,12 @@ def topo():
                 Elip((0.8, -0.1, 0), (0.17, 0.05, 0.09), piel, suave=0.08),           # mandíbula
                 Elip((1.08, -0.058, 0), (0.05, 0.034, 0.034), rosa, suave=0.04),      # rinario
                 *ojos((0.83, 0.02, 0.094), 0.011, iris="1a1a1e", dir=(0.3, 0.2, 1))],
-        pata=[*cadena([(0, 0, 0), (0.0, -0.06, 0.015), (0.02, -0.095, 0.025)], [0.07, 0.05, 0.036], piel),
-              Elip((0.055, -0.115, 0.03), (0.09, 0.02, 0.04), rosa, rot=(0, -10, 0), suave=0.04)],
+        pata=[*cadena([(0.02, 0.07, 0.02), pm(-0.09, 0.0)], [0.08, 0.065], piel),
+              Lamina(palma, 0.07, rosa, curva=0.012, suave=0.05)],
         # cola corta en maza, algo levantada
         cola=[*cadena([(-0.62, 0.07, 0), (-0.74, 0.12, 0), (-0.85, 0.19, 0)], [0.034, 0.05, 0.032], piel,
                       suave=0.05)],
-        extra=[*cadena([(0.47, -0.13, 0.22), pm(-0.09, 0.0)], [0.08, 0.065], piel),
-               Lamina(palma, 0.07, rosa, curva=0.012, suave=0.05)],
+        extra=[],
         pintura=dict(
             torso=[*contrasombra(), Moteado(escala=0.05, fuerza=0.1)],
             cabeza=[*contrasombra(),
@@ -575,19 +574,17 @@ def topo():
                     Capa(Elip((1.125, -0.06, 0), (0.012, 0.012, 0.035)), rosa_osc, 0.012),   # narinas
                     Capa(Elip((0.92, -0.1, 0), (0.12, 0.008, 0.6), rot=(0, 0, 8)), "1e1a1e", 0.01, 0.7),
                     Moteado(escala=0.05, fuerza=0.1)],
-            patas=[Capa(Elip((0.135, -0.115, 0.035), (0.03, 0.03, 0.06)), una, 0.02, 0.9)],
-            cola=[Capa(Elip((-0.87, 0.2, 0), (0.05, 0.05, 0.06)), aclarar(piel, 0.2), 0.04, 0.5),
-                  Moteado(escala=0.05, fuerza=0.1)],
-            extra=[Capa(Plano(pm(0.15, 0.0), mul(u, -1)), una, 0.03),                  # uñas claras
+            patas=[Capa(Plano(pm(0.15, 0.0), mul(u, -1)), una, 0.03),                  # uñas claras
                    # surcos entre los dedos (atraviesan la palma de lado a lado)
                    *[Capa(elip_entre(pm(0.1, b), pm(0.26, b), 0.07, 0.008, rosa_osc), rosa_osc, 0.012, 0.85)
                      for b in (-0.095, -0.028, 0.043, 0.11)],
                    Capa(Plano(pm(-0.1, 0.0), u), piel, 0.04),                         # pelo de la muñeca
-                   Moteado(escala=0.04, fuerza=0.08)]),
+                   Moteado(escala=0.04, fuerza=0.08)],
+            cola=[Capa(Elip((-0.87, 0.2, 0), (0.05, 0.05, 0.06)), aclarar(piel, 0.2), 0.04, 0.5),
+                  Moteado(escala=0.05, fuerza=0.1)]),
         anclas=dict(cabeza=(0.6, -0.035, 0), cola=(-0.64, 0.07, 0), dorso=(-0.1, 0.32, 0),
                     pecho=(0.46, -0.14, 0.24), cadera=(0.45, -0.2, 0.2), cadera2=(-0.1, -0.2, 0.2),
                     lado=(-0.05, 0.04, 0.32), cabeza_top=(0.72, 0.13, 0)),
-        extra_modo="pecho+par",
     )
 
 
@@ -796,7 +793,7 @@ def camello():
     # bajo el vientre ≈ 1,5 × el alto del tronco) con callos en las rodillas y
     # pies anchos y planos; cuello largo en "U" que baja desde el pecho y sube
     # hasta una cabeza pequeña (≈ 1/5 del torso) con labio caído; una joroba
-    # (extra dorso). Color: arena desaturada, vientre y patas más claros,
+    # (en el torso). Color: arena desaturada, vientre y patas más claros,
     # cima de la joroba, callos, pies y borla de la cola más oscuros.
     arena, claro, oscuro, callo = "c09868", "dcc49c", "92704a", "6e5236"
     pie, borla = "5a4430", "4a3626"
@@ -804,7 +801,11 @@ def camello():
         torso=[Elip((0, 0, 0), (0.72, 0.3, 0.29), arena, suave=0),
                Elip((0.38, -0.04, 0), (0.36, 0.33, 0.29), arena, suave=0.15),          # pecho hondo
                Elip((-0.5, 0.04, 0), (0.32, 0.26, 0.26), arena, rot=(0, 0, -12), suave=0.14),  # grupa caída
-               Elip((0.42, -0.34, 0), (0.15, 0.06, 0.1), arena, suave=0.08)],          # callo esternal
+               Elip((0.42, -0.34, 0), (0.15, 0.06, 0.1), arena, suave=0.08),           # callo esternal
+               # joroba: base ancha fundida en el lomo, masa y cima
+               Elip((-0.04, 0.2, 0), (0.56, 0.1, 0.26), arena, suave=0.18),
+               Elip((-0.04, 0.34, 0), (0.38, 0.24, 0.23), arena, suave=0.14),
+               Elip((-0.07, 0.5, 0), (0.2, 0.1, 0.14), arena, suave=0.14)],
         # cabeza: cuello en U (cadena) + cráneo + hocico largo + labio caído
         cabeza=[*cadena([(0.5, 0.06, 0), (0.9, 0.06, 0), (1.12, 0.3, 0), (1.21, 0.74, 0)],
                         [0.2, 0.125, 0.1, 0.085], arena, suave=0.1),
@@ -823,11 +824,10 @@ def camello():
               Elip((0.06, -1.035, 0), (0.1, 0.035, 0.075), arena, suave=0.05)],        # pie
         cola=[*cadena([(-0.74, 0.1, 0), (-0.84, -0.06, 0), (-0.87, -0.3, 0)], [0.04, 0.028, 0.022], arena),
               Elip((-0.88, -0.4, 0), (0.035, 0.09, 0.035), arena, suave=0.04)],
-        extra=[Elip((-0.04, 0.34, 0), (0.38, 0.24, 0.23), arena, suave=0),
-               Elip((-0.07, 0.5, 0), (0.2, 0.1, 0.14), arena, suave=0.14),             # cima
-               Elip((-0.04, 0.2, 0), (0.56, 0.1, 0.26), arena, suave=0.18)],           # base dentro del lomo
+        extra=[],
         pintura=dict(
             torso=[vientre(-0.12, claro, 0.16), lomo(0.18, oscuro, 0.18, 0.35),
+                   lomo(0.46, oscuro, 0.16, 0.75),                                     # cima de la joroba
                    Capa(Elip((0.42, -0.36, 0), (0.15, 0.07, 0.2)), callo, 0.04, 0.8),
                    Moteado(escala=0.09, fuerza=0.1)],
             cabeza=[vientre(0.1, claro, 0.18),
@@ -842,12 +842,10 @@ def camello():
                    Capa(Plano((0, -1.0, 0), (0, 1, 0)), pie, 0.03),
                    Moteado(escala=0.06, fuerza=0.08)],
             cola=[Capa(Elip((-0.88, -0.42, 0), (0.06, 0.13, 0.06)), borla, 0.05),
-                  Moteado(escala=0.05, fuerza=0.08)],
-            extra=[lomo(0.46, oscuro, 0.16, 0.75), Moteado(escala=0.08, fuerza=0.1)]),
+                  Moteado(escala=0.05, fuerza=0.08)]),
         anclas=dict(cabeza=(0.66, 0.1, 0), cola=(-0.74, 0.1, 0), dorso=(-0.04, 0.26, 0),
                     cadera=(0.42, -0.14, 0.18), cadera2=(0.0, -0.14, 0.18), pecho=(0.5, -0.22, 0.2),
                     lado=(0, 0.04, 0.3), cabeza_top=(1.25, 0.9, 0)),
-        extra_modo="dorso",
     )
 
 
@@ -862,8 +860,9 @@ def fenec():
     arena, lomo_c, blanco, negro = "dbb88a", "c49c6c", "f5ede0", NEGRO
     rosa, pelo_or, lagrima = "e2a596", "f1e2d2", "7a5034"
 
-    # Oreja (+Z; se refleja): marco base B, eje A (arriba, fuera, algo atrás),
-    # normal N (abre hacia delante-fuera) y ancho W.
+    # Oreja del lado +Z: marco base B, eje A (arriba, fuera, algo atrás),
+    # normal N (abre hacia delante-fuera) y ancho W. La cabeza no se refleja:
+    # la oreja -Z es su espejo (lado = -1).
     B = (0.62, 0.41, 0.08)
     A = norm((-0.08, 0.85, 0.45))
     N = norm(sub((1.0, 0.0, 1.0), mul(A, dot((1.0, 0.0, 1.0), A))))
@@ -871,19 +870,29 @@ def fenec():
     perfil_oreja = [(-0.12, 0.0), (-0.135, 0.12), (-0.11, 0.27), (-0.06, 0.42), (0.0, 0.52),
                     (0.06, 0.42), (0.11, 0.27), (0.135, 0.12), (0.12, 0.0)]
 
-    def contorno(esc=1.0, dn=0.0):
+    def espejo(p, lado):
+        return (p[0], p[1], p[2] * lado)
+
+    def contorno(esc=1.0, dn=0.0, lado=1):
         """Puntos 3D del contorno de la oreja (escalado hacia su centro y
         desplazado `dn` a lo largo de N: regiones de pintura de la cara interior)."""
         cx = sum(t for t, _ in perfil_oreja) / len(perfil_oreja)
         cy = sum(s for _, s in perfil_oreja) / len(perfil_oreja)
-        return [add(B, add(add(mul(W, cx + (t - cx) * esc), mul(A, cy + (s - cy) * esc)), mul(N, dn)))
+        return [espejo(add(B, add(add(mul(W, cx + (t - cx) * esc), mul(A, cy + (s - cy) * esc)), mul(N, dn))), lado)
                 for t, s in perfil_oreja]
 
-    # cuchara: el centro se hunde hacia atrás (-N), sea cual sea el giro del contorno
-    curva = 0.012 if dot(Lamina(contorno(), 0.065, arena).n, N) < 0 else -0.012
+    def curva(lado):
+        """Cuchara: el centro se hunde hacia atrás (-N), sea cual sea el giro del contorno."""
+        return 0.012 if dot(Lamina(contorno(lado=lado), 0.065, arena).n, espejo(N, lado)) < 0 else -0.012
 
-    def cara_interior(esc, col, borde, fuerza=1.0):
-        return Capa(Lamina(contorno(esc, 0.026), 0.036, col, curva=curva), col, borde, fuerza)
+    def oreja(lado):
+        return Lamina(contorno(lado=lado), 0.065, arena, agudos=(4,), curva=curva(lado), suave=0.03)
+
+    def pintura_oreja(lado):
+        def cara_interior(esc, col, borde, fuerza=1.0):
+            return Capa(Lamina(contorno(esc, 0.026, lado), 0.036, col, curva=curva(lado)), col, borde, fuerza)
+        return [cara_interior(0.82, pelo_or, 0.02), cara_interior(0.55, rosa, 0.03, 0.75),
+                Capa(Elip(espejo(add(B, mul(A, 0.5)), lado), (0.08, 0.08, 0.08)), lomo_c, 0.05, 0.6)]  # punta
 
     return dict(
         torso=[Elip((0, 0.04, 0), (0.5, 0.2, 0.19), arena, suave=0),
@@ -895,13 +904,14 @@ def fenec():
                 Elip((0.7, 0.29, 0), (0.12, 0.09, 0.14), arena, suave=0.08),       # mejillas
                 Cono((0.76, 0.31, 0), (0.95, 0.262, 0), 0.075, 0.028, arena, suave=0.06),  # hocico
                 Elip((0.82, 0.25, 0), (0.1, 0.04, 0.05), arena, suave=0.05),       # mandíbula
+                oreja(1), oreja(-1),
                 *ojos((0.8, 0.345, 0.093), 0.032, iris="4a2c16", pupila="vertical", dir=(0.35, 0.1, 1))],
         pata=[*cadena([(0, 0.04, 0), (0.0, -0.24, 0), (-0.01, -0.44, 0)], [0.075, 0.045, 0.036], arena),
               Elip((0.03, -0.465, 0), (0.06, 0.032, 0.045), mezclar(M.color(arena), M.color(pelo_or), 0.6), suave=0.04)],
         cola=[*cadena([(-0.48, 0.1, 0), (-0.68, 0.04, 0), (-0.88, -0.06, 0), (-1.08, -0.13, 0), (-1.24, -0.15, 0)],
                       [0.05, 0.07, 0.105, 0.1, 0.06], arena, suave=0.06),
               Elip((-0.95, -0.09, 0), (0.2, 0.11, 0.11), arena, rot=(0, 0, 18), suave=0.08)],
-        extra=[Lamina(contorno(), 0.065, arena, agudos=(4,), curva=curva)],
+        extra=[],
         pintura=dict(
             torso=[lomo(0.12, lomo_c, 0.12, 0.8), vientre(-0.1, blanco, 0.08),
                    Capa(Elip((0.52, -0.04, 0), (0.1, 0.2, 0.6)), blanco, 0.08, 0.85),   # pecho
@@ -913,19 +923,16 @@ def fenec():
                     Capa(Elip((0.86, 0.3, 0), (0.06, 0.008, 0.6), rot=(0, 0, -35)), lagrima, 0.015, 0.8),
                     Capa(Elip((0.86, 0.245, 0), (0.1, 0.006, 0.6), rot=(0, 0, -8)), lagrima, 0.012, 0.8),  # boca
                     Capa(Elip((0.955, 0.262, 0), (0.035, 0.035, 0.04)), negro, 0.012),                  # nariz
+                    *pintura_oreja(1), *pintura_oreja(-1),
                     Moteado(escala=0.06, fuerza=0.1)],
             patas=[Capa(Plano((0, -0.34, 0), (0, 1, 0)), pelo_or, 0.16, 0.6), Moteado(escala=0.05, fuerza=0.1)],
             cola=[lomo(0.02, lomo_c, 0.1, 0.7),
                   Capa(Elip((-0.66, 0.12, 0), (0.05, 0.04, 0.05)), "5a3e2a", 0.03, 0.7),   # glándula
                   Capa(Elip((-1.27, -0.15, 0), (0.13, 0.13, 0.13)), negro, 0.06),           # punta negra
-                  Moteado(escala=0.06, fuerza=0.15)],
-            extra=[cara_interior(0.82, pelo_or, 0.02), cara_interior(0.55, rosa, 0.03, 0.75),
-                   Capa(Elip(add(B, mul(A, 0.5)), (0.08, 0.08, 0.08)), lomo_c, 0.05, 0.6),  # punta
-                   Moteado(escala=0.05, fuerza=0.1)]),
+                  Moteado(escala=0.06, fuerza=0.15)]),
         anclas=dict(cabeza=(0.5, 0.18, 0), cola=(-0.5, 0.08, 0), dorso=(0, 0.24, 0),
                     cadera=(0.36, -0.1, 0.14), cadera2=(0.0, -0.1, 0.14), pecho=(0.4, -0.15, 0.14),
                     lado=(0, 0.05, 0.21), cabeza_top=(0.64, 0.46, 0)),
-        extra_modo="cabeza+par",
     )
 
 
@@ -958,7 +965,11 @@ def tiburon_blanco():
                # pélvicas pequeñas bajo el vientre (una por lado; el torso no se refleja)
                *[Lamina([(-0.36, -0.2, 0.07 * s), (-0.46, -0.27, 0.15 * s), (-0.62, -0.31, 0.2 * s),
                          (-0.58, -0.24, 0.12 * s), (-0.56, -0.17, 0.05 * s)],
-                        0.04, gris, agudos=(2,), suave=0.04) for s in (1, -1)]],
+                        0.04, gris, agudos=(2,), suave=0.04) for s in (1, -1)],
+               # primera dorsal, alta y triangular
+               Lamina([(0.36, 0.22, 0), (0.24, 0.46, 0), (0.08, 0.68, 0), (-0.1, 0.82, 0),
+                       (-0.09, 0.62, 0), (-0.12, 0.42, 0), (-0.26, 0.3, 0), (-0.14, 0.22, 0)],
+                      0.06, gris, agudos=(3, 6), suave=0.04)],
         # cabeza = ojiva que sigue la línea del torso (sin escalón en la junta)
         cabeza=[Elip((0.9, 0.01, 0), (0.55, 0.25, 0.215), gris, suave=0),
                 # base: misma sección y pendiente que el torso en ANCLA_CABEZA
@@ -986,11 +997,10 @@ def tiburon_blanco():
                      0.04, gris, agudos=(1,), suave=0.03),
               Lamina([(-0.94, -0.06, 0), (-1.0, -0.16, 0), (-1.07, -0.15, 0), (-1.08, -0.04, 0)],
                      0.04, gris, agudos=(1,), suave=0.03)],
-        extra=[Lamina([(0.36, 0.22, 0), (0.24, 0.46, 0), (0.08, 0.68, 0), (-0.1, 0.82, 0),
-                       (-0.09, 0.62, 0), (-0.12, 0.42, 0), (-0.26, 0.3, 0), (-0.14, 0.22, 0)],
-                      0.06, gris, agudos=(3, 6))],
+        extra=[],
         pintura=dict(
             torso=[lomo(0.2, oscuro, 0.15, 0.7), *contrasombra(), *branquias,
+                   Capa(Elip((-0.09, 0.8, 0), (0.1, 0.12, 0.3)), punta, 0.08, 0.6),
                    Moteado(escala=0.1, fuerza=0.06)],
             # lomo: el mismo límite que el torso en la junta (y=0.2 en x=0.78),
             # que baja un poco hacia el morro
@@ -1005,13 +1015,10 @@ def tiburon_blanco():
                   Capa(Elip((-0.98, -0.1, 0), (0.3, 0.09, 0.3)), blanco, 0.03),
                   Capa(Elip((-1.72, 0.58, 0), (0.1, 0.12, 0.3)), punta, 0.05, 0.7),
                   Capa(Elip((-1.68, -0.48, 0), (0.08, 0.1, 0.3)), punta, 0.05, 0.7),
-                  Moteado(escala=0.1, fuerza=0.06)],
-            extra=[Capa(Elip((-0.09, 0.8, 0), (0.1, 0.12, 0.3)), punta, 0.08, 0.6),
-                   Moteado(escala=0.1, fuerza=0.06)]),
+                  Moteado(escala=0.1, fuerza=0.06)]),
         anclas=dict(cabeza=(0.78, 0.02, 0), cola=(-0.86, 0.02, 0), dorso=(0.08, 0.27, 0),
                     cadera2=(0.44, -0.18, 0.2), lado=(0.1, 0.05, 0.26), cadera=(0.5, -0.2, 0.18),
                     pecho=(0.55, -0.18, 0.18), cabeza_top=(0.98, 0.25, 0)),
-        extra_modo="dorso",
     )
 
 
@@ -1351,24 +1358,35 @@ def cobra_real():
               Elip((0.555, 0.85, 0), (0.095, 0.028, 0.055), cab_col, suave=0.04),
               *ojos((0.61, 0.892, 0.055), 0.017, iris="3a2814", dir=(0.35, 0.15, 1))]
 
-    # Capucha (lado +Z; el montaje la refleja): el cuello aplanado y extendido
-    # por las costillas, detrás de la cabeza. Plano Y-Z ahuecado hacia delante
-    # (el borde exterior adelantado) para que de frente se lea el escudo.
+    # Capucha: el cuello aplanado y extendido por las costillas, detrás de la
+    # cabeza. Dos mitades (el torso no se refleja), planos Y-Z ahuecados hacia
+    # delante (el borde exterior adelantado) para que de frente se lea el escudo.
     def hx(z):
-        return 0.462 + 0.4 * z
+        return 0.462 + 0.4 * abs(z)
 
     contorno = [(0.885, 0.008), (0.89, 0.07), (0.855, 0.135), (0.78, 0.185), (0.68, 0.205),
                 (0.58, 0.19), (0.5, 0.14), (0.44, 0.08), (0.41, 0.03), (0.4, 0.008)]
-    capucha = [Lamina([(hx(z), y, z) for y, z in contorno], 0.045, oliva, curva=0.01, suave=0)]
-    cara = norm((1, 0, -0.4))                       # normal de la cara delantera
+    capucha = [Lamina([(hx(z), y, z * lado) for y, z in contorno], 0.045, oliva, curva=0.01, suave=0.03)
+               for lado in (1, -1)]
+
+    def pintura_capucha(lado):
+        cara = norm((1, 0, -0.4 * lado))            # normal de la cara delantera
+        # cara delantera crema con el borde oliva y dorso oliva: regiones con la
+        # forma de la capucha, para no pintar el resto del cuerpo
+        return [Capa(Lamina([add((hx(z), y, z * lado), mul(cara, 0.025))
+                             for y, z in contorno[1:-1]], 0.03, crema, curva=0.01), crema, 0.03),
+                Capa(Lamina([add((hx(z), y, z * lado), mul(cara, -0.025)) for y, z in contorno],
+                            0.03, oliva, curva=0.01), oliva, 0.02),
+                Capa(Elip((0.5, 0.5, 0.1 * lado), (0.3, 0.025, 0.12)), oscuro, 0.03, 0.45)]
+
     return dict(
-        torso=cuerpo,
+        torso=[*cuerpo, *capucha],
         cabeza=cabeza,
         pata=[],
         cola=[*cadena([(-0.58, -0.012, 0), (-0.74, -0.02, -0.12), (-0.88, -0.03, -0.15),
                        (-1.0, -0.044, -0.07), (-1.06, -0.058, 0.05), (-1.04, -0.072, 0.16)],
                       [0.064, 0.058, 0.049, 0.036, 0.022, 0.008], oliva, suave=0.04)],
-        extra=capucha,
+        extra=[],
         pintura=dict(
             torso=[lomo(0.02, oscuro, 0.06, 0.6), vientre(-0.045, crema, 0.03),
                    # garganta: la cara delantera (vientre) de la parte erguida
@@ -1376,6 +1394,7 @@ def cobra_real():
                    *bandas,
                    # se oscurece hacia atrás, hacia la cola
                    Capa(Plano((-0.42, 0, 0), (1, 0, 0)), cola_col, 0.25, 0.45),
+                   *pintura_capucha(1), *pintura_capucha(-1),
                    Moteado(escala=0.07, fuerza=0.1)],
             cabeza=[Capa(Elip((0.6, 0.835, 0), (0.1, 0.022, 0.6)), garganta, 0.02),   # labios y mentón
                     lomo(0.895, oscurecer(cab_col, 0.8), 0.03, 0.7),
@@ -1391,20 +1410,11 @@ def cobra_real():
                   *[Capa(Elip((x, 0, 0), (0.012, 0.3, 0.6)), banda, 0.02, 0.6)
                     for x in (-0.68, -0.8, -0.92)],
                   Capa(Plano((-0.95, 0, 0), (1, 0, 0)), cola_col, 0.15, 0.6),
-                  Moteado(escala=0.07, fuerza=0.1)],
-            extra=[# cara delantera: crema con el borde oliva; dorso oliva
-                   Capa(Elip((0.5, 0.65, 0.0), (0.3, 0.22, 0.17)), crema, 0.03),
-                   Capa(Plano((hx(0.0), 0.6, 0.0), cara), oliva, 0.006),
-                   # garganta algo más cálida en la cara delantera, junto al cuello
-                   Capa(Elip((0.47, 0.64, 0), (0.06, 0.22, 0.05)), garganta, 0.04, 0.7),
-                   # barra oscura difusa en la parte baja de la cara delantera
-                   Capa(Elip((0.5, 0.5, 0), (0.3, 0.025, 0.6)), oscuro, 0.03, 0.45),
-                   Moteado(escala=0.06, fuerza=0.08)]),
+                  Moteado(escala=0.07, fuerza=0.1)]),
         anclas=dict(cabeza=(0.455, 0.75, 0), cola=(-0.58, -0.012, 0), dorso=(-0.17, 0.07, 0),
                     lado=(0.28, 0.04, 0.07), pecho=(0.43, 0.2, 0.05),
                     cadera=(0.28, -0.03, 0.12), cadera2=(-0.17, -0.03, 0.09),
                     cabeza_top=(0.56, 0.92, 0)),
-        extra_modo="cabeza+par",
     )
 
 
@@ -1423,6 +1433,7 @@ def maniqui(r):
     loc = r["locomocion"].strip()
     tiene_cola = r["cola"].strip().lower() in ("sí", "si")
     tx = r["extra"].strip().lower()
+    rasgo = r.get("rasgo", "").strip().lower()
 
     s = dict(anclas={}, extra=[], extra_modo="dorso", pintura={})
     if loc == "2 patas":
@@ -1483,45 +1494,60 @@ def maniqui(r):
     else:
         s["cola"] = []
 
-    # Extra según el texto del CSV.
-    if tx in ("", "—", "-"):
-        pass
-    elif "aleta dorsal" in tx:
-        s["extra"] = [L([(0.15, 0.28, 0), (-0.1, 0.62, 0), (-0.22, 0.6, 0), (-0.25, 0.28, 0)], 0.05, acc)]
-        s["anclas"]["dorso"] = (0, 0.28, 0)
-    elif "ala" in tx or "aleta" in tx:  # alas, aletas ala/pectorales, alas + aguijón
+    # EXTRA: solo alas o pinzas (columna `extra`).
+    if tx == "alas":
         s["extra"] = [L([(0.2, 0.15, 0.2), (0.0, 0.45, 0.9), (-0.3, 0.38, 0.85), (-0.3, 0.12, 0.2)], 0.04, acc, curva=0.02)]
         s["anclas"]["lado"] = (0, 0.15, 0.2)
         s["extra_modo"] = "lado+par"
-    elif any(k in tx for k in ("cuerno", "cornamenta", "oreja", "mandíbula", "colmillo", "branquia", "capucha", "martillo")):
-        t = top
-        if "colmillo" in tx or "mandíbula" in tx:
-            s["extra"] = [C(add(t, (0.12, -0.18, 0.08)), add(t, (0.34, -0.36, 0.12)), 0.035, 0.005, "f0ebe1")]
-        elif "oreja" in tx or "capucha" in tx or "branquia" in tx or "martillo" in tx:
-            s["extra"] = [L([add(t, (-0.05, -0.02, 0.06)), add(t, (0.05, -0.02, 0.1)), add(t, (0.0, 0.22, 0.28)),
-                             add(t, (-0.08, 0.05, 0.2))], 0.04, acc, curva=0.015)]
-        else:
-            s["extra"] = [C(add(t, (0, -0.02, 0.08)), add(t, (0.08, 0.3, 0.18)), 0.04, 0.005, "f0ebe1")]
-        if tx in ("cuerno", "trompa + colmillos"):
-            s["extra"] = [C(add(t, (0.1, -0.05, 0)), add(t, (0.25, 0.25, 0)), 0.06, 0.008, "f0ebe1")]
-            s["extra_modo"] = "cabeza"
-        else:
-            s["extra_modo"] = "cabeza+par"
-    elif any(k in tx for k in ("pinza", "garra", "raptora", "brazo", "tentáculo", "espolón")):
+    elif tx == "pinzas":
         p = (0.45, -0.1, 0.18)
         s["extra"] = [tubo([p, add(p, (0.2, -0.05, 0.15))], [0.05, 0.04], acc, lados=5),
                       E(add(p, (0.27, -0.06, 0.18)), (0.1, 0.05, 0.06), acc, seg=6, anillos=4)]
         s["anclas"]["pecho"] = p
         s["extra_modo"] = "pecho+par"
-    elif "melena" in tx:
-        s["extra"] = [Elip(add(top, (-0.08, -0.18, 0)), (0.18, 0.32, 0.3), acc, suave=0)]
-        s["extra_modo"] = "cabeza"
-    elif "caparazón" in tx or "joroba" in tx:
-        s["extra"] = [Elip((0, 0.18, 0), (0.6, 0.28, 0.36), acc, suave=0)]
-        s["anclas"]["dorso"] = (0, 0.18, 0)
-    else:  # espinas, púas, escamas, colas especiales, cuello largo, espada...
-        s["extra"] = [C((x, 0.25, 0), (x - 0.05, 0.45, 0), 0.06, 0.005, acc) for x in (0.3, 0.05, -0.2)]
-        s["anclas"]["dorso"] = (0, 0.25, 0)
+
+    # Rasgo propio (columna `rasgo`): se modela en la ranura donde vive. Torso
+    # y cabeza no se reflejan: los rasgos de par llevan sus dos lados.
+    def par(f):
+        return [f(1), f(-1)]
+
+    def zs(p, lado):
+        return (p[0], p[1], p[2] * lado)
+
+    t = top
+    if "aleta dorsal" in rasgo:
+        s["torso"].append(L([(0.15, 0.28, 0), (-0.1, 0.62, 0), (-0.22, 0.6, 0), (-0.25, 0.28, 0)], 0.05, acc))
+    elif "aletas pectorales" in rasgo:
+        s["torso"] += par(lambda k: L([zs(q, k) for q in ((0.4, -0.1, 0.22), (0.1, -0.3, 0.7),
+                                                         (-0.05, -0.28, 0.65), (0.15, -0.12, 0.22))],
+                                      0.04, acc, curva=0.02))
+    elif "caparazón" in rasgo or "joroba" in rasgo:
+        s["torso"].append(Elip((0, 0.18, 0), (0.6, 0.28, 0.36), acc, suave=0.05))
+    elif "aguijón" in rasgo:
+        a = s["anclas"]["cola"]
+        s["torso"].append(C(add(a, (0.05, 0, 0)), add(a, (-0.25, -0.05, 0)), 0.06, 0.005, NEGRO))
+    elif any(k in rasgo for k in ("espina", "púa", "escama", "capucha")):
+        s["torso"] += [C((x, 0.25, 0), (x - 0.05, 0.45, 0), 0.06, 0.005, acc) for x in (0.3, 0.05, -0.2)]
+    elif "cuerno" == rasgo or "trompa" in rasgo:
+        s["cabeza"].append(C(add(t, (0.1, -0.05, 0)), add(t, (0.25, 0.25, 0)), 0.06, 0.008, "f0ebe1"))
+    elif "colmillo" in rasgo or "mandíbula" in rasgo:
+        s["cabeza"] += par(lambda k: C(zs(add(t, (0.12, -0.18, 0.08)), k), zs(add(t, (0.34, -0.36, 0.12)), k),
+                                       0.035, 0.005, "f0ebe1"))
+    elif any(k in rasgo for k in ("oreja", "branquia", "martillo")):
+        s["cabeza"] += par(lambda k: L([zs(add(t, q), k) for q in ((-0.05, -0.02, 0.06), (0.05, -0.02, 0.1),
+                                                                  (0.0, 0.22, 0.28), (-0.08, 0.05, 0.2))],
+                                       0.04, acc, curva=0.015))
+    elif "cuerno" in rasgo or "cornamenta" in rasgo:
+        s["cabeza"] += par(lambda k: C(zs(add(t, (0, -0.02, 0.08)), k), zs(add(t, (0.08, 0.3, 0.18)), k),
+                                       0.04, 0.005, "f0ebe1"))
+    elif "melena" in rasgo:
+        s["cabeza"].append(Elip(add(top, (-0.08, -0.18, 0)), (0.18, 0.32, 0.3), acc, suave=0.05))
+    elif "espada" in rasgo:
+        s["cabeza"].append(C(add(hc, (0.25, -0.03, 0)), add(hc, (0.8, -0.03, 0)), 0.045, 0.005, acc))
+    elif any(k in rasgo for k in ("garra", "espolón", "brazo")) and s["pata"]:
+        pie = (0.06, -0.44, 0) if loc != "2 patas" else (0.08, -0.42, 0)
+        s["pata"].append(C(pie, add(pie, (0.12, -0.03, 0)), 0.03, 0.005, "f0ebe1"))
+    # TODO: colas especiales (prensil, plana, anillada...) y cuello largo usan la forma genérica.
     return s
 
 # --------------------------------------------------------------------------
