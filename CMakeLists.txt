@@ -56,7 +56,7 @@ if(PSP)
     create_pbp_file(
         TARGET WildGraft
         TITLE "WildGraft"
-        ICON_PATH NULL
+        ICON_PATH ${CMAKE_SOURCE_DIR}/assets/ICON0.PNG
         BACKGROUND_PATH NULL
         PREVIEW_PATH NULL
         VERSION 01.00
