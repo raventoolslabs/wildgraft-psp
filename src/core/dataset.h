@@ -45,8 +45,9 @@ typedef struct {
     uint8_t  vel;
     uint8_t  esp;
     char     habilidad[28];
-    char     extra[20];
-} Criatura;                   /* 84 bytes */
+    char     extra[20];       /* "Alas", "Pinzas" o "—" */
+    char     rasgo[20];       /* rasgo propio de otra ranura (texto libre) o "—" */
+} Criatura;                   /* 104 bytes */
 
 /* --- Ataque --- */
 typedef struct {
@@ -107,7 +108,7 @@ int tipos_open(TablaTipos *out, const void *buffer, size_t size);
 /* Comprobaciones de layout (fallan en compilación si cambia el empaquetado). */
 #define WG_STATIC_ASSERT(c, name) typedef char wg_sa_##name[(c) ? 1 : -1]
 WG_STATIC_ASSERT(sizeof(BlobHeader) == 16, blobheader);
-WG_STATIC_ASSERT(sizeof(Criatura) == 84, criatura);
+WG_STATIC_ASSERT(sizeof(Criatura) == 104, criatura);
 WG_STATIC_ASSERT(sizeof(Ataque) == 92, ataque);
 WG_STATIC_ASSERT(sizeof(Estado) == 160, estado);
 WG_STATIC_ASSERT(sizeof(Aprendizaje) == 6, aprendizaje);

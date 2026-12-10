@@ -27,6 +27,7 @@ static void reparto_ab(const Criatura *d[WG_NUM_PARTES], const Criatura *cuerpo,
 
 #define DELFIN "Delf\xC3\xADn"
 #define AGUILA "\xC3\x81guila real"
+#define PIRANA "Pira\xC3\xB1" "a"
 
 int main(void) {
     long n = 0;
@@ -45,33 +46,42 @@ int main(void) {
     const Criatura *orca   = por_nombre(&best, "Orca");
     const Criatura *morsa  = por_nombre(&best, "Morsa");
     const Criatura *aguila = por_nombre(&best, AGUILA);
-    CHECK(delfin && orca && morsa && aguila);
-    if (!delfin || !orca || !morsa || !aguila) WG_TEST_REPORT("fusion");
+    const Criatura *lobo   = por_nombre(&best, "Lobo");
+    const Criatura *avestruz = por_nombre(&best, "Avestruz");
+    const Criatura *pirana = por_nombre(&best, PIRANA);
+    CHECK(delfin && orca && morsa && aguila && lobo && avestruz && pirana);
+    if (!delfin || !orca || !morsa || !aguila || !lobo || !avestruz || !pirana)
+        WG_TEST_REPORT("fusion");
 
     /* Pesos: suman 100. */
     int suma = 0;
     for (int p = 0; p < WG_NUM_PARTES; p++) suma += WG_PESO_PARTE[p];
     CHECK_EQ_INT(suma, 100);
 
-    /* Disponibilidad de partes: la Morsa no tiene cola; Delfín sí tiene extra. */
+    /* Disponibilidad de partes: la Morsa no tiene cola; EXTRA solo con alas o pinzas. */
     CHECK(!fusion_parte_disponible(morsa, PARTE_COLA));
-    CHECK(fusion_parte_disponible(morsa, PARTE_EXTRA));
+    CHECK(!fusion_parte_disponible(morsa, PARTE_EXTRA));
     CHECK(fusion_parte_disponible(delfin, PARTE_COLA));
-    CHECK(fusion_parte_disponible(delfin, PARTE_EXTRA));
+    CHECK(!fusion_parte_disponible(delfin, PARTE_EXTRA));
+    CHECK(fusion_parte_disponible(aguila, PARTE_EXTRA));
 
-    /* --- Caso 1: Delfín (cuerpo) + Orca (cabeza/extra) ---
-     * Pesos: Delfín 70 %, Orca 30 %.  VIDA = (70*60 + 30*111)/100 = 75.3 -> 75 */
+    CHECK_EQ_INT(trait_part(TIPO_MARINO), PARTE_COLA);
+    CHECK_EQ_INT(trait_part(TIPO_AEREO), PARTE_EXTRA);
+    CHECK_EQ_INT(trait_part(TIPO_DEPREDADOR), -1);
+
+    /* --- Caso 1: Delfín (cuerpo) + Orca (cabeza; no tiene extra) ---
+     * Pesos: Delfín 80 %, Orca 20 %.  VIDA = (80*60 + 20*111)/100 = 70.2 -> 70 */
     const Criatura *d[WG_NUM_PARTES];
     Fusion f;
     reparto_ab(d, delfin, orca);
     CHECK_EQ_INT(fusionar(d, &f), 0);
     CHECK_EQ_INT(f.tipo1, TIPO_MARINO);
-    CHECK_EQ_INT(f.tipo2, TIPO_DEPREDADOR);   /* cabeza Marino = tipo1 -> tipo2 de la cabeza */
-    CHECK_EQ_INT(f.vida, 75);
-    CHECK_EQ_INT(f.atq, 64);
-    CHECK_EQ_INT(f.def, 60);
-    CHECK_EQ_INT(f.vel, 63);
-    CHECK_EQ_INT(f.esp, 68);
+    CHECK_EQ_INT(f.tipo2, TIPO_DEPREDADOR);   /* la cola es del Delfín: la Orca pierde Marino */
+    CHECK_EQ_INT(f.vida, 70);
+    CHECK_EQ_INT(f.atq, 61);
+    CHECK_EQ_INT(f.def, 56);
+    CHECK_EQ_INT(f.vel, 65);
+    CHECK_EQ_INT(f.esp, 69);
     CHECK_EQ_INT(f.tamano, delfin->tamano);
     CHECK(strcmp(f.nombre, "Delca") == 0);
     CHECK_EQ_INT(f.donante_id[PARTE_TORSO], delfin->id);
@@ -88,14 +98,14 @@ int main(void) {
     CHECK_EQ_INT(f.ataque_id[4], atq_nombre(&atq, "Maremoto")->id);
     CHECK_EQ_INT(f.ataque_nivel[4], 47);
 
-    /* --- Caso 2: ranura vacía (Morsa sin cola) cede su peso al torso ---
-     * Torso Orca (40+10=50), resto Delfín (20+20+10=50). VIDA = (50*111+50*60)/100 = 85.5 -> 86 */
+    /* --- Caso 2: ranuras vacías (Morsa sin cola, Delfín sin extra) ceden al torso ---
+     * Torso Orca (40+10+10=60), Delfín 40. VIDA = (60*111+40*60)/100 = 90.6 -> 91 */
     d[PARTE_TORSO] = orca; d[PARTE_CABEZA] = delfin; d[PARTE_PATAS] = delfin;
     d[PARTE_COLA] = morsa; d[PARTE_EXTRA] = delfin;
     CHECK_EQ_INT(fusionar(d, &f), 0);
     CHECK_EQ_INT(f.donante_id[PARTE_COLA], 0);
-    CHECK_EQ_INT(f.vida, 86);
-    CHECK_EQ_INT(f.tipo1, TIPO_MARINO);
+    CHECK_EQ_INT(f.vida, 91);
+    CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);   /* Orca sin su cola: sin Marino */
     CHECK_EQ_INT(f.tipo2, TIPO_INGENIO);
     CHECK(strcmp(f.nombre, "Orf\xC3\xADn") == 0);   /* "Or" + "fín" (UTF-8 intacto) */
 
@@ -106,11 +116,11 @@ int main(void) {
     CHECK_EQ_INT(f.vida, 101);                 /* (80*111 + 20*60)/100 = 100.8 */
     CHECK_EQ_INT(f.esp, 59);                   /* (80*55 + 20*73)/100 = 58.6 -> 59 */
 
-    /* --- Caso 4: tipos distintos: torso Morsa (Glaciar), cabeza Orca (Marino) --- */
+    /* --- Caso 4: torso Morsa (Glaciar), cabeza Orca: su Marino va con su cola --- */
     reparto_ab(d, morsa, orca);
     CHECK_EQ_INT(fusionar(d, &f), 0);
     CHECK_EQ_INT(f.tipo1, TIPO_GLACIAR);
-    CHECK_EQ_INT(f.tipo2, TIPO_MARINO);
+    CHECK_EQ_INT(f.tipo2, TIPO_DEPREDADOR);
     CHECK_EQ_INT(f.donante_id[PARTE_COLA], 0);  /* Morsa no tiene cola */
 
     /* --- Caso 5: mismo donante en todo -> stats y nombre del original --- */
@@ -120,6 +130,49 @@ int main(void) {
     CHECK_EQ_INT(f.vida, orca->vida);
     CHECK_EQ_INT(f.vel, orca->vel);
     CHECK_EQ_INT(f.tipo2, TIPO_DEPREDADOR);
+
+    /* --- Tipos de rasgo --- */
+    reparto_ab(d, lobo, aguila);                       /* lobo con alas de águila */
+    CHECK_EQ_INT(fusionar(d, &f), 0);
+    CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);
+    CHECK_EQ_INT(f.tipo2, TIPO_AEREO);
+
+    reparto_ab(d, lobo, avestruz);                     /* alas sin vuelo: no dan Aéreo */
+    CHECK_EQ_INT(fusionar(d, &f), 0);
+    CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);
+    CHECK_EQ_INT(f.tipo2, TIPO_VELOCIDAD);
+
+    reparto_ab(d, aguila, lobo);                       /* águila sin sus alas */
+    CHECK_EQ_INT(fusionar(d, &f), 0);
+    CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);
+    CHECK_EQ_INT(f.tipo2, TIPO_INGENIO);
+
+    reparto_ab(d, delfin, delfin);                     /* delfín con cola de lobo */
+    d[PARTE_COLA] = lobo;
+    CHECK_EQ_INT(fusionar(d, &f), 0);
+    CHECK_EQ_INT(f.tipo1, TIPO_INGENIO);
+    CHECK_EQ_INT(f.tipo2, TIPO_NINGUNO);
+
+    reparto_ab(d, lobo, lobo);                         /* lobo con cola de delfín */
+    d[PARTE_COLA] = delfin;
+    CHECK_EQ_INT(fusionar(d, &f), 0);
+    CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);
+    CHECK_EQ_INT(f.tipo2, TIPO_MARINO);
+
+    reparto_ab(d, lobo, lobo);                         /* cola de aletas de un no Marino */
+    d[PARTE_COLA] = pirana;
+    CHECK_EQ_INT(fusionar(d, &f), 0);
+    CHECK_EQ_INT(f.tipo1, TIPO_DEPREDADOR);
+    CHECK_EQ_INT(f.tipo2, TIPO_INGENIO);
+
+    /* Un donante puro conserva sus tipos. */
+    for (uint16_t i = 0; i < best.count; i++) {
+        const Criatura *c = (const Criatura *)dataset_record(&best, i);
+        reparto_ab(d, c, c);
+        CHECK_EQ_INT(fusionar(d, &f), 0);
+        CHECK_EQ_INT(f.tipo1, c->tipo1);
+        CHECK_EQ_INT(f.tipo2, c->tipo2);
+    }
 
     /* --- Caso 6: comodín. Cuerpo de Águila (su único daño N1 es de cabeza) y
      * cabeza de Delfín (a N1 solo "Observar", de estado) -> "Embestida" primero. */

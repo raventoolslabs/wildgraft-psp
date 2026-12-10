@@ -37,6 +37,8 @@ LOCOMOCION = {
     "2 patas": 0, "4 patas": 1, "6 patas": 2, "8 patas": 3,
     "Aletas": 4, "Sin patas": 5, "Tentáculos": 6,
 }
+# EXTRA solo admite estos valores; el resto de rasgos va en `rasgo` (ver CLAUDE.md).
+EXTRA_VALUES = ("Alas", "Pinzas", "—")
 
 # Magias (iguales a src/core/dataset.h) y cabecera.
 MAGIC_BESTIARIO = 0x31534257
@@ -100,10 +102,13 @@ def conv_tipos():
 
 
 def conv_bestiario():
-    rec = struct.Struct("<H24sBBBBBBBBBB28s20s")  # 84 bytes
+    rec = struct.Struct("<H24sBBBBBBBBBB28s20s20s")  # 104 bytes
     out, ids = [], {}
     for r in read_csv("bestiario.csv"):
         cid = int(r["id"])
+        if r["extra"].strip() not in EXTRA_VALUES:
+            sys.exit(f"ERROR: animal {cid} '{r['animal']}': extra '{r['extra']}' "
+                     f"no es uno de {EXTRA_VALUES}; el rasgo va en la columna 'rasgo'")
         ids[r["animal"].strip()] = cid
         out.append(rec.pack(
             cid,
@@ -115,6 +120,7 @@ def conv_bestiario():
             int(r["vida"]), int(r["atq"]), int(r["def"]), int(r["vel"]), int(r["esp"]),
             fit("habilidad", r["habilidad"], 28),
             fit("extra", r["extra"], 20),
+            fit("rasgo", r["rasgo"], 20),
         ))
     write_blob(OUT / "bestiario.bin", MAGIC_BESTIARIO, rec.size, out)
     return ids
@@ -172,6 +178,24 @@ def conv_aprendizaje(animal_ids, ataque_ids):
         print(f"  aviso: {missing} ataques de aprendizaje sin id en ataques.csv (-> 0xFFFF)")
 
 
+def check_learnset_parts():
+    """Error si un animal aprende un ataque de una parte que no tiene (Cola o Extra)."""
+    animals = {r["animal"].strip(): r for r in read_csv("bestiario.csv")}
+    parts = {r["ataque"].strip(): r["parte"].strip() for r in read_csv("ataques.csv")}
+    errors = []
+    for r in read_csv("aprendizaje.csv"):
+        a = animals.get(r["animal"].strip())
+        part = parts.get(r["ataque"].strip())
+        if not a or not part:
+            continue
+        if part == "Cola" and a["cola"].strip().lower() not in ("sí", "si"):
+            errors.append(f"{a['animal']} aprende '{r['ataque']}' (Cola) y no tiene cola")
+        if part == "Extra" and a["extra"].strip() == "—":
+            errors.append(f"{a['animal']} aprende '{r['ataque']}' (Extra) y no tiene extra")
+    if errors:
+        sys.exit("ERROR en aprendizaje.csv:\n  " + "\n  ".join(errors))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"Convirtiendo CSV -> {OUT.relative_to(ROOT)}")
@@ -180,6 +204,7 @@ def main():
     ataque_ids = conv_ataques()
     conv_estados()
     conv_aprendizaje(animal_ids, ataque_ids)
+    check_learnset_parts()
     print("OK")
 
 
