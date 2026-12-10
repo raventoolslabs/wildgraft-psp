@@ -29,7 +29,8 @@ typedef struct {
     AppContext *app;
     int   fila;                  /* fila con el cursor (LAB_FILA_*) */
     int   sel[2];                /* índice de registro de criatura por donante */
-    int   asign[WG_NUM_PARTES];  /* donante (0 = A, 1 = B) de cada ranura */
+    int   asign[WG_NUM_PARTES];  /* donante preferido (0 = A, 1 = B) de cada ranura */
+    int   part_off[WG_NUM_PARTES]; /* 1 = ranura con un solo donante posible, desmarcada */
     Mesh  mesh[2];
     Montaje mont[2];             /* previews 3D de A y B */
     int   mesh_ok[2];

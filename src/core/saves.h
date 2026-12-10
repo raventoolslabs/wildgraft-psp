@@ -20,7 +20,7 @@
 typedef struct {
     char     nombre[WG_GUARDADO_NOMBRE_CAP]; /* ASCII, terminado en '\0' */
     uint16_t donante_a, donante_b;           /* índices de registro del bestiario */
-    uint8_t  pick[WG_NUM_PARTES];            /* 0 = A, 1 = B, por Parte */
+    uint8_t  pick[WG_NUM_PARTES];            /* 0 = A, 1 = B, WG_PICK_NONE = vacía */
     uint8_t  _pad;                           /* alineación estable (2) */
 } Guardado;                                  /* 26 bytes */
 

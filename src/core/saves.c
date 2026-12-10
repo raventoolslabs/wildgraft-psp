@@ -17,6 +17,7 @@ int guardados_add(Guardados *g, const Guardado *item) {
 
 /* Donante (índice de registro) que aporta la parte `p` en el guardado `x`. */
 static int donante_parte(const Guardado *x, int p) {
+    if (x->pick[p] == WG_PICK_NONE) return -1;
     return x->pick[p] ? x->donante_b : x->donante_a;
 }
 

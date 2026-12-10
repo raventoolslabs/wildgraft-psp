@@ -97,10 +97,10 @@ más que una `cadena`; compáralo en el visor.
   queda una línea fina de contorno en cada junta. Disimúlala con uniones en
   ángulo rasante, no la persigas.
 - La misma pata se replica delante y detrás: diséñala para que valga en ambas.
-- **Orejas de un animal sin extra** (el CSV dice "—"): van dentro de la pieza
+- **Orejas** (también las grandes del `rasgo`, p. ej. el fénec): van dentro de la pieza
   `cabeza` (`Lamina` por lado, o `Elip` SDF si son pequeñas) y gastan de sus 300
-  tris; una oreja `Lamina` sale por ~50–80. Si el CSV sí las da como extra
-  ("Orejas grandes"), van en el extra `cabeza+par`.
+  tris; una oreja `Lamina` sale por ~50–80. Modela las dos (±Z): la cabeza no
+  se refleja (ver `fenec()`).
 
 ## 8. Comprobación final ("prueba de silueta")
 Mira el visor de perfil (`-r 0`), de frente (`-r -1.57`) y a 3/4: si tapando el

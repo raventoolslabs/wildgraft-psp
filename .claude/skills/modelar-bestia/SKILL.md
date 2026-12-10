@@ -65,11 +65,13 @@ modelo:
 - `locomocion` decide **cuántas copias** de la pata replica el montaje (2, 4, 6,
   8, 2 aletas, 0, 8 tentáculos) y por tanto su presupuesto por copia.
 - `cola = no` → la ranura cola queda vacía en las fusiones: no modeles cola.
-- `extra` dice qué es la pieza EXTRA ("Alas", "Cuernos", "Joroba", "—"...). Si es
-  "—", deja `extra=[]`. Si nombra dos rasgos ("Pinzas + aguijón", "Trompa +
-  colmillos"), la ranura solo tiene una ubicación: pon en el extra el que define
-  su `extra_modo` y modela el otro en la pieza donde vive anatómicamente (el
-  aguijón, en la cola). Dilo en el resumen: en una fusión viajan por separado.
+- `extra` solo puede ser `Alas` (`extra_modo="lado+par"`), `Pinzas`
+  (`"pecho+par"`) o "—" (`extra=[]`).
+- `rasgo` nombra lo que el animal tiene de propio en **otra** ranura, y se
+  modela allí: aleta dorsal, joroba, caparazón, capucha, espinas o aguijón de
+  abeja en `torso`; cuernos, orejas, colmillos, melena o trompa en `cabeza` (las
+  dos orejas/cuernos explícitos: la cabeza no se refleja); garras o espolón en
+  `pata`; colas especiales en `cola`. Así viajan con su ranura en las fusiones.
 No cambies el CSV para que encaje un modelo; si de verdad falta un dato, coméntalo
 con el usuario (CLAUDE.md: el CSV es la fuente de verdad).
 

@@ -85,6 +85,9 @@ Decisiones tomadas:
   (sirve para >2 donantes en el futuro).
 - **Ranura vacía:** COLA si el donante no tiene cola; EXTRA si su `extra` es "—".
   Su peso pasa al TORSO. TORSO y CABEZA son obligatorios.
+- **EXTRA = Alas o Pinzas** (WGPSP-1); el resto de rasgos va en `rasgo` y en su
+  ranura. Marino lo da la cola de aletas y Aéreo las alas: tipo1 = primer tipo del
+  torso que no dependa de una parte ajena, tipo2 = rasgo heredado o tipo de la cabeza.
 - **Nombre:** primera mitad (redondeo arriba, en caracteres UTF-8) de la primera
   palabra del torso + segunda mitad de la de la cabeza (Delfín+Orca → "Delca").
 - **Ataques:** de cada ranura, los que el donante aprende cuya `parte` (en

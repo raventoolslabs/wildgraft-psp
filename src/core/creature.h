@@ -2,8 +2,11 @@
  *
  * Una fusión tiene 5 ranuras indexadas por `Parte` (CABEZA, TORSO, PATAS, COLA,
  * EXTRA). Cada ranura recibe un donante (o ninguno). Reglas (ver CLAUDE.md):
- *   - tipo1 = tipo1 del donante del TORSO; tipo2 = tipo1 del de la CABEZA
- *     (si coincide con tipo1, se usa tipo2 de la cabeza).
+ *   - Tipos de rasgo: Marino lo da la COLA (donante Marino con aletas) y Aéreo
+ *     las ALAS (EXTRA "Alas" de un donante Aéreo).
+ *   - tipo1 = primer tipo del TORSO que no sea un rasgo cuya parte aporta otro;
+ *     tipo2 = rasgo de las alas heredadas, si no el de la cola, si no un tipo de
+ *     la CABEZA. Sin duplicados.
  *   - stats = media ponderada por ranura (TORSO 40, CABEZA 20, PATAS 20,
  *     COLA 10, EXTRA 10); las ranuras vacías ceden su peso al TORSO.
  *   - ataques = los que enseña cada donante con la parte que aporta (máx. 10);
@@ -36,8 +39,21 @@ typedef struct {
 } Fusion;
 
 /* ¿Puede el donante `d` aportar la parte `p`? COLA exige que tenga cola y EXTRA
- * que tenga un rasgo extra (campo `extra` distinto de vacío/"—"). El resto, sí. */
+ * que tenga alas o pinzas (`extra` distinto de "—"). El resto, sí. */
 int fusion_parte_disponible(const Criatura *d, int p);
+
+/* Reparto entre dos donantes A (0) y B (1). WG_PICK_NONE = ranura vacía. */
+#define WG_PICK_NONE 2
+
+/* Máscara de quién puede aportar la parte `p`: bit 0 = A, bit 1 = B. */
+int fusion_slot_options(const Criatura *a, const Criatura *b, int p);
+
+/* Donante efectivo de la ranura `p`: `pref` si ambos tienen la parte; el único
+ * que la tiene salvo que `off` la desmarque; WG_PICK_NONE si ninguno. */
+int fusion_slot_pick(const Criatura *a, const Criatura *b, int p, int pref, int off);
+
+/* Parte que da un tipo de rasgo: COLA para Marino, EXTRA para Aéreo; -1 si no lo es. */
+int trait_part(uint8_t type);
 
 /* Calcula nombre, tipos y stats. `donantes` se indexa por Parte; NULL (o un
  * donante que no tenga esa parte) = ranura vacía. TORSO y CABEZA son

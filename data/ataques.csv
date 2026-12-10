@@ -57,10 +57,10 @@ id,ataque,tipo,categoria,potencia,precision,pp,parte,nivel_min,efecto
 56,Mordida letal,Depredador,Físico,120,85,5,Cabeza,46,Golpe crítico más probable
 57,Placaje blindado,Coraza,Físico,40,100,35,Torso,1,—
 58,Encogerse,Coraza,Estado,0,0,20,Torso,5,Sube DEF un nivel
-59,Golpe de coraza,Coraza,Físico,55,100,25,Extra,11,—
+59,Golpe de coraza,Coraza,Físico,55,100,25,Torso,11,—
 60,Rodar,Coraza,Físico,65,90,15,Torso,17,Gana potencia cada turno seguido que se usa
-61,Caparazón,Coraza,Estado,0,0,20,Extra,23,Bloquea todo el daño un turno (falla si se repite)
-62,Púas,Coraza,Estado,0,0,20,Extra,30,5 turnos: quien ataque físico recibe 1/8 de su VIDA
+61,Caparazón,Coraza,Estado,0,0,20,Torso,23,Bloquea todo el daño un turno (falla si se repite)
+62,Púas,Coraza,Estado,0,0,20,Torso,30,5 turnos: quien ataque físico recibe 1/8 de su VIDA
 63,Embestida acorazada,Coraza,Físico,90,95,10,Torso,38,—
 64,Aplastamiento blindado,Coraza,Físico,110,90,5,Torso,46,Calcula el daño con la DEF del usuario en vez de su ATQ
 65,Picadura,Veneno,Físico,35,100,35,Cabeza,1,30% Envenenado
@@ -91,7 +91,7 @@ id,ataque,tipo,categoria,potencia,precision,pp,parte,nivel_min,efecto
 90,Bramido,Coloso,Estado,0,100,20,Cabeza,5,Asustado
 91,Empujón,Coloso,Físico,60,100,25,Torso,11,—
 92,Corpulencia,Coloso,Estado,0,0,20,Torso,17,Sube ATQ y DEF un nivel
-93,Cornada,Coloso,Físico,75,100,15,Extra,23,—
+93,Cornada,Coloso,Físico,75,100,15,Cabeza,23,—
 94,Estampida,Coloso,Físico,85,95,10,Patas,30,20% Aturdido
 95,Golpe de masa,Coloso,Físico,100,90,10,Torso,38,—
 96,Terremoto colosal,Coloso,Físico,130,80,5,Patas,46,El usuario pierde el siguiente turno
@@ -116,7 +116,7 @@ id,ataque,tipo,categoria,potencia,precision,pp,parte,nivel_min,efecto
 115,Pulso eléctrico,Sensorial,Especial,60,100,25,Torso,11,20% Paralizado
 116,Onda sónica,Sensorial,Especial,65,100,15,Cabeza,17,20% Confundido
 117,Electrorrecepción,Sensorial,Estado,0,0,20,Cabeza,23,3 turnos: el rival no puede esquivar
-118,Golpe de cavitación,Sensorial,Físico,80,100,15,Extra,30,20% Aturdido
+118,Golpe de cavitación,Sensorial,Físico,80,100,15,Cabeza,30,20% Aturdido
 119,Descarga,Sensorial,Especial,95,100,10,Torso,38,30% Paralizado
 120,Tormenta eléctrica,Sensorial,Especial,120,80,5,Torso,46,Baja la ESP del usuario
 121,Embestida,Coloso,Físico,40,100,35,Torso,1,—

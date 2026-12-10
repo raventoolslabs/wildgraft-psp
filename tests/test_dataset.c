@@ -24,6 +24,14 @@ int main(void) {
         CHECK_EQ_INT(c->def, 49);
         CHECK_EQ_INT(c->vel, 69);
         CHECK_EQ_INT(c->esp, 73);
+        CHECK(strcmp(c->extra, "\xE2\x80\x94") == 0);          /* "—" */
+        CHECK(strcmp(c->rasgo, "Aleta dorsal") == 0);
+        /* EXTRA solo admite Alas, Pinzas o "—". */
+        for (uint16_t i = 0; i < ds.count; i++) {
+            const Criatura *k = (const Criatura *)dataset_record(&ds, i);
+            CHECK(strcmp(k->extra, "Alas") == 0 || strcmp(k->extra, "Pinzas") == 0 ||
+                  strcmp(k->extra, "\xE2\x80\x94") == 0);
+        }
         free(best);
     }
 

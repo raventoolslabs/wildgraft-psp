@@ -36,6 +36,17 @@ int fusion_parte_disponible(const Criatura *d, int p) {
     return 1;
 }
 
+int fusion_slot_options(const Criatura *a, const Criatura *b, int p) {
+    return (fusion_parte_disponible(a, p) ? 1 : 0) | (fusion_parte_disponible(b, p) ? 2 : 0);
+}
+
+int fusion_slot_pick(const Criatura *a, const Criatura *b, int p, int pref, int off) {
+    int opts = fusion_slot_options(a, b, p);
+    if (opts == 3) return pref ? 1 : 0;
+    if (opts == 0 || off) return WG_PICK_NONE;
+    return opts == 1 ? 0 : 1;
+}
+
 /* --- Nombre: mitad (en caracteres) del torso + mitad del de la cabeza --- */
 
 /* strlen acotado (strnlen no es C99). */
@@ -114,6 +125,66 @@ static void nombre_fusion(const Criatura *torso, const Criatura *cabeza, char *d
         dst[j0] = (char)(dst[j0] - 'A' + 'a');
 }
 
+/* --- Tipos de rasgo: Marino lo da la cola de aletas y Aéreo las alas --- */
+
+int trait_part(uint8_t type) {
+    if (type == TIPO_MARINO) return PARTE_COLA;
+    if (type == TIPO_AEREO)  return PARTE_EXTRA;
+    return -1;
+}
+
+static int has_type(const Criatura *d, uint8_t t) {
+    return d->tipo1 == t || d->tipo2 == t;
+}
+
+/* Tipo que `d` debe a su parte `p`, o TIPO_NINGUNO. El avestruz tiene alas pero
+ * no es Aéreo, y la piraña tiene cola de aletas pero no es Marino. */
+static uint8_t donor_trait(const Criatura *d, int p) {
+    if (!d) return TIPO_NINGUNO;
+    if (p == PARTE_COLA && d->cola && d->locomocion == LOC_ALETAS && has_type(d, TIPO_MARINO))
+        return TIPO_MARINO;
+    if (p == PARTE_EXTRA && strcmp(d->extra, "Alas") == 0 && has_type(d, TIPO_AEREO))
+        return TIPO_AEREO;
+    return TIPO_NINGUNO;
+}
+
+/* Rasgo que la fusión hereda por la ranura `p`. */
+static uint8_t inherited_trait(const Criatura *const donantes[WG_NUM_PARTES], int p) {
+    const Criatura *d = donantes[p];
+    return fusion_parte_disponible(d, p) ? donor_trait(d, p) : TIPO_NINGUNO;
+}
+
+/* ¿Conserva `d` su tipo `t` en la fusión? No si lo debe a una parte que no aporta. */
+static int keeps_type(const Criatura *const donantes[WG_NUM_PARTES], const Criatura *d, uint8_t t) {
+    if (t == TIPO_NINGUNO) return 0;
+    int p = trait_part(t);
+    if (p < 0 || donor_trait(d, p) != t) return 1;
+    return donantes[p] && donantes[p]->id == d->id && fusion_parte_disponible(d, p);
+}
+
+/* tipo1: el primero que conserve el torso. tipo2: el rasgo de las alas, si no
+ * el de la cola, si no un tipo de la cabeza. Sin duplicados. */
+static void fusion_types(const Criatura *const donantes[WG_NUM_PARTES], uint8_t *t1, uint8_t *t2) {
+    const Criatura *torso = donantes[PARTE_TORSO], *cabeza = donantes[PARTE_CABEZA];
+    uint8_t wings = inherited_trait(donantes, PARTE_EXTRA);
+    uint8_t tail  = inherited_trait(donantes, PARTE_COLA);
+    uint8_t head1 = keeps_type(donantes, cabeza, cabeza->tipo1) ? cabeza->tipo1 : TIPO_NINGUNO;
+    uint8_t head2 = keeps_type(donantes, cabeza, cabeza->tipo2) ? cabeza->tipo2 : TIPO_NINGUNO;
+
+    const uint8_t first[] = {
+        keeps_type(donantes, torso, torso->tipo1) ? torso->tipo1 : TIPO_NINGUNO,
+        keeps_type(donantes, torso, torso->tipo2) ? torso->tipo2 : TIPO_NINGUNO,
+        wings, tail, head1, head2, cabeza->tipo1
+    };
+    *t1 = TIPO_NINGUNO;
+    for (size_t i = 0; i < sizeof(first) && *t1 == TIPO_NINGUNO; i++) *t1 = first[i];
+
+    const uint8_t second[] = { wings, tail, head1, head2 };
+    *t2 = TIPO_NINGUNO;
+    for (size_t i = 0; i < sizeof(second); i++)
+        if (second[i] != TIPO_NINGUNO && second[i] != *t1) { *t2 = second[i]; break; }
+}
+
 int fusionar(const Criatura *const donantes[WG_NUM_PARTES], Fusion *out) {
     if (!donantes || !out) return -1;
     const Criatura *torso  = donantes[PARTE_TORSO];
@@ -122,10 +193,7 @@ int fusionar(const Criatura *const donantes[WG_NUM_PARTES], Fusion *out) {
 
     memset(out, 0, sizeof(*out));
 
-    /* Tipos. */
-    out->tipo1 = torso->tipo1;
-    out->tipo2 = (cabeza->tipo1 != torso->tipo1) ? cabeza->tipo1 : cabeza->tipo2;
-    if (out->tipo2 == out->tipo1) out->tipo2 = TIPO_NINGUNO;
+    fusion_types(donantes, &out->tipo1, &out->tipo2);
     out->tamano = torso->tamano;
 
     /* Pesos efectivos: las ranuras vacías ceden su peso al torso. */
