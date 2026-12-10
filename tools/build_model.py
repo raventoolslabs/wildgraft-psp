@@ -1078,7 +1078,7 @@ def leon():
                 # orejas pequeñas y redondas que apenas asoman de la melena
                 *[Elip((0.7, 0.6, 0.12 * s), (0.045, 0.06, 0.055), leonado, rot=(20 * s, 0, 0), suave=0.06)
                   for s in (1, -1)],
-                *ojos((0.895, 0.45, 0.1), 0.021, iris="c8902c", dir=(0.55, 0.1, 1))],
+                *ojos((0.895, 0.45, 0.111), 0.021, iris="c8902c", dir=(0.55, 0.1, 1))],
         # pata corta y fuerte + zarpa ancha
         pata=[*cadena([(0, 0.05, 0), (0.0, -0.17, 0), (-0.01, -0.36, 0), (0.03, -0.44, 0)],
                       [0.12, 0.082, 0.064, 0.06], leonado),
@@ -1154,7 +1154,7 @@ def zorro_artico():
                 Elip((0.72, 0.155, 0), (0.07, 0.03, 0.045), blanco, suave=0.05),     # mandíbula
                 Elip((0.815, 0.19, 0), (0.022, 0.02, 0.026), negro, suave=0.02),     # trufa
                 oreja(1), oreja(-1),
-                *ojos((0.715, 0.255, 0.075), 0.02, iris="6a4020", dir=(0.45, 0.1, 1))],
+                *ojos((0.715, 0.255, 0.087), 0.02, iris="6a4020", dir=(0.45, 0.1, 1))],
         pata=[*cadena([(0, 0.04, 0), (0.0, -0.13, 0), (-0.01, -0.25, 0)], [0.08, 0.06, 0.052], blanco),
               Elip((0.03, -0.275, 0), (0.065, 0.034, 0.055), blanco, suave=0.04)],
         cola=[*cadena([(-0.46, 0.08, 0), (-0.62, 0.02, 0), (-0.8, -0.07, 0), (-0.98, -0.12, 0), (-1.1, -0.12, 0)],
@@ -1231,7 +1231,7 @@ def tortuga_caiman():
                 Elip((1.15, -0.08, 0), (0.22, 0.07, 0.19), piel, suave=0.05),            # mandíbula
                 *cadena([(1.24, 0.07, 0), (1.38, 0.05, 0), (1.46, -0.03, 0), (1.43, -0.13, 0)],
                         [0.085, 0.065, 0.042, 0.014], pico_c, suave=0.03),                # gancho
-                *ojos((1.12, 0.1, 0.19), 0.026, iris="6a5a2a", pupila="redonda", dir=(0.25, 0.25, 1))],
+                *ojos((1.12, 0.1, 0.205), 0.026, iris="6a5a2a", pupila="redonda", dir=(0.25, 0.25, 1))],
         # pata corta, gruesa y abierta hacia fuera; pie ancho con uñas pintadas
         pata=[*cadena([(0, 0.02, 0), (0.01, 0.0, 0.17), (0.03, -0.08, 0.26)], [0.12, 0.1, 0.085], piel),
               Elip((0.07, -0.12, 0.28), (0.13, 0.04, 0.11), piel, suave=0.06)],
@@ -1331,7 +1331,7 @@ def armadillo():
                 Cono((1.06, 0.02, 0), (1.42, -0.1, 0), 0.085, 0.032, coraza, suave=0.08),   # hocico
                 Elip((1.05, -0.05, 0), (0.15, 0.06, 0.09), piel, suave=0.06),         # mejillas/mandíbula
                 oreja(1), oreja(-1),
-                *ojos((1.07, 0.06, 0.085), 0.016, iris="1e1612", dir=(0.4, 0.15, 1))],
+                *ojos((1.07, 0.06, 0.109), 0.025, iris="1e1612", dir=(0.4, 0.15, 1))],
         # pata corta y gruesa bajo la falda; pie con uñas largas (pintadas)
         pata=[*cadena([(0, 0.04, 0), (0.01, -0.08, 0.02), (0.03, -0.15, 0.03)], [0.1, 0.07, 0.055], piel),
               Elip((0.07, -0.175, 0.03), (0.085, 0.03, 0.055), piel, suave=0.04),
@@ -1890,7 +1890,7 @@ def nutria():
                 Elip((1.0, 0.095, 0), (0.025, 0.022, 0.035), trufa, suave=0.02),     # trufa
                 *[Elip((0.72, 0.175, 0.118 * s), (0.032, 0.034, 0.022), pardo, rot=(0, 25 * s, 0), suave=0.03)
                   for s in (1, -1)],                                                  # orejas diminutas
-                *ojos((0.895, 0.137, 0.097), 0.019, iris="1e1410", dir=(0.4, 0.35, 1)),
+                *ojos((0.895, 0.137, 0.105), 0.019, iris="1e1410", dir=(0.4, 0.35, 1)),
                 *bigotes()],
         # pata corta y robusta + pie ancho palmeado
         pata=[*cadena([(0, 0.03, 0), (-0.02, -0.1, 0.01), (0.01, -0.18, 0.02), (0.03, -0.2, 0.025)],
