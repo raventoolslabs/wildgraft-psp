@@ -7,10 +7,10 @@
 | Pez | `tiburon_blanco` | caudal vertical, dorsal alta, branquias y boca pintadas, base de cabeza = sección del torso |
 | Ave | `aguila`, `halcon` (plantilla `ave(...)`) | pico en `cadena`, garras SDF, alas `Lamina` con primarias, barrado pintado |
 | Cuadrúpedo robusto | `oso_polar` | ancas/hombros, patas columna + pie `Elip`, cola corta visible |
-| Cuadrúpedo de patas largas / cuello | `camello` | cuello en "U" que nace del pecho, rodillas, joroba extra |
+| Cuadrúpedo de patas largas / cuello | `camello` | cuello en "U" que nace del pecho, rodillas, joroba en el torso |
 | Cuadrúpedo pequeño | `fenec` | orejas `Lamina` grandes, cola tupida SDF, cara pintada |
 | Cánido / felino (depredador) | `lobo` | patas digitígradas, orejas `Lamina` en la cabeza (sin extra), silla oscura, cola tupida |
-| Serpiente | `cobra_real` | cuerpo en S con `cadena`, tercio delantero alzado, capucha `Lamina` como extra `cabeza+par`, bandas simétricas en Z |
+| Serpiente | `cobra_real` | cuerpo en S con `cadena`, tercio delantero alzado, capucha de dos `Lamina` en el torso, bandas simétricas en Z |
 | Bípedo erguido | `pinguino` | torso vertical, cuello sin escalón (mide con `--eje y`), aletas `Lamina` |
 | Excavador | `topo`, `rata_topo` | cuerpo bajo, manos-pala `Lamina`, incisivos SDF + pintura |
 | Arácnido / insecto | `escorpion` | 8 patas `cadena` en presupuesto de 50, pinzas `elip_entre`, cola segmentada + aguijón legible |
@@ -30,7 +30,7 @@ también aletas, aves, insectos, arácnidos, serpientes y cefalópodos).
   `Elip((-0.45, 0, 0), ...)`.
 - Cabeza: cuello `Cono` desde ~`ANCLA_CABEZA` hacia delante/arriba + cráneo
   `Elip` + hocico `Cono` o `Elip`. Orejas pequeñas como `Elip` SDF; grandes como
-  `L` en el extra (si el CSV las da como extra).
+  `Lamina` en la cabeza, las dos explícitas (ver `fenec`).
 - Pata: `cadena` de 3–4 puntos con rodilla + pie/pezuña como `Elip` o `Cono`
   SDF en la misma lista (se funden). Presupuesto 100 tris/pata.
 - Anclas: `cadera=(0.36..0.5, -0.1..-0.15, 0.14..0.24)`, `cadera2=(0, igual y, igual z)`.
@@ -55,7 +55,7 @@ también aletas, aves, insectos, arácnidos, serpientes y cefalópodos).
   (`suave` 0,25) para afinar el pedúnculo.
 - Cabeza: base `Elip` solapada con el torso + melón/cráneo + rostro `Cono`.
 - Pata = aleta pectoral `L` en local (hacia atrás-abajo-fuera, `curva` 0,01).
-- Aletas: `Lamina` (pectoral en local, dorsal en el extra) con `agudos` en la punta.
+- Aletas: `Lamina` (pectoral en local, dorsal en el torso) con `agudos` en la punta.
 - Cola: `cadena` + aleta caudal `Lamina` en la MISMA lista (se funden): cetáceo
   horizontal (puntos en x-z), pez vertical (x-y); `agudos` en las dos puntas y
   en la muesca. Ver `delfin()` y `orca()`.
@@ -64,7 +64,7 @@ también aletas, aves, insectos, arácnidos, serpientes y cefalópodos).
   pedúnculo con un `Cono` en el torso ayuda.
 - Pez: aleta caudal vertical (puntos en x-y), torso más comprimido en Z.
 - Rayas (mantarraya, raya torpedo): torso `Elip` muy plano y ancho en Z, alas
-  como extra `lado+par` o integradas en el torso con `Elip` ancho.
+  como extra `lado+par` (su `extra` es `Alas`).
 - Anclas: `cadera2=(0.38..0.42, -0.16..-0.2, 0.25..0.3)`.
 
 ## Bípedo erguido (pingüino)
@@ -77,7 +77,8 @@ también aletas, aves, insectos, arácnidos, serpientes y cefalópodos).
 
 ## Excavador (topo, rata topo)
 - Torso alargado y bajo, ancas fundidas. Patas muy cortas (cadena de ~0,15 de largo).
-- Topo: garras como extra `pecho+par` (brazo `cadena` + mano `Lamina` + uñas `Cono`).
+- Topo: las garras son la pata (brazo `cadena` + mano `Lamina`, en local); se
+  replica también en las traseras.
 - Rata topo: sin extra; arrugas con capas `Elip` finas en X (`fuerza` 0,8).
 
 ## Serpiente / sin patas (locomoción "Sin patas"; aún sin modelo a mano)
@@ -85,8 +86,8 @@ también aletas, aves, insectos, arácnidos, serpientes y cefalópodos).
   0,15 a 0,08; `pata=[]`. `cadera2` igual hay que darla (otros donantes pueden
   poner patas): bajo el centro del cuerpo.
 - Cabeza: `Elip` aplanada + mandíbula; lengua `C` fina roja opcional.
-- Cobra: capucha como extra `cabeza+par` con `Lamina` ancha y ahuecada detrás de
-  la cabeza (ver `cobra_real`).
+- Cobra: capucha en el torso, dos `Lamina` anchas y ahuecadas detrás de la
+  cabeza, con su pintura limitada por regiones `Lamina` (ver `cobra_real`).
 - Sinuosidad: una S en X-Z hace que los dos costados compartan textura (±Z): pinta
   bandas y escamas como regiones simétricas en Z (planos en X, `Elip` con radio z
   grande), no manchas de un solo lado. En fusiones, patas ajenas en un torso en S
@@ -109,7 +110,7 @@ también aletas, aves, insectos, arácnidos, serpientes y cefalópodos).
 - Escorpión: pinzas en `pecho+par` (brazo `cadena` + mano `Elip` + dedos `cadena`
   finos que acaban en punta); cola = segmentos `Elip`/`cadena` arqueados sobre el
   lomo + vesícula `Elip` + aguijón `cadena` curvo (radios hasta ~0,005)
-  (el aguijón va en la cola aunque el CSV lo nombre en el extra). Ojos con
+  (el aguijón va en la cola; el CSV lo da como `rasgo`). Ojos con
   `dir` hacia arriba.
 
 ## Cefalópodo (tentáculos; aún sin modelo a mano)

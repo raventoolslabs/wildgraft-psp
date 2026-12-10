@@ -25,7 +25,7 @@ def fenec():
         cabeza=[...],
         pata=[...],          # UNA pata, en coordenadas LOCALES (ver §7)
         cola=[...],          # [] si el CSV dice cola = no
-        extra=[...],         # [] si el CSV dice extra = "—"
+        extra=[...],         # solo alas o pinzas; [] si el CSV dice extra = "—"
         pintura=dict(torso=[Capa...], cabeza=[...], cola=[...], extra=[...]),
         anclas=dict(cabeza=(x, y, z), cola=..., ...),   # ver §7
         extra_modo="cabeza+par",                         # ver §8
@@ -171,12 +171,12 @@ se calcula a partir de la caja del torso, pero es mejor darlos todos.
 |---|---|---|
 | `cabeza` | cuello: **origen de la pieza cabeza** | cabeza de cualquier donante se coloca aquí |
 | `cola` | base de la cola: origen de la pieza cola | cola de cualquier donante |
-| `dorso` | lomo | extra `dorso` (aleta dorsal, joroba, caparazón) |
+| `dorso` | lomo | extra `dorso` (hoy sin uso: aleta dorsal, joroba y caparazón van en el torso) |
 | `lado` | costado, lado +Z | extra `lado` (alas, aletas-ala) |
 | `pecho` | delante-abajo, lado +Z | extra `pecho` (garras, pinzas) |
 | `cadera` | cadera **delantera**, lado +Z, para 2+ pares | patas de 4/6/8: pares repartidos de `cadera.x` a su simétrico respecto al centro X del torso |
 | `cadera2` | cadera para **un solo par**, lado +Z | bípedos y aletas; también el radio de la corona de tentáculos (`|z|`) |
-| `cabeza_top` | coronilla (absoluta; se guarda relativa a `cabeza`) | extra `cabeza` (orejas, cuernos) de cualquier donante |
+| `cabeza_top` | coronilla (absoluta; se guarda relativa a `cabeza`) | extra `cabeza` (hoy sin uso: orejas y cuernos van en la cabeza) |
 
 Consejos:
 - Define **las dos caderas** aunque tu animal use una: si su torso recibe patas
@@ -191,7 +191,9 @@ Consejos:
 
 ## 8. `extra_modo`
 
-`"<ubicación>[+par]"` con ubicación `dorso`, `lado`, `pecho` o `cabeza`.
+`"<ubicación>[+par]"` con ubicación `dorso`, `lado`, `pecho` o `cabeza`. Como
+EXTRA solo admite `Alas` (`lado+par`) o `Pinzas` (`pecho+par`), los otros modos
+siguen en el montaje pero ningún animal los usa.
 - `+par`: modela sólo el lado +Z; se dibuja también reflejado (alas, orejas,
   cuernos dobles, garras).
 - `cabeza`: el extra se engancha a la coronilla de la cabeza que haya en la

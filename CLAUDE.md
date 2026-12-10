@@ -128,7 +128,7 @@ tests/                tests de lógica (gcc nativo)
 
 Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálculo y se exportan aquí.
 
-- `bestiario.csv` (100 animales), `tipos.csv` (matriz 15×15), `ataques.csv` (120 + comodín "Embestida"), `aprendizaje.csv` (800), `estados.csv` (10).
+- `bestiario.csv` (100 animales; `extra` ∈ Alas/Pinzas/—, `rasgo` = texto libre), `tipos.csv` (matriz 15×15), `ataques.csv` (120 + comodín "Embestida"), `aprendizaje.csv` (800), `estados.csv` (10).
 - `tools/convert_data.py` los valida y los convierte a `assets/data/*.bin` (little-endian, empaquetado 1:1 con los structs de `src/core/dataset.h`). Se ejecuta con `--target data` (y desde `run.sh`/`test.sh` si faltan).
 - El orden canónico de los 15 tipos está en `src/core/gametypes.h` y DEBE coincidir con la cabecera de `tipos.csv` (el conversor lo verifica).
 - **Nunca** escribas datos de animales, ataques o tipos a mano en C. Si falta un dato, añádelo al CSV.
@@ -139,10 +139,12 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 - **15 tipos** basados en rasgos reales. Hábitat: Marino, Aéreo, Subterráneo, Glaciar, Desértico, Pantano. Estrategia: Depredador, Coraza, Veneno, Sigilo, Velocidad, Coloso, Enjambre, Ingenio, Sensorial.
 - Cada tipo pega ×2 a dos tipos y ×0,5 a otros dos. Si A pega ×2 a B, B pega ×0,5 a A. Contra doble tipo se multiplican. (Matriz en `tipos.csv`; lógica en `src/core/typechart.c`, en punto fijo ×10.)
-- **Fusión:** tipo principal = tipo1 del donante del TORSO; secundario = tipo1 del de la CABEZA (si coinciden, tipo2 de la cabeza).
+- **Tipos de rasgo:** Marino lo da la COLA (donante Marino, con cola y locomoción Aletas) y Aéreo las ALAS (EXTRA `Alas` de un donante Aéreo). El avestruz o la piraña tienen la parte, pero no el tipo.
+- **Fusión:** tipo1 = primer tipo del donante del TORSO que no sea un tipo de rasgo cuya parte aporte otro donante (o quede vacía); tipo2 = el rasgo de las alas heredadas, si no el de la cola heredada, si no el primer tipo válido de la CABEZA. Sin duplicados. Ej.: lobo con alas de águila → Depredador/Aéreo; delfín con cola de lobo → Ingenio. (`fusion_types`/`trait_part` en `creature.c`.)
 - **Estadísticas de la fusión:** media ponderada por ranura (TORSO 40%, CABEZA 20%, PATAS 20%, COLA 10%, EXTRA 10%). Las ranuras vacías ceden su peso al torso.
 - **Ataques:** los enseñan las partes (campo `parte` de `ataques.csv`; la columna `parte` de `aprendizaje.csv` hoy se ignora). Una fusión conoce los de las partes que hereda (máx. 10). Comodín "Embestida" (fila propia en `ataques.csv`) si no tiene daño a nivel 1.
 - **Reparto de partes:** en el lab cada ranura se asigna al donante A o B. COLA queda vacía si el donante no tiene cola, EXTRA si su `extra` es "—".
+- **EXTRA solo es `Alas` o `Pinzas`** (o "—"; el conversor lo valida). El resto de rasgos (cuernos, capucha, aleta dorsal, joroba, garras, cola prensil…) va en la columna `rasgo` de `bestiario.csv` y se modela en su ranura natural (cabeza, torso, patas o cola); los ataques que enseñan llevan esa `parte`.
 - Nivel máx. 50, 4 ataques activos, PP, categorías Físico (ATQ/DEF) y Especial (ESP/ESP), STAB ×1,5, 10 estados alterados con inmunidades.
 - Criaturas, nombres y diseños **originales**: nada de personajes, nombres ni términos de otras franquicias.
 
