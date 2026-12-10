@@ -26,7 +26,7 @@ static void reparto_ab(const Criatura *d[WG_NUM_PARTES], const Criatura *cuerpo,
 }
 
 #define DELFIN "Delf\xC3\xADn"
-#define AGUILA "\xC3\x81guila real"
+#define AGUILA "\xC3\x81guila"
 #define PEZ_PIEDRA "Pez piedra"
 #define PINGUINO "Ping\xC3\xBCino emperador"
 

@@ -130,7 +130,7 @@ tests/                tests de lógica (gcc nativo)
 Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálculo y se exportan aquí.
 
 - `bestiario.csv` (20 animales activos; `extra` ∈ Alas/Pinzas/—, `rasgo` = texto libre), `tipos.csv` (matriz 15×15), `ataques.csv` (120 + comodín "Embestida"), `aprendizaje.csv` (160), `estados.csv` (10).
-- **Bestiario activo**: ids 1–5 = iniciales (León, Águila real, Cobra real, Delfín, Tortuga caimán), todos con 350 de stats (vida+atq+def+vel+esp; lo comprueba `test_dataset`); ids 6–20 escalonados de menos a más fuertes. Sin tipo Coloso por ahora.
+- **Bestiario activo**: ids 1–5 = iniciales (León, Águila, Cobra real, Delfín, Tortuga caimán), todos con 350 de stats (vida+atq+def+vel+esp; lo comprueba `test_dataset`); ids 6–20 escalonados de menos a más fuertes. Sin tipo Coloso por ahora.
 - **Descartados**: los otros 80 animales y su aprendizaje en `data/descartados/` (mismo formato, id original; el conversor no los lee). Sus modelos a mano en `tools/descartados/modelos.py` y sus `.bin` en `assets/models/descartados/<id original>.bin`. Para recuperar uno: mover su fila (y su aprendizaje) al CSV activo y su función a `MODELOS`.
 - `tools/convert_data.py` los valida y los convierte a `assets/data/*.bin` (little-endian, empaquetado 1:1 con los structs de `src/core/dataset.h`). Se ejecuta con `--target data` (y desde `run.sh`/`test.sh` si faltan).
 - El orden canónico de los 15 tipos está en `src/core/gametypes.h` y DEBE coincidir con la cabecera de `tipos.csv` (el conversor lo verifica).

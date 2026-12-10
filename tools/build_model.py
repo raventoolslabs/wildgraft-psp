@@ -372,36 +372,31 @@ def ave(plumaje, pecho, cabeza_col, pico_col, pata_col, ala_col, punta_col,
 
 
 def aguila():
-    # Águila real: pardo oscuro casi uniforme, nuca y coronilla doradas, barra
-    # clara en las cobertoras, remeras y primarias más oscuras, calzas leonadas
-    # hasta los dedos, cola larga con bandas grises tenues y banda terminal oscura.
-    oro, leonado, oscuro, gris = "b08448", "8a6844", "34241a", "6e665c"
+    # Águila (pigargo americano, medido sobre input/3d/aguila): cuerpo y alas
+    # pardo muy oscuro con bordes de pluma algo más claros; cabeza y cuello
+    # BLANCOS hasta la base del cuello, cola blanca y ancha que cae hacia la
+    # percha; pico grande y ganchudo, cera y pico amarillos; iris amarillo
+    # pálido; calzas oscuras y tarso desnudo amarillo con garras negras.
+    blanco, oscuro, borde, amarillo = "ece8de", "2a1d15", "5a4232", "e2b22c"
 
     def marcas(g):
-        P, eje, W, C2, lc = g["P"], g["eje"], g["W"], g["C2"], g["lc"]
-        rx = 90 - math.degrees(g["e"])
+        P, eje, C2, lc = g["P"], g["eje"], g["C2"], g["lc"]
         return dict(
-            torso=[Capa(Plano(eje(0, 0.18), (0, -1, 0)), oscuro, 0.12, 0.45),          # lomo
-                   Capa(Elip(eje(0.4, 0.15), (0.14, 0.14, 0.4)), oro, 0.1, 0.55),       # nuca baja
-                   # bordes leonados de escapulares y hombros
-                   Moteado(escala=0.035, fuerza=0.35, col=leonado,
-                           region=Elip(eje(0.05, 0.2), (0.34, 0.12, 0.6), rot=(0, 0, g["A"])))],
-            cabeza=[Capa(Elip(P(0.4, 0.58), (0.13, 0.08, 0.3), rot=(0, 0, 30)), oro, 0.05),         # coronilla
-                    Capa(Elip(P(0.33, 0.45), (0.09, 0.12, 0.3), rot=(0, 0, 35)), oro, 0.06, 0.8),    # nuca
-                    Capa(Elip(P(0.6, 0.49), (0.07, 0.07, 0.3)), oscuro, 0.05, 0.45),                 # cara
-                    Capa(Elip(P(0.6, 0.57), (0.07, 0.025, 0.3), rot=(0, 0, -14)), oscuro, 0.03, 0.7)],
-            patas=[Capa(Elip(P(0.035, -0.28), (0.09, 0.12, 0.09)), aclarar(leonado, 0.12), 0.08, 0.6)],  # tarso
-            cola=[*[Capa(Elip(C2(l * lc, 0), (0.025, 0.3, 0.4), rot=(0, 0, 28)), gris, 0.03, 0.45)
-                    for l in (0.25, 0.42, 0.59)],
-                  Capa(Plano(C2(0.8 * lc, 0), mul(g["u"], -1)), oscuro, 0.06, 0.9)],                # banda terminal
-            extra=[Capa(Elip(W(0.0, 0.42), (0.055, 0.25, 0.1), rot=(rx, 0, 0)), leonado, 0.06, 0.55),  # barra
-                   *[Capa(Elip(W(-0.34, b), (0.16, 0.012, 0.1), rot=(rx, 0, 0)), gris, 0.02, 0.35)
-                     for b in (0.2, 0.3, 0.4, 0.5)]])
+            torso=[Capa(Plano(eje(0, 0.18), (0, -1, 0)), oscuro, 0.12, 0.5),          # lomo
+                   Moteado(escala=0.035, fuerza=0.3, col=borde,                       # bordes de pluma
+                           region=Elip(eje(0.0, 0.1), (0.5, 0.3, 0.6), rot=(0, 0, g["A"])))],
+            cabeza=[Capa(Plano(P(0.3, 0.27), (-0.6, -1, 0)), blanco, 0.04),          # cuello blanco
+                    Capa(Elip(P(0.745, 0.475), (0.11, 0.085, 0.08)), amarillo, 0.008),  # el pico, amarillo
+                    Capa(Elip(P(0.6, 0.56), (0.06, 0.02, 0.3), rot=(0, 0, -14)), "d6d0c4", 0.02, 0.6)],  # ceja
+            patas=[Capa(Plano(P(0.03, -0.2), (0, 1, 0)), amarillo, 0.03, 0.95)],    # tarso desnudo
+            cola=[Capa(Elip(C2(0.4 * lc, 0), (2.0, 2.0, 2.0)), blanco, 0.01),
+                  Capa(Elip(C2(0.02 * lc, 0), (0.12, 0.1, 0.3)), "cfc8b8", 0.05, 0.5)],  # base algo gris
+            extra=[Moteado(escala=0.04, fuerza=0.25, col=borde)])
 
-    return ave("4a3322", "523826", "4a3322", "5e626c", "e0b440", "4c3626", "221912",
-               garras="18181a", iris="9a6424", ala="ancha", calza="7a5a3a", tarso_plumado=True,
-               remeras="2e2219", marcas=marcas)
-
+    return ave(oscuro, "33241a", blanco, amarillo, amarillo, oscuro, "1a120d",
+               garras="141414", iris="eee2a0", ala="ancha", calza=oscuro, tarso_plumado=False,
+               pico=1.18, ceja=1.2, cola_larga=1.05, cere=amarillo, pico_punta="d49a1c",
+               remeras="1a120d", marcas=marcas)
 
 def halcon():
     # Halcón peregrino: dorso gris pizarra, capucha negruzca con bigotera ancha,
@@ -1923,7 +1918,7 @@ def nutria():
 
 
 # Por nombre (columna `animal` del CSV), no por id: así reordenar el bestiario no los descoloca.
-MODELOS = {"Águila real": aguila, "Cobra real": cobra_real, "Delfín": delfin,
+MODELOS = {"Águila": aguila, "Cobra real": cobra_real, "Delfín": delfin,
            "Rata topo": rata_topo, "Halcón peregrino": halcon, "Topo": topo,
            "Fénec": fenec, "Escorpión": escorpion, "Pingüino emperador": pinguino,
            "Lobo": lobo,
