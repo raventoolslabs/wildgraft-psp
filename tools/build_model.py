@@ -1282,8 +1282,8 @@ def armadillo():
     # largas. Cola cónica ≈ 0,7 del cuerpo, acorazada en anillos. Color: gris
     # pardo con reflejos rosados y bordes de escama amarillentos; piel del
     # vientre y las juntas rosada clara.
-    coraza, junta, piel = "7a6858", "d2b49a", "c9a48e"
-    oscuro, una = "5a4c40", "3a3028"
+    coraza, junta, piel = "8a735c", "dcc499", "d2a896"
+    oscuro, una = "54443a", "3a3028"
 
     # Oreja: marco base B (lado +Z), eje A (arriba, algo atrás y fuera),
     # normal N (abre hacia delante-fuera), ancho W. La de -Z, reflejada.
@@ -1291,18 +1291,18 @@ def armadillo():
     A = norm((-0.35, 0.9, 0.3))
     N = norm(sub((1.0, 0.0, 0.6), mul(A, dot((1.0, 0.0, 0.6), A))))
     W = cross(A, N)
-    perfil_oreja = [(-0.05, 0.0), (-0.065, 0.08), (-0.055, 0.15), (0.0, 0.21),
-                    (0.055, 0.15), (0.065, 0.08), (0.05, 0.0)]
+    perfil_oreja = [(-0.055, 0.0), (-0.075, 0.1), (-0.065, 0.19), (0.0, 0.27),
+                    (0.065, 0.19), (0.075, 0.1), (0.055, 0.0)]
 
     def oreja(s):
         pts = [add(B, add(mul(W, t), mul(A, h))) for t, h in perfil_oreja]
-        return Lamina([(x, y, z * s) for x, y, z in pts], 0.045, piel, agudos=(3,), curva=0.01, suave=0.03)
+        return Lamina([(x, y, z * s) for x, y, z in pts], 0.045, oscurecer(piel, 0.8), agudos=(3,), curva=0.012, suave=0.03)
 
     # bandas: x de las juntas (de delante atrás) en la zona media
     bandas = [0.26 - i * 0.065 for i in range(10)]
 
     # cola: eje de la cadena y anillos perpendiculares a él
-    eje_cola = [(-0.78, 0.0, 0), (-1.05, -0.1, 0), (-1.33, -0.22, 0), (-1.6, -0.33, 0)]
+    eje_cola = [(-0.78, 0.0, 0), (-1.08, -0.11, 0), (-1.4, -0.24, 0), (-1.74, -0.34, 0)]
 
     def anillos_cola():
         capas = []
@@ -1311,19 +1311,23 @@ def armadillo():
             ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 180
             for t in (0.0, 0.33, 0.66):
                 c = add(a, mul(sub(b, a), t))
-                capas.append(Capa(Elip(c, (0.012, 0.25, 0.25), rot=(0, 0, ang)), oscuro, 0.015, 0.7))
+                capas.append(Capa(Elip(c, (0.014, 0.25, 0.25), rot=(0, 0, ang)), oscuro, 0.015, 0.75))
+                capas.append(Capa(Elip(add(c, mul(sub(b, a), 0.06)), (0.01, 0.25, 0.25), rot=(0, 0, ang)),
+                                  junta, 0.012, 0.55))
         return capas
 
-    torso = [Elip((-0.05, 0.08, 0), (0.85, 0.38, 0.42), coraza, suave=0),              # tronco
-             Elip((0.42, 0.02, 0), (0.42, 0.33, 0.43), coraza, suave=0.05),           # escudo escapular (más bajo)
-             Elip((-0.46, 0.1, 0), (0.44, 0.39, 0.46), coraza, suave=0.05),           # escudo pélvico (alto)
-             Elip((0.0, -0.12, 0), (0.66, 0.2, 0.32), piel, suave=0.1)]               # vientre bajo la falda
+    torso = [Elip((-0.05, 0.06, 0), (0.85, 0.35, 0.4), coraza, suave=0),              # tronco (cintura de bandas)
+             Elip((0.44, 0.04, 0), (0.36, 0.33, 0.43), coraza, suave=0.04),           # escudo escapular (más bajo)
+             Elip((-0.48, 0.1, 0), (0.4, 0.4, 0.47), coraza, suave=0.04),             # escudo pélvico (alto)
+             Elip((-0.03, -0.17, 0), (0.86, 0.07, 0.46), coraza, suave=0.05),         # falda: el borde sobresale
+             Elip((0.0, -0.17, 0), (0.62, 0.17, 0.3), piel, suave=0.1)]               # vientre bajo la falda
     return dict(
         torso=torso,
         # cuello corto + cráneo estrecho con escudo + hocico largo y fino;
         # orejas Lamina erguidas
         cabeza=[Cono((0.72, 0.0, 0), (0.92, 0.04, 0), 0.17, 0.14, piel, suave=0),
-                Elip((0.98, 0.04, 0), (0.17, 0.12, 0.12), coraza, suave=0.08),        # cráneo con escudo
+                Elip((0.98, 0.04, 0), (0.17, 0.12, 0.12), coraza, suave=0.08),        # cráneo
+                Elip((1.06, 0.1, 0), (0.2, 0.05, 0.1), coraza, rot=(0, 0, -12), suave=0.03),  # escudo cefálico
                 Cono((1.06, 0.02, 0), (1.42, -0.1, 0), 0.085, 0.032, coraza, suave=0.08),   # hocico
                 Elip((1.05, -0.05, 0), (0.15, 0.06, 0.09), piel, suave=0.06),         # mejillas/mandíbula
                 oreja(1), oreja(-1),
@@ -1333,24 +1337,26 @@ def armadillo():
               Elip((0.07, -0.175, 0.03), (0.085, 0.03, 0.055), piel, suave=0.04),
               Cono((0.11, -0.175, 0.03), (0.2, -0.2, 0.03), 0.032, 0.01, una, suave=0.02)],   # uñas
         # cola cónica acorazada
-        cola=[*cadena(eje_cola, [0.12, 0.085, 0.05, 0.018], coraza, suave=0.05)],
+        cola=[*cadena(eje_cola, [0.12, 0.08, 0.045, 0.016], coraza, suave=0.05)],
         extra=[],
         pintura=dict(
             torso=[# escudos: granulado de placas (moteado fino y contrastado)
                    Moteado(escala=0.025, fuerza=0.35, col=junta),
                    Moteado(escala=0.06, fuerza=0.15, col=oscuro),
                    # bandas: junta clara + filo oscuro detrás
-                   *[Capa(Elip((x, 0.2, 0), (0.012, 0.5, 0.7)), junta, 0.012, 0.9) for x in bandas],
-                   *[Capa(Elip((x - 0.018, 0.2, 0), (0.01, 0.5, 0.7)), oscuro, 0.012, 0.7) for x in bandas],
-                   # borde inferior de la coraza claro y piel del vientre
-                   Capa(Plano((0, -0.12, 0), (0, 1, 0)), junta, 0.04, 0.8),
+                   *[Capa(Elip((x, 0.2, 0), (0.016, 0.5, 0.7)), junta, 0.012, 0.95) for x in bandas],
+                   *[Capa(Elip((x - 0.024, 0.2, 0), (0.013, 0.5, 0.7)), oscuro, 0.012, 0.8) for x in bandas],
+                   # escudos algo más oscuros que la zona de bandas, con la falda clara
+                   Capa(Elip((0.55, 0.1, 0), (0.25, 0.5, 0.7)), oscurecer(coraza, 0.88), 0.08, 0.6),
+                   Capa(Elip((-0.62, 0.1, 0), (0.27, 0.55, 0.7)), oscurecer(coraza, 0.88), 0.08, 0.6),
+                   Capa(Plano((0, -0.13, 0), (0, 1, 0)), junta, 0.04, 0.85),
                    vientre(-0.17, piel, 0.04),
                    Moteado(escala=0.08, fuerza=0.08)],
-            cabeza=[Capa(Elip((0.96, 0.12, 0), (0.18, 0.08, 0.6)), oscurecer(coraza, 0.85), 0.04, 0.7),  # escudo
+            cabeza=[Capa(Elip((1.04, 0.14, 0), (0.22, 0.05, 0.6), rot=(0, 0, -12)), oscurecer(coraza, 0.85), 0.03, 0.7),  # escudo
                     Moteado(escala=0.025, fuerza=0.2, col=oscuro),
                     vientre(-0.06, piel, 0.04),
                     Capa(Elip((1.42, -0.1, 0), (0.035, 0.035, 0.04)), oscuro, 0.015, 0.9),  # punta del hocico
-                    Capa(Elip((0.98, 0.2, 0), (0.1, 0.06, 0.06)), oscurecer(piel, 0.85), 0.03, 0.5),  # dentro oreja
+                    Capa(Elip((0.95, 0.26, 0), (0.08, 0.12, 0.12)), oscurecer(piel, 0.7), 0.04, 0.6),  # orejas
                     Moteado(escala=0.06, fuerza=0.06)],
             patas=[Capa(Plano((0, -0.1, 0), (0, -1, 0)), oscurecer(piel, 0.85), 0.06, 0.6),   # escamas
                    Capa(Elip((0.17, -0.19, 0.03), (0.07, 0.04, 0.06)), una, 0.02, 0.9),
