@@ -399,27 +399,48 @@ void wg_gfx_present(void) {
 }
 
 #define TAN35 0.7002075f   /* tan(35°): mitad del FOV vertical (70°) */
-void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
-                                 float rot_y, float t, int flags) {
+/* Encuadra la cámara en la caja y dibuja con la escala `s` ya decidida. */
+static void draw_in_box(const Montaje *m, int x, int y, int w, int h,
+                        float rot_y, float t, int flags, float s, float half_v, float D) {
+    float bh = m->max[1] - m->min[1];
+    float cy = bh * s * 0.5f;                /* centro vertical del modelo en mundo */
+    float eye[3]    = { 0.0f, cy + 0.10f * half_v, D };
+    float center[3] = { 0.0f, cy, 0.0f };
+    float pos[3]    = { 0.0f, 0.0f, 0.0f };
+    wg_gfx_camera_caja(eye, center, x, y, w, h);
+    wg_gfx_draw_montaje(m, pos, rot_y, s, t, flags);
+}
+
+/* Escala máxima con la que el montaje cabe en la caja al girar. */
+static float fit_scale(const Montaje *m, int w, int h, float half_v) {
     float bw = m->max[0] - m->min[0];        /* ancho del modelo */
     float bd = m->max[2] - m->min[2];        /* fondo del modelo */
     float bh = m->max[1] - m->min[1];        /* alto del modelo (min[1]=0) */
     float horiz = sqrtf(bw * bw + bd * bd);  /* huella horizontal peor caso al girar */
     if (bh < 0.01f) bh = 0.01f;
     if (horiz < 0.01f) horiz = 0.01f;
-
-    const float D = 4.0f;                    /* distancia de cámara (poca distorsión) */
     float ar = (float)w / (float)h;
-    float half_v = D * TAN35;                /* semialto visible a z=0 */
     float s_alto  = 1.55f * half_v / bh;          /* que quepa en alto */
     float s_ancho = 1.55f * half_v * ar / horiz;  /* que quepa en ancho */
-    float s = (s_alto < s_ancho ? s_alto : s_ancho) * 0.80f;  /* margen para la animación */
+    return (s_alto < s_ancho ? s_alto : s_ancho) * 0.80f;  /* margen para la animación */
+}
 
-    float cy = bh * s * 0.5f;                /* centro vertical del modelo en mundo */
-    float eye[3]    = { 0.0f, cy + 0.10f * half_v, D };
-    float center[3] = { 0.0f, cy, 0.0f };
-    float pos[3]    = { 0.0f, 0.0f, 0.0f };
+#define BOX_CAM_D 4.0f                        /* distancia de cámara (poca distorsión) */
 
-    wg_gfx_camera_caja(eye, center, x, y, w, h);
-    wg_gfx_draw_montaje(m, pos, rot_y, s, t, flags);
+void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
+                                 float rot_y, float t, int flags) {
+    float half_v = BOX_CAM_D * TAN35;        /* semialto visible a z=0 */
+    draw_in_box(m, x, y, w, h, rot_y, t, flags, fit_scale(m, w, h, half_v), half_v, BOX_CAM_D);
+}
+
+void wg_gfx_draw_montaje_en_caja_escala(const Montaje *m, int x, int y, int w, int h,
+                                        float rot_y, float t, int flags, float unit) {
+    (void)w;
+    float half_v = BOX_CAM_D * TAN35;
+    float s = unit * 2.0f * half_v;
+    /* Sin giro continuo: basta con que quepa en alto, con margen para la
+     * perspectiva y la animación. */
+    float bh = m->max[1] - m->min[1];
+    float fit = bh > 0.01f ? 1.6f * half_v / bh : s;
+    draw_in_box(m, x, y, w, h, rot_y, t, flags, s < fit ? s : fit, half_v, BOX_CAM_D);
 }

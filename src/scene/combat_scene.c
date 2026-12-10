@@ -27,9 +27,13 @@
 #define R3W 180
 #define R3H 104
 #define P3X 20
-#define P3Y 70
-#define P3W 180
-#define P3H 102
+#define P3Y 56            /* arriba la tapa el panel del rival (va encima) */
+#define P3W 190
+#define P3H 116
+/* Misma escala en píxeles para las dos (los modelos comparten unidades: así se
+ * ven proporcionadas); la tuya, en primer plano, un 20 % mayor. */
+#define RIVAL_UNIT  0.7f                                 /* altos de caja por unidad */
+#define PLAYER_UNIT (RIVAL_UNIT * 1.2f * R3H / P3H)
 
 /* Paneles de estado. */
 #define RPX 8
@@ -464,11 +468,11 @@ void combat_scene_render(CombatScene *s, float fps) {
     /* PASE B (3D): rival de frente (mirando a la izquierda) y tu creación de espaldas. */
     wg_gfx_resume_3d();
     if (s->mont_ok[1] && visible(s, WG_SIDE_RIVAL))
-        wg_gfx_draw_montaje_en_caja(&s->mont[1], R3X, R3Y, R3W, R3H, -2.3f, s->t + 0.7f,
-                                    WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO);
+        wg_gfx_draw_montaje_en_caja_escala(&s->mont[1], R3X, R3Y, R3W, R3H, -2.3f, s->t + 0.7f,
+                                           WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_UNIT);
     if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
-        wg_gfx_draw_montaje_en_caja(&s->mont[0], P3X, P3Y, P3W, P3H, 0.9f, s->t,
-                                    WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO);
+        wg_gfx_draw_montaje_en_caja_escala(&s->mont[0], P3X, P3Y, P3W, P3H, 0.9f, s->t,
+                                           WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_UNIT);
     wg_gfx_scissor_full();
 
     /* PASE C (2D): UI encima. */

@@ -47,6 +47,12 @@ void wg_gfx_draw_montaje(const Montaje *m, const float pos[3], float rot_y, floa
 void wg_gfx_draw_montaje_en_caja(const Montaje *m, int x, int y, int w, int h,
                                  float rot_y, float t, int flags);
 
+/* Como la anterior, pero con escala fija: una unidad de modelo mide `unit`
+ * veces el alto de la caja (si no cabe en alto, se reduce). Con la misma
+ * escala, varias criaturas se ven proporcionadas entre sí (combate). */
+void wg_gfx_draw_montaje_en_caja_escala(const Montaje *m, int x, int y, int w, int h,
+                                        float rot_y, float t, int flags, float unit);
+
 /* Dibuja un array de vértices indexado ya en espacio-mundo (int16), para el
  * suelo u otros elementos estáticos. */
 void wg_gfx_draw_raw(const void *vertices, const unsigned short *indices,
