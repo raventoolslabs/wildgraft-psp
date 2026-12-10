@@ -53,10 +53,12 @@ target_link_libraries(WildGraft PRIVATE
 )
 
 if(PSP)
+    # pack-pbp va en POST_BUILD: sin esto, cambiar el icono no rehace el EBOOT.
+    set_property(TARGET WildGraft APPEND PROPERTY LINK_DEPENDS ${CMAKE_SOURCE_DIR}/assets/ICON0.PNG)
     create_pbp_file(
         TARGET WildGraft
         TITLE "WildGraft"
-        ICON_PATH NULL
+        ICON_PATH ${CMAKE_SOURCE_DIR}/assets/ICON0.PNG
         BACKGROUND_PATH NULL
         PREVIEW_PATH NULL
         VERSION 01.00
