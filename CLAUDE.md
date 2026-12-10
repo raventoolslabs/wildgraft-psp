@@ -130,7 +130,7 @@ tests/                tests de lógica (gcc nativo)
 Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálculo y se exportan aquí.
 
 - `bestiario.csv` (20 animales activos; `extra` ∈ Alas/Pinzas/—, `rasgo` = texto libre), `tipos.csv` (matriz 15×15), `ataques.csv` (120 + comodín "Embestida"), `aprendizaje.csv` (160), `estados.csv` (10).
-- **Bestiario activo**: ids 1–5 = iniciales (León, Águila real, Cobra real, Delfín, Tortuga caimán), todos con 350 de stats (vida+atq+def+vel+esp; lo comprueba `test_dataset`); ids 6–20 escalonados de menos a más fuertes. Sin tipo Coloso por ahora.
+- **Bestiario activo**: ids 1–5 = iniciales (León, Águila, Cobra real, Delfín, Tortuga caimán), todos con 350 de stats (vida+atq+def+vel+esp; lo comprueba `test_dataset`); ids 6–20 escalonados de menos a más fuertes. Sin tipo Coloso por ahora.
 - **Descartados**: los otros 80 animales y su aprendizaje en `data/descartados/` (mismo formato, id original; el conversor no los lee). Sus modelos a mano en `tools/descartados/modelos.py` y sus `.bin` en `assets/models/descartados/<id original>.bin`. Para recuperar uno: mover su fila (y su aprendizaje) al CSV activo y su función a `MODELOS`.
 - `tools/convert_data.py` los valida y los convierte a `assets/data/*.bin` (little-endian, empaquetado 1:1 con los structs de `src/core/dataset.h`). Se ejecuta con `--target data` (y desde `run.sh`/`test.sh` si faltan).
 - El orden canónico de los 15 tipos está en `src/core/gametypes.h` y DEBE coincidir con la cabecera de `tipos.csv` (el conversor lo verifica).
@@ -162,7 +162,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 ## TODO (próximos pasos, aún no implementados)
 
 - `src/core`: `battle.c` (turnos, PP, estados, STAB). (La fusión ya está en `creature.c`.)
-- Modelar a mano el resto del bestiario activo en `tools/build_model.py` (hoy 10 de 20: Águila real, Cobra real, Delfín, Rata topo, Halcón peregrino, Topo, Fénec, Escorpión, Pingüino emperador y Lobo; faltan León, Tortuga caimán, Ajolote, Armadillo, Zorro ártico, Abeja, Nutria, Cuervo, Pez piedra y Liebre, que hoy son maniquí). `MODELOS` va **por nombre de animal**, no por id.
+- Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
 - Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
 - Guardado del **progreso de partida** (equipo, nivel/PP) en `ms0:/PSP/GAME/wildgraft/`:
   entra con el combate. Las **creaciones guardadas** (fusiones nombradas) ya están

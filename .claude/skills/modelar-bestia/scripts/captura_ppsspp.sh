@@ -15,7 +15,7 @@
 #      f.pressed = PSP_CTRL_START; scene_enter(scene_update(&f, 0));'
 #   (en el lab: filas Donante A, Donante B, Cabeza, Torso, Patas, Cola, Extra,
 #    FUSIONAR; DERECHA en una fila de parte alterna A/B; el lab empieza con
-#    A = León (índice 0) y B = Águila real (índice 1)).
+#    A = León (índice 0) y B = Águila (índice 1)).
 #
 # Pase lo que pase, al salir restaura src/main.c, vuelve a compilar y despliega
 # el EBOOT normal, y deja DumpFrames desactivado.

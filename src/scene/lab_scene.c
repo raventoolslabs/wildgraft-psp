@@ -119,7 +119,7 @@ void lab_scene_init(LabScene *s, AppContext *app) {
     if (s->app != app) {
         s->app = app;
         s->sel[0] = 0;   /* León */
-        s->sel[1] = 1;   /* Águila real */
+        s->sel[1] = 1;   /* Águila */
         s->asign[PARTE_TORSO]  = 0;
         s->asign[PARTE_PATAS]  = 0;
         s->asign[PARTE_COLA]   = 0;

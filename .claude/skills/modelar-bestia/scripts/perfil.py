@@ -21,6 +21,7 @@ Uso (desde la raíz del repo):
 Las medidas: en eje x, "bajo..alto" es Y y "lado" es el semiancho Z; en eje y,
 "atrás..delante" es X y "lado" el semiancho Z.
 """
+import csv
 import sys
 from pathlib import Path
 
@@ -149,7 +150,10 @@ args = sys.argv[1:]
 if not args:
     sys.exit(__doc__)
 cid = int(args.pop(0))
-fn = bm.MODELOS.get(cid)
+# MODELOS va por nombre de animal: se traduce el id con el CSV.
+with open(bm.DATA / "bestiario.csv", newline="", encoding="utf-8") as f:
+    nombre = next((r["animal"].strip() for r in csv.DictReader(f) if int(r["id"]) == cid), "")
+fn = bm.MODELOS.get(nombre)
 if fn is None:
     sys.exit(f"#{cid} no está en MODELOS (es un maniquí)")
 spec = fn()

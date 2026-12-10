@@ -7,14 +7,14 @@ León,21,Acecho,Depredador,Estado,0,Torso
 León,29,Espejismo,Desértico,Especial,75,Cabeza
 León,38,Desgarro,Depredador,Físico,95,Patas
 León,47,Mordida letal,Depredador,Físico,120,Cabeza
-Águila real,1,Picotazo,Aéreo,Físico,35,Cabeza
-Águila real,1,Rugido,Depredador,Estado,0,Cabeza
-Águila real,7,Ráfaga,Aéreo,Especial,40,Alas
-Águila real,14,Acecho,Depredador,Estado,0,Torso
-Águila real,21,Corriente térmica,Aéreo,Estado,0,Alas
-Águila real,29,Persecución,Depredador,Físico,80,Patas
-Águila real,38,Picado mortal,Aéreo,Físico,100,Alas
-Águila real,47,Huracán,Aéreo,Especial,110,Alas
+Águila,1,Picotazo,Aéreo,Físico,35,Cabeza
+Águila,1,Rugido,Depredador,Estado,0,Cabeza
+Águila,7,Ráfaga,Aéreo,Especial,40,Alas
+Águila,14,Acecho,Depredador,Estado,0,Torso
+Águila,21,Corriente térmica,Aéreo,Estado,0,Alas
+Águila,29,Persecución,Depredador,Físico,80,Patas
+Águila,38,Picado mortal,Aéreo,Físico,100,Alas
+Águila,47,Huracán,Aéreo,Especial,110,Alas
 Cobra real,1,Picadura,Veneno,Físico,35,Cabeza
 Cobra real,1,Mordisco,Depredador,Físico,40,Cabeza
 Cobra real,7,Toxina,Veneno,Estado,0,Cabeza
