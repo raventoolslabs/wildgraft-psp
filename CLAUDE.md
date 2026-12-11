@@ -37,7 +37,7 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 - **Captura para verificar el render** sin ventana: `tools/screenshot.sh` (activa el volcado de frames de PPSSPP y extrae un frame con ffmpeg). PPSSPP no mide rendimiento real.
 - **PSP real** (con CFW), conectada por USB a Windows:
   - **Copiar y probar:** en la PSP, Ajustes > Conexión USB; `tools/run.sh --psp` copia EBOOT y assets a la Memory Stick (la detecta, o `PSP_DRIVE=E:`), y `tools/log.sh --psp` muestra su `log.txt` (build `-DDEBUG=ON`). Es lo único que mide el rendimiento real.
-  - **PSPLink** (`tools/psplink.sh`): `install` (una vez, en modo USB), luego abrir PSPLink en la PSP → `attach` (usbipd-win pasa el USB a WSL) → `host` (build PRX en `build-psplink/` con `WG_BASE_DIR=host0:`; los datos, `saves.bin` y `log.txt` van en `build-psplink/host`) → en otra terminal `shell` y `./WildGraft.prx`. Log en vivo en pspsh (`wg_log` también escribe a stdout); `debug ./WildGraft.prx` + `tools/psplink.sh gdb` para psp-gdb.
+  - **PSPLink** (`tools/psplink.sh`): `install` (una vez, en modo USB), luego abrir PSPLink en la PSP → `attach` (usbipd-win pasa el USB a WSL y, con `--auto-attach` en segundo plano, lo recupera cuando PSPLink se reinicia al salir del juego) → `host` (build PRX en `build-psplink/` con `WG_BASE_DIR=host0:`; los datos, `saves.bin` y `log.txt` van en `build-psplink/host`) → en otra terminal `shell` y `./WildGraft.prx`. Log en vivo en pspsh (`wg_log` también escribe a stdout); `debug ./WildGraft.prx` + `tools/psplink.sh gdb` para psp-gdb.
 
 ## Comandos del día a día
 

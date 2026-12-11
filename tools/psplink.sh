@@ -5,7 +5,7 @@
 # Memory Stick. Lee los assets y escribe saves.bin y log.txt en esa carpeta.
 #
 #   tools/psplink.sh install   Copia PSPLink a la Memory Stick (PSP en modo USB). Una vez.
-#   tools/psplink.sh attach    Pasa la PSP (con PSPLink abierto) a WSL con usbipd-win.
+#   tools/psplink.sh attach    Pasa la PSP (con PSPLink abierto) a WSL y la reconecta sola tras cada reinicio.
 #   tools/psplink.sh host      Compila la build PRX, prepara host0: y lanza usbhostfs_pc.
 #   tools/psplink.sh shell     Abre pspsh (en otra terminal, con host corriendo).
 #   tools/psplink.sh gdb       Abre psp-gdb contra el juego lanzado con `debug`.
@@ -62,19 +62,32 @@ cmd_attach() {
         exit 1
     fi
     busid="$(awk '{print $1}' <<<"$line")"
-    if grep -q "Attached" <<<"$line"; then
-        echo ">> La PSP ($busid) ya está conectada a WSL."
-        return 0
-    fi
     if grep -q "Not shared" <<<"$line"; then
         # Compartirla requiere administrador: abre el aviso de UAC una sola vez.
         echo ">> Compartiendo $busid con usbipd (acepta el aviso de administrador)"
         powershell.exe -NoProfile -Command \
             "Start-Process usbipd -ArgumentList 'bind','--busid','$busid' -Verb RunAs -Wait"
     fi
-    echo ">> Conectando $busid a WSL"
-    usbipd attach --wsl --busid "$busid"
-    echo "   Siguiente paso: tools/psplink.sh host"
+    # PSPLink se reinicia al salir del juego y la PSP se reconecta por USB:
+    # --auto-attach la devuelve a WSL cada vez. Se queda en segundo plano.
+    if pgrep -f "usbipd.exe attach.*--auto-attach" >/dev/null; then
+        echo ">> Ya hay un auto-attach en marcha (la PSP se reconecta sola a WSL)."
+    else
+        echo ">> Conectando $busid a WSL (auto-attach en segundo plano, log en $BUILD_DIR/attach.log)"
+        mkdir -p "$BUILD_DIR"
+        nohup bash -c "$(declare -f usbipd); usbipd attach --wsl --busid '$busid' --auto-attach" \
+            >"$BUILD_DIR/attach.log" 2>&1 &
+    fi
+    local i
+    for i in $(seq 20); do
+        [ -n "$(psp_usb_node)" ] && break
+        sleep 0.5
+    done
+    if [ -z "$(psp_usb_node)" ]; then
+        echo "ERROR: WSL sigue sin ver la PSP; mira $BUILD_DIR/attach.log" >&2
+        exit 1
+    fi
+    echo "   Siguiente paso: tools/psplink.sh host (si no está ya abierto)"
 }
 
 # Nodo /dev/bus/usb/... de la PSP, o vacío si WSL no la ve.
@@ -121,6 +134,15 @@ cmd_host() {
 }
 
 cmd_shell() {
+    # Sin la PSP en WSL, pspsh se queda esperando sin mostrar el prompt.
+    if [ -z "$(psp_usb_node)" ]; then
+        echo "ERROR: WSL no ve la PSP (¿se reinició PSPLink?). Ejecuta: tools/psplink.sh attach" >&2
+        exit 1
+    fi
+    if ! pgrep -x usbhostfs_pc >/dev/null; then
+        echo "ERROR: usbhostfs_pc no está corriendo. Ábrelo en otra terminal: tools/psplink.sh host" >&2
+        exit 1
+    fi
     echo ">> pspsh: './WildGraft.prx' lanza el juego; 'debug ./WildGraft.prx' lo deja"
     echo "   esperando a gdb (tools/psplink.sh gdb); 'reset' reinicia PSPLink; 'exit' sale."
     exec pspsh
