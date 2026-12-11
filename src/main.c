@@ -25,8 +25,6 @@ PSP_MODULE_INFO("WildGraft", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(20480);
 
-#define WG_BASE "ms0:/PSP/GAME/wildgraft"
-
 static volatile int s_done = 0;
 
 static int exit_callback(int a, int b, void *c) { (void)a; (void)b; (void)c; s_done = 1; return 0; }

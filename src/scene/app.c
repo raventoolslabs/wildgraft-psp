@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define WG_BASE "ms0:/PSP/GAME/wildgraft"
 #define MODEL_BUF_SZ 131072  /* el mayor modelo ronda 110 KB (build_model.py lo informa) */
 
 /* Buffers de modelo preasignados, alineados a 16 B (la GPU los lee directo). */

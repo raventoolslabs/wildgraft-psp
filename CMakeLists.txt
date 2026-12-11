@@ -48,6 +48,12 @@ if(DEBUG)
     target_compile_definitions(WildGraft PRIVATE DEBUG)
 endif()
 
+# Carpeta de datos del juego; la build de PSPLink usa "host0:" (tools/psplink.sh).
+set(WG_BASE_DIR "" CACHE STRING "Carpeta del juego en la PSP (vacío = ms0:/PSP/GAME/wildgraft)")
+if(WG_BASE_DIR)
+    target_compile_definitions(WildGraft PRIVATE WG_BASE="${WG_BASE_DIR}")
+endif()
+
 target_link_libraries(WildGraft PRIVATE
     pspgum pspgu pspge pspdisplay pspctrl psppower psprtc pspdebug m
 )

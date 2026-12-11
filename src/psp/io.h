@@ -4,6 +4,11 @@
 
 #include <stddef.h>
 
+/* Carpeta del juego. La build para PSPLink la cambia a host0: (CMake WG_BASE_DIR). */
+#ifndef WG_BASE
+#define WG_BASE "ms0:/PSP/GAME/wildgraft"
+#endif
+
 /* Carga un fichero completo en un buffer alineado a 16 bytes (memalign).
  * Hace writeback de la dcache del rango para que la GPU vea los datos.
  * Devuelve el buffer (el llamante NO debe liberarlo en el bucle; reservar al

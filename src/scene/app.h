@@ -53,7 +53,7 @@ typedef struct {
 } AppContext;
 
 /* Ruta del fichero de guardado en la memstick. */
-#define WG_SAVES_PATH "ms0:/PSP/GAME/wildgraft/saves.bin"
+#define WG_SAVES_PATH WG_BASE "/saves.bin"
 
 /* Criatura por índice de registro (0..count-1), con clamp. */
 const Criatura *app_criatura(const AppContext *app, int i);

@@ -1,4 +1,4 @@
-/* log.h — Log de depuración a ms0:/PSP/GAME/wildgraft/log.txt.
+/* log.h — Log de depuración a WG_BASE/log.txt (y a stdout, que PSPLink muestra en pspsh).
  * Solo activo en compilación DEBUG (-DDEBUG). En release, todo es no-op. */
 #ifndef WG_LOG_H
 #define WG_LOG_H

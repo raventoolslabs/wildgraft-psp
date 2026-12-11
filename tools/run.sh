@@ -6,10 +6,12 @@
 #   --launch-only   No recompila (asume EBOOT ya construido); solo despliega y lanza.
 #   --linux         Fuerza PPSSPPSDL de Linux (requiere entorno gráfico / WSLg).
 #   --no-launch     Compila y despliega, pero no lanza el emulador.
+#   --psp           Copia el juego a la PSP real conectada en modo USB (no lanza nada).
 #
 # Variables:
 #   PPSSPP_EXE   Ruta al PPSSPP de Windows
 #                (por defecto "/mnt/c/Program Files/PPSSPP/PPSSPPWindows64.exe")
+#   PSP_DRIVE    Unidad de la Memory Stick con --psp (por defecto, la detecta)
 set -euo pipefail
 
 GAME="wildgraft"
@@ -20,12 +22,14 @@ EBOOT="$BUILD_DIR/EBOOT.PBP"
 
 LAUNCH_ONLY=0
 USE_LINUX=0
+USE_PSP=0
 DO_LAUNCH=1
 for a in "$@"; do
     case "$a" in
         --launch-only) LAUNCH_ONLY=1 ;;
         --linux)       USE_LINUX=1 ;;
         --no-launch)   DO_LAUNCH=0 ;;
+        --psp)         USE_PSP=1 ;;
         *) echo "Argumento desconocido: $a"; exit 2 ;;
     esac
 done
@@ -125,7 +129,23 @@ launch_linux() {
     fi
 }
 
-if [ "$USE_LINUX" -eq 1 ]; then
+deploy_psp() {
+    source "$ROOT/tools/psp_lib.sh"
+    local drive
+    drive="$(wg_psp_drive)"
+    local dest="$drive\\PSP\\GAME\\$GAME"
+    echo ">> Copiando a la PSP ($dest)"
+    wg_psp_copy_file "$ROOT/$EBOOT" "$dest"
+    wg_psp_copy_dir "$ROOT/assets" "$dest\\assets"
+    echo ">> Copiado. Sal del modo USB en la PSP y abre Juego > Memory Stick > WildGraft."
+    if grep -q '^DEBUG:BOOL=ON' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null; then
+        echo "   Build DEBUG: al volver a conectar, lee el log con  tools/log.sh --psp"
+    fi
+}
+
+if [ "$USE_PSP" -eq 1 ]; then
+    deploy_psp
+elif [ "$USE_LINUX" -eq 1 ]; then
     launch_linux
 else
     launch_windows
