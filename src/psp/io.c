@@ -61,8 +61,9 @@ void *wg_io_load(const char *path, size_t *out_size) {
         wg_log("io: %s vacío o tamaño inválido", path);
         return NULL;
     }
-    /* Alineado a 16 B para que lo pueda leer la GPU directamente. */
-    void *buf = memalign(16, (size_t)size);
+    /* Líneas de caché completas (64 B): lo leen la GPU y el DMA, y no debe
+     * compartir línea con otro bloque. */
+    void *buf = memalign(64, ((size_t)size + 63) & ~(size_t)63);
     if (!buf) {
         sceIoClose(fd);
         wg_log("io: sin memoria para %s (%ld B)", path, (long)size);

@@ -10,7 +10,7 @@
 #define MODEL_BUF_SZ 131072  /* el mayor modelo ronda 110 KB (build_model.py lo informa) */
 
 /* Buffers de modelo preasignados, alineados a 16 B (la GPU los lee directo). */
-static unsigned char __attribute__((aligned(16))) s_model_buf[WG_MODEL_SLOTS][MODEL_BUF_SZ];
+static unsigned char __attribute__((aligned(64))) s_model_buf[WG_MODEL_SLOTS][MODEL_BUF_SZ];
 
 const Criatura *app_criatura(const AppContext *app, int i) {
     int n = app->bestiario.count;

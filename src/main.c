@@ -12,6 +12,7 @@
 #include "psp/input.h"
 #include "psp/io.h"
 #include "psp/log.h"
+#include "psp/watchdog.h"
 #include "psp/text.h"
 #include "scene/app.h"
 #include "scene/title_scene.h"
@@ -162,6 +163,11 @@ int main(void) {
 
     wg_log("recursos ok: %d criaturas", app.bestiario.count);
     scene_enter(SCENE_TITLE);
+#ifdef DEBUG
+    int list_size;
+    const void *list = wg_gfx_list(&list_size);
+    wg_watchdog_start((const int *)&current, list, list_size);
+#endif
 
     /* --- Bucle principal --- */
     WgInput in;
@@ -176,12 +182,19 @@ int main(void) {
         if (dt > 0.1f) dt = 0.1f;
         if (dt > 0.0f) fps = fps * 0.9f + (1.0f / dt) * 0.1f;
 
+        wg_watchdog_step(WG_STEP_INPUT);
         wg_input_poll(&in);
+
+        wg_watchdog_step(WG_STEP_UPDATE);
 
         SceneId next = scene_update(&in, dt);
         if (next == SCENE_QUIT) { s_done = 1; }
-        else if (next != SCENE_STAY && next != current) { scene_enter(next); }
+        else if (next != SCENE_STAY && next != current) {
+            wg_watchdog_step(WG_STEP_ENTER);
+            scene_enter(next);
+        }
 
+        wg_watchdog_step(WG_STEP_RENDER);
         scene_render(fps);
     }
 
