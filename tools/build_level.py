@@ -7,6 +7,8 @@
       CLUT normal + CLUT apagada (rivales vencidos) + atlas 256x256
   data/portraits/<quien>.png     -> assets/portraits.raw
       por personaje: CLUT normal + CLUT apagada + textura 256x256
+  data/sprites/<vecino>_<dir>_0.png -> assets/npcs.raw      CLUT + atlas 256x256
+  data/sprites/starters.png      -> assets/starters.raw     CLUT + textura 512x64
 
 Uso: python3 tools/build_level.py   (necesita ffmpeg para leer los PNG)
 """
@@ -18,10 +20,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_model import swizzle  # noqa: E402
+from convert_data import LEVELS, NPC_SPRITES  # noqa: E402
 from modelado import cuantizar  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-LEVELS = ["reserva_norte"]
 MAP_W, MAP_H, STRIP_W = 960, 544, 512
 
 # Deben coincidir con src/scene/app.h (WG_SPR_*).
@@ -54,9 +56,12 @@ def clut(colors, first=()):
 
 def build_map(name):
     w, h, px = read_png(ROOT / "data/niveles" / f"{name}.png")
-    if (w, h) != (MAP_W, MAP_H):
-        sys.exit(f"ERROR: {name}.png mide {w}x{h}, esperaba {MAP_W}x{MAP_H}")
-    colors, idx = cuantizar([tuple(px[i:i + 3]) for i in range(0, len(px), 4)])
+    if w > MAP_W or h > MAP_H:
+        sys.exit(f"ERROR: {name}.png mide {w}x{h}, máximo {MAP_W}x{MAP_H}")
+    colors, small = cuantizar([tuple(px[i:i + 3]) for i in range(0, len(px), 4)])
+    # Los mapas menores se rellenan a la derecha y abajo: la cámara no llega ahí.
+    idx = b"".join(bytes(small[y * w:(y + 1) * w]) + bytes(MAP_W - w) for y in range(h)) + bytes(MAP_W * (MAP_H - h))
+    w, h = MAP_W, MAP_H
     out = clut(colors)
     for x0 in (0, STRIP_W):
         strip = bytearray()
@@ -116,19 +121,44 @@ def shrink(w, h, px, height):
     return width, out
 
 
-def build_sprites():
+def draw_cells(people, frames):
+    """Atlas con los personajes en columnas (por fotograma) y las direcciones en filas."""
     atlas = [None] * (ATLAS * ATLAS)
-    for c, who in enumerate(WHO):
+    for c, who in enumerate(people):
         for r, d in enumerate(DIRS):
-            for f in range(3):
+            for f in range(frames):
                 src = read_png(ROOT / "data/sprites" / f"{who}_{d}_{f}.png")
                 w, img = shrink(*fill_soles(*src), FIG_H)
                 if w > CELL_W:
                     sys.exit(f"ERROR: {who}_{d}_{f} no cabe en la celda ({w} px)")
-                x0 = (c * 3 + f) * CELL_W + (CELL_W - w) // 2
+                x0 = (c * frames + f) * CELL_W + (CELL_W - w) // 2
                 y0 = r * CELL_H + CELL_H - FIG_H
                 for i, p in enumerate(img):
                     atlas[(y0 + i // w) * ATLAS + x0 + i % w] = p
+    return atlas
+
+
+def build_npcs():
+    atlas = draw_cells(NPC_SPRITES, 1)
+    colors, idx = cuantizar([p for p in atlas if p], 255)
+    it = iter(idx)
+    data = bytes(next(it) + 1 if p else 0 for p in atlas)
+    dest = ROOT / "assets/npcs.raw"
+    dest.write_bytes(clut(colors, (0,)) + swizzle(data, ATLAS, ATLAS))
+    print(f"  {dest.name}: {len(colors)} colores, {dest.stat().st_size} B")
+
+
+def build_starters():
+    w, h, px = read_png(ROOT / "data/sprites/starters.png")
+    colors, idx = cuantizar([tuple(px[i:i + 3]) for i in range(0, len(px), 4)])
+    data = b"".join(bytes(idx[y * w:(y + 1) * w]) + bytes(512 - w) for y in range(h)) + bytes(512 * (64 - h))
+    dest = ROOT / "assets/starters.raw"
+    dest.write_bytes(clut(colors) + swizzle(data, 512, 64))
+    print(f"  {dest.name}: {len(colors)} colores, {dest.stat().st_size} B")
+
+
+def build_sprites():
+    atlas = draw_cells(WHO, 3)
     colors, idx = cuantizar([p for p in atlas if p], 255)
     it = iter(idx)
     data = bytes(next(it) + 1 if p else 0 for p in atlas)      # índice 0 = transparente
@@ -225,6 +255,8 @@ if __name__ == "__main__":
                  if not (ROOT / "assets/sprites.raw").exists() else 0)
     for level in LEVELS:
         build_map(level)
+    build_npcs()
+    build_starters()
     sheets = [build_sprites()] + build_portraits()
     if len(sys.argv) > 2 and sys.argv[1] == "--ver":       # <salida>_0.png, _1.png...
         for n, sheet in enumerate(sheets):

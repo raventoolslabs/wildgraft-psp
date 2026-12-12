@@ -20,7 +20,7 @@ typedef struct {
     uint8_t  x, y, dir;
     uint8_t  learn_next;               /* próximo ataque de la fusión por ofrecer */
     uint8_t  _pad[2];
-    Guardado creation;                 /* copia: borrarla en el laboratorio no afecta */
+    Guardado creation;                 /* copia: borrarla en el Telar no afecta */
     uint16_t moves[WG_BATTLE_MOVES];   /* ataques activos, seguidos; 0 = hueco */
     uint16_t _pad2;
     uint32_t seed;                     /* azar de fusiones rivales y combates */

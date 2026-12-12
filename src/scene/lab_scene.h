@@ -1,8 +1,9 @@
-/* lab_scene.h — Laboratorio de ADN: dos donantes y reparto de partes. */
+/* lab_scene.h — El Telar libre del menú: dos donantes y reparto de partes. */
 #ifndef WG_LAB_SCENE_H
 #define WG_LAB_SCENE_H
 
 #include "app.h"
+#include "name_input.h"
 #include "../core/mesh.h"
 #include "../core/creature.h"
 #include "../core/montaje.h"
@@ -43,9 +44,7 @@ typedef struct {
 
     /* Modales. */
     int  modal;                  /* WG_MODAL_* */
-    char nombre_buf[WG_GUARDADO_NOMBRE_CAP];  /* nombre en edición (NOMBRAR) */
-    int  nombre_len;
-    int  picker;                 /* celda del teclado (NOMBRAR) */
+    NameInput name;              /* NOMBRAR */
     int  guard_sel;              /* fila seleccionada (GUARDADOS) */
     int  sobrescribir;           /* guardado que se reemplazará al guardar; -1 = nuevo */
 } LabScene;

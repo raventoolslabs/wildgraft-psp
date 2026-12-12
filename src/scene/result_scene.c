@@ -57,7 +57,11 @@ void result_scene_init(ResultScene *s, AppContext *app) {
 
 SceneId result_scene_update(ResultScene *s, const WgInput *in, float dt) {
     if (in->pressed & PSP_CTRL_CIRCLE)
-        return SCENE_LAB;
+        return s->app->fusion_first ? SCENE_FIRST_FUSION : SCENE_LAB;
+    if (s->app->fusion_first && (in->pressed & PSP_CTRL_CROSS)) {
+        app_first_fusion_confirm(s->app);
+        return SCENE_TOWN;
+    }
 
     int max_scroll = s->app->fusion.num_ataques - AT_VIS;
     if (max_scroll < 0) max_scroll = 0;
@@ -236,26 +240,29 @@ void result_scene_render(ResultScene *s, float fps) {
     wg_ui_rect(0, 0, 480, HDR_H, 0xf0060b0f);
     wg_ui_rect(0, HDR_H, 480, 1, 0x333cf0c8);
     wg_ui_rombo(10, HDR_H / 2, 5, WG_COL_LIMA);
-    wg_text_draw_scaled(22, 3, WG_COL_LIMA, "FUSION COMPLETADA", 1.0f);
-    const char *aux = app->fusion_guardada == WG_GUARDADA_NUEVA      ? "GUARDADO EN EL BESTIARIO"
-                    : app->fusion_guardada == WG_GUARDADA_SOBRESCRITA ? "GUARDADO (SOBRESCRITO)"
-                    :                                                   "GUARDADOS LLENOS: NO SE GUARDO";
+    wg_text_draw_scaled(22, 3, WG_COL_LIMA,
+                        app->fusion_first ? "TU PRIMERA FUSION" : "FUSION COMPLETADA", 1.0f);
+    const char *aux = app->fusion_guardada == WG_GUARDADA_NO ? "GUARDADOS LLENOS: NO SE GUARDO"
+                    : app->fusion_guardada == WG_GUARDADA_REPETIDA ? "YA ESTABA EN EL TELAR"
+                    : app->fusion_guardada == WG_GUARDADA_NUEVA || app->fusion_first ? "GUARDADA EN EL TELAR"
+                    : "GUARDADA (SOBRESCRITA)";
     wg_text_draw_scaled(474 - wg_text_width(aux, 0.7f), 6,
                         app->fusion_guardada != WG_GUARDADA_NO ? WG_COL_TEAL : WG_COL_SALMON, aux, 0.7f);
 
     panel_composicion(app);
     panel_ficha(s);
 
-    /* Barra de ayuda: controles reales de result_scene_update(), a la derecha. */
+    /* Barra de ayuda: controles reales de result_scene_update(). */
     wg_ui_rect(0, BAR_Y, 480, 272 - BAR_Y, 0xf0060b0f);
     wg_ui_rect(0, BAR_Y, 480, 1, 0x333cf0c8);
-    const char *volver = "Volver al laboratorio";
-    int w = 13 + wg_text_width(volver, 1.0f);
-    if (app->fusion.num_ataques > AT_VIS) w += 12 + 13 + wg_text_width("Ataques", 1.0f);
-    int hx = 472 - w;
-    if (app->fusion.num_ataques > AT_VIS)
-        wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CRUCETA_V, "Ataques", WG_COL_APAGADO, 1.0f);
-    wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CIRCULO, volver, WG_COL_TEXTO, 1.0f);
+    const char *back = "Volver al Telar";
+    int scrolls = app->fusion.num_ataques > AT_VIS;
+    int w = wg_ui_pista_ancho(WG_BOTON_CIRCULO, back, 1.0f);
+    if (scrolls) w += 12 + wg_ui_pista_ancho(WG_BOTON_CRUCETA_V, "Ataques", 1.0f);
+    int hx = app->fusion_first ? 10 : 472 - w;
+    if (app->fusion_first) wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CRUZ, "Continuar", WG_COL_TEXTO, 1.0f);
+    if (scrolls) wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CRUCETA_V, "Ataques", WG_COL_APAGADO, 1.0f);
+    wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CIRCULO, back, app->fusion_first ? WG_COL_APAGADO : WG_COL_TEXTO, 1.0f);
 
     wg_gfx_finish();
     wg_gfx_present();

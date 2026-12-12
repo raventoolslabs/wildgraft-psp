@@ -9,6 +9,7 @@
 #include "../core/saves.h"
 #include "../core/level_map.h"
 #include "../core/progress.h"
+#include "../core/town.h"
 
 /* Identificador de escena. SCENE_STAY = permanecer en la actual. */
 typedef enum {
@@ -18,7 +19,8 @@ typedef enum {
     SCENE_BESTIARIO,
     SCENE_RESULTADO,
     SCENE_HERO_SELECT,     /* partida nueva: elegir protagonista */
-    SCENE_BATTLE_SELECT,   /* partida nueva: elegir creación */
+    SCENE_TOWN,            /* partida nueva: Isla Coral y el interior del Telar */
+    SCENE_FIRST_FUSION,    /* partida nueva: tejer la primera creación */
     SCENE_LEVEL,           /* explorar la reserva */
     SCENE_BATTLE,          /* combate contra el rival `battle_rival` */
     SCENE_QUIT
@@ -27,7 +29,19 @@ typedef enum {
 #define WG_MODEL_SLOTS 5   /* buffers de modelo preasignados (una fusión usa hasta 5 donantes) */
 
 /* Resultado de guardar la última fusión (AppContext.fusion_guardada). */
-enum { WG_GUARDADA_NO = 0, WG_GUARDADA_NUEVA, WG_GUARDADA_SOBRESCRITA };
+enum { WG_GUARDADA_NO = 0, WG_GUARDADA_NUEVA, WG_GUARDADA_SOBRESCRITA, WG_GUARDADA_REPETIDA };
+
+/* Paso por Isla Coral de la partida que empieza. No se guarda: la partida se crea
+ * al confirmar la primera fusión. */
+typedef struct {
+    int      id;                 /* cambia con cada partida nueva */
+    uint8_t  map, x, y, dir;     /* TOWN_MAP_* y casilla */
+    int      met;                /* ya se ha oído la bienvenida */
+    int      fused;              /* primera fusión confirmada */
+    int      pending_dialog;     /* al entrar en la escena; -1 = ninguno */
+    Guardado creation;           /* primera fusión, aún sin confirmar */
+    int      saved;              /* su índice en `guardados`, o -1 */
+} TownVisit;
 
 /* Recursos globales cargados una vez al arrancar. */
 typedef struct {
@@ -46,6 +60,7 @@ typedef struct {
     const Criatura *fusion_donantes[WG_NUM_PARTES];  /* por Parte; NULL = vacía */
     const Criatura *fusion_ab[2];      /* donantes A y B elegidos en el lab */
     int             fusion_guardada;   /* WG_GUARDADA_*: cómo acabó el guardado */
+    int             fusion_first;      /* viene de SCENE_FIRST_FUSION, no del menú */
 
     /* Creaciones guardadas (persisten en ms0:). */
     Guardados       guardados;
@@ -56,6 +71,14 @@ typedef struct {
     const void     *level_tex;         /* para wg_sprite_map */
     const void     *sprites;           /* CLUT + CLUT apagada + atlas 256x256 */
     const void     *portraits;         /* lo mismo, una vez por protagonista */
+
+    /* Isla Coral: mapas, personajes y diálogos. */
+    Town            town;
+    int             town_ok;
+    const void     *town_tex[TOWN_NUM_MAPS];
+    const void     *npcs;              /* CLUT + atlas 256x256 */
+    const void     *starters;          /* CLUT + textura 512x64 */
+    TownVisit       visit;
 
     /* Partida en curso (o la guardada, si `progress_ok`). */
     Progress        progress;
@@ -99,6 +122,11 @@ int app_montar_fusion(int first_slot, const Fusion *f, Mesh meshes[WG_MODEL_SLOT
  * guardado tiene nombre, la fusión lo toma. Devuelve 1 si salió bien. */
 int app_fusion_from_save(const AppContext *app, const Guardado *g, Fusion *out);
 
+/* Deja `g` como última fusión (la que muestra el resultado) y la guarda en la
+ * lista: sobre el elemento `slot`, o al final si slot < 0. Devuelve su índice, o
+ * -1 si la lista está llena. */
+int app_store_fusion(AppContext *app, const Guardado *g, int slot);
+
 /* --- Utilidades de texto compartidas --- */
 
 /* Pliega acentos del español a ASCII (la fuente del overlay es ASCII). */
@@ -126,6 +154,15 @@ void app_level_load(AppContext *app);
 int  app_progress_new(AppContext *app, const Guardado *creation);
 int  app_progress_save(AppContext *app);
 
+/* Empieza el paso por Isla Coral. */
+void app_visit_start(AppContext *app);
+
+/* Guarda la primera fusión; si se rehace, sustituye a la anterior. */
+void app_first_fusion_store(AppContext *app, const Guardado *g);
+
+/* La da por buena: crea la partida (sobre la anterior) y vuelve junto al doctor. */
+void app_first_fusion_confirm(AppContext *app);
+
 /* Prepara el combate contra `rival` con una fusión al azar, distinta en cada
  * llamada. Devuelve 1 si salió bien. */
 int  app_prepare_battle(AppContext *app, int rival);
@@ -136,6 +173,12 @@ int  app_prepare_battle(AppContext *app, int rival);
 #define WG_SPR_H 52
 void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
                    int x, int y, int k, int faded);
+
+/* Vecino quieto (NPC_*) y especie inicial en su cápsula, a tamaño nativo. */
+#define WG_STARTER_W 88
+#define WG_STARTER_H 52
+void app_draw_npc(const AppContext *app, int sprite, int dir, int x, int y);
+void app_draw_starter(const AppContext *app, int i, int x, int y);
 
 /* Dibuja el retrato del protagonista a tamaño nativo. */
 #define WG_PORTRAIT_W 168

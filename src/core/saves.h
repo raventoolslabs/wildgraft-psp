@@ -1,6 +1,6 @@
 /* saves.h — Creaciones guardadas (fusiones). C99 puro, testeable en PC.
  *
- * Un guardado almacena lo mínimo para RECONSTRUIR la fusión en el laboratorio:
+ * Un guardado almacena lo mínimo para RECONSTRUIR la fusión en el Telar:
  * el nombre que le puso el jugador, los dos donantes (por índice de registro del
  * bestiario) y el reparto de las 5 partes entre A y B. Se serializa 1:1 como un
  * bloque con cabecera (magic/version/count) en `ms0:/PSP/GAME/wildgraft/saves.bin`.

@@ -1,4 +1,4 @@
-/* lab_scene.c — Laboratorio de ADN (estética del mock): cabecera, dos donantes
+/* lab_scene.c — El Telar libre del menú (estética del mock): cabecera, dos donantes
  * A/B con preview 3D, columna central con la fusión (preview 3D en vivo + reparto
  * de las 5 partes en botones A/B) y panel derecho de stats/habilidad/ataques.
  * La lógica de fusión vive en core/creature.c; esto es presentación + navegación. */
@@ -15,15 +15,6 @@
 #define PI 3.14159265358979f
 
 static const unsigned int COL_DON[2] = { WG_COL_CIAN, WG_COL_NARANJA };
-
-/* Teclado del modal NOMBRAR: 37 caracteres + DEL + OK = 39 celdas (3 filas × 13). */
-static const char PICKER[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
-#define PICKER_N     37
-#define PICKER_COLS  13
-#define PICKER_DEL   37
-#define PICKER_OK    38
-#define PICKER_CELLS 39
-#define NOMBRE_MAX   12
 
 /* Opacos para TAPAR cualquier desborde de los modelos 3D (la UI se dibuja DESPUÉS
  * del 3D, así no depende de que PPSSPP recorte bien a resolución interna alta). */
@@ -137,19 +128,6 @@ void lab_scene_init(LabScene *s, AppContext *app) {
     recalcular_previa(s);
 }
 
-static int ejecutar_fusion(LabScene *s) {
-    AppContext *app = s->app;
-    const Criatura *d[WG_NUM_PARTES];
-    donantes_actuales(s, d);
-    if (fusionar(d, &app->fusion) != 0) return 0;
-    fusion_aprender(&app->fusion, d, &app->aprendizaje, &app->ataques);
-    for (int p = 0; p < WG_NUM_PARTES; p++)
-        app->fusion_donantes[p] = fusion_parte_disponible(d[p], p) ? d[p] : 0;
-    app->fusion_ab[0] = app_criatura(app, s->sel[0]);
-    app->fusion_ab[1] = app_criatura(app, s->sel[1]);
-    return 1;
-}
-
 /* ------------------------------------------------------------------ modales -- */
 
 /* Guardado que describe el estado actual del lab (sin nombre). */
@@ -160,45 +138,21 @@ static void clave_actual(const LabScene *s, Guardado *g) {
     for (int p = 0; p < WG_NUM_PARTES; p++) g->pick[p] = (uint8_t)slot_pick(s, p);
 }
 
-/* Teclado de nombre. Si se va a sobrescribir un guardado, arranca con SU nombre;
- * si no, con el nombre sugerido por la fusión. */
+/* Si se va a sobrescribir un guardado, propone SU nombre; si no, el de la fusión. */
 static void abrir_nombrar(LabScene *s) {
-    if (s->sobrescribir >= 0)
-        strncpy(s->nombre_buf, s->app->guardados.items[s->sobrescribir].nombre,
-                sizeof(s->nombre_buf) - 1);
-    else
-        wg_ascii_fold(s->previa.nombre, s->nombre_buf, sizeof(s->nombre_buf));
-    s->nombre_buf[NOMBRE_MAX] = '\0';          /* recorta al máximo visible */
-    s->nombre_len = (int)strlen(s->nombre_buf);
-    s->picker = PICKER_OK;                      /* arranca sobre OK: X acepta el sugerido */
+    name_input_open(&s->name, s->sobrescribir >= 0 ? s->app->guardados.items[s->sobrescribir].nombre
+                                                   : s->previa.nombre);
     s->modal = WG_MODAL_NOMBRAR;
 }
 
-static void nombre_borrar(LabScene *s) {
-    if (s->nombre_len > 0) s->nombre_buf[--s->nombre_len] = '\0';
-}
-
-/* Ejecuta la fusión, la añade a guardados en ms0: y pasa a SCENE_RESULTADO. */
+/* Guarda la fusión en ms0: y pasa a SCENE_RESULTADO. */
 static SceneId guardar_actual(LabScene *s) {
-    ejecutar_fusion(s);
     Guardado g;
     clave_actual(s, &g);
-    const char *nm = s->nombre_len ? s->nombre_buf : "Sin nombre";
-    strncpy(g.nombre, nm, WG_GUARDADO_NOMBRE_CAP - 1);
-    Guardados *G = &s->app->guardados;
-    if (s->sobrescribir >= 0 && s->sobrescribir < (int)G->count) {
-        G->items[s->sobrescribir] = g;          /* misma fusión: se reemplaza */
-        s->app->fusion_guardada = WG_GUARDADA_SOBRESCRITA;
-    } else {
-        /* Si la lista está llena no se guarda; el resultado lo indica. */
-        s->app->fusion_guardada = guardados_add(G, &g) >= 0 ? WG_GUARDADA_NUEVA
-                                                            : WG_GUARDADA_NO;
-    }
-    if (s->app->fusion_guardada != WG_GUARDADA_NO) app_guardados_guardar(s->app);
+    snprintf(g.nombre, sizeof g.nombre, "%s", name_input_value(&s->name));
+    app_store_fusion(s->app, &g, s->sobrescribir);
+    s->app->fusion_first = 0;
     s->sobrescribir = -1;
-    /* El nombre elegido también en la fusión que verá el resultado. */
-    strncpy(s->app->fusion.nombre, g.nombre, WG_FUSION_NOMBRE_CAP - 1);
-    s->app->fusion.nombre[WG_FUSION_NOMBRE_CAP - 1] = '\0';
     s->modal = WG_MODAL_NONE;
     return SCENE_RESULTADO;
 }
@@ -221,22 +175,9 @@ static void cargar_guardado(LabScene *s, int i) {
 static SceneId modal_update(LabScene *s, const WgInput *in) {
     unsigned p = in->pressed;
     if (s->modal == WG_MODAL_NOMBRAR) {
-        if (p & PSP_CTRL_LEFT)  s->picker = (s->picker + PICKER_CELLS - 1) % PICKER_CELLS;
-        if (p & PSP_CTRL_RIGHT) s->picker = (s->picker + 1) % PICKER_CELLS;
-        if (p & PSP_CTRL_UP)    s->picker = (s->picker + PICKER_CELLS - PICKER_COLS) % PICKER_CELLS;
-        if (p & PSP_CTRL_DOWN)  s->picker = (s->picker + PICKER_COLS) % PICKER_CELLS;
-        if (p & PSP_CTRL_CROSS) {
-            if (s->picker < PICKER_N) {
-                if (s->nombre_len < NOMBRE_MAX) {
-                    s->nombre_buf[s->nombre_len++] = PICKER[s->picker];
-                    s->nombre_buf[s->nombre_len] = '\0';
-                }
-            } else if (s->picker == PICKER_DEL) nombre_borrar(s);
-            else return guardar_actual(s);      /* OK */
-        }
-        if (p & PSP_CTRL_SQUARE) nombre_borrar(s);
-        if (p & PSP_CTRL_START)  return guardar_actual(s);
-        if (p & PSP_CTRL_CIRCLE) s->modal = WG_MODAL_NONE;   /* cancelar */
+        NameResult r = name_input_update(&s->name, in);
+        if (r == NAME_ACCEPTED) return guardar_actual(s);
+        if (r == NAME_CANCELLED) s->modal = WG_MODAL_NONE;
         return SCENE_STAY;
     }
     if (s->modal == WG_MODAL_SOBRESCRIBIR) {
@@ -414,41 +355,12 @@ static void panel_reparto(LabScene *s) {
 /* ------------------------------------------------------------------ modales 2D -- */
 
 static void modal_render(LabScene *s) {
-    wg_ui_rect(0, 0, 480, 272, WG_COL_OVERLAY);     /* oscurece el lab de fondo */
-    char buf[48], nombre[32];
-
     if (s->modal == WG_MODAL_NOMBRAR) {
-        const int pw = 300, ph = 176, px = (480 - pw) / 2, py = (272 - ph) / 2;
-        wg_ui_rect(px, py, pw, ph, 0xff0b1a1d);
-        wg_ui_border(px, py, pw, ph, 2, WG_COL_LIMA);
-        centrado_fit(px, pw, py + 8, WG_COL_TEAL, "NOMBRA TU CREACION", 0.7f);
-
-        snprintf(buf, sizeof buf, "%s_", s->nombre_buf);        /* nombre + caret */
-        float sn = escala_que_cabe(buf, pw - 24, 2.0f);
-        wg_text_draw_scaled(px + (pw - wg_text_width(buf, sn)) / 2, py + 24, WG_COL_TEXTO, buf, sn);
-
-        const int cw = 20, ch = 20, kw = PICKER_COLS * cw;     /* teclado 3×13 */
-        int kx = px + (pw - kw) / 2, ky = py + 56;
-        for (int c = 0; c < PICKER_CELLS; c++) {
-            int cx = kx + (c % PICKER_COLS) * cw, cy = ky + (c / PICKER_COLS) * ch;
-            int on = (c == s->picker);
-            if (on) wg_ui_rect(cx, cy, cw - 2, ch - 2, WG_COL_LIMA);
-            else    wg_ui_border(cx, cy, cw - 2, ch - 2, 1, 0x40b4b89f);
-            char lab[4];
-            if (c < PICKER_N)         { lab[0] = (PICKER[c] == ' ') ? '_' : PICKER[c]; lab[1] = 0; }
-            else if (c == PICKER_DEL) strcpy(lab, "DEL");
-            else                      strcpy(lab, "OK");
-            wg_text_draw_scaled(cx + (cw - 2 - wg_text_width(lab, 0.7f)) / 2, cy + 6,
-                                on ? WG_COL_FONDO : WG_COL_TEXTO, lab, 0.7f);
-        }
-
-        int hx = px + 10, hy = py + ph - 12;
-        wg_ui_pista(&hx, hy, WG_BOTON_CRUZ,     "Elegir",   WG_COL_APAGADO, 0.7f);
-        wg_ui_pista(&hx, hy, WG_BOTON_CUADRADO, "Borrar",   WG_COL_APAGADO, 0.7f);
-        wg_ui_pista(&hx, hy, WG_BOTON_START,    "Guardar",  WG_COL_APAGADO, 0.7f);
-        wg_ui_pista(&hx, hy, WG_BOTON_CIRCULO,  "Cancelar", WG_COL_APAGADO, 0.7f);
+        name_input_render(&s->name, "NOMBRA TU CREACION");
         return;
     }
+    wg_ui_rect(0, 0, 480, 272, WG_COL_OVERLAY);     /* oscurece el lab de fondo */
+    char buf[48], nombre[32];
 
     if (s->modal == WG_MODAL_SOBRESCRIBIR) {
         const int pw = 300, ph = 116, px = (480 - pw) / 2, py = (272 - ph) / 2;
@@ -538,7 +450,7 @@ void lab_scene_render(LabScene *s, float fps) {
     wg_ui_rect(0, 0, 480, HDR_H, 0xf0060b0f);
     wg_ui_rect(0, HDR_H, 480, 1, 0x333cf0c8);
     wg_ui_rombo(10, HDR_H / 2, 5, WG_COL_LIMA);
-    wg_text_draw_scaled(22, 3, WG_COL_LIMA, "LABORATORIO DE ADN", 1.0f);
+    wg_text_draw_scaled(22, 3, WG_COL_LIMA, "TELAR", 1.0f);
     snprintf(buf, sizeof(buf), "SECUENCIA %03dx%03d", cA->id, cB->id);
     /* Fuente pequeña con la misma línea base que el título (y=14). */
     wg_text_draw_scaled(474 - wg_text_width(buf, 0.7f), 6, WG_COL_TEAL, buf, 0.7f);

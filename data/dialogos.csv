@@ -1,0 +1,15 @@
+dialogo,quien,texto
+llegada,lia,"¡Por fin llegas! El doctor Nakayama te espera en el Telar, el edificio de la cúpula."
+salida,guarda,"¡Alto! Sin una criatura no puedes entrar en la Reserva. Habla antes con el doctor Nakayama."
+bienvenida,nakayama,¡Te doy la bienvenida al Telar! Soy el doctor Joshua Nakayama.
+bienvenida,nakayama,"Esta máquina teje una criatura nueva con el ADN de dos animales, parte a parte."
+bienvenida,nakayama,En las cápsulas tienes cinco especies. Elige dos y teje tu primera fusión.
+despedida,nakayama,"¡Tu primera fusión! Cuídala: lo que el Telar une, también lo puede separar."
+despedida,nakayama,En la Reserva Norte encontrarás rivales para entrenar. Sal por el norte del pueblo.
+reposo,telar,El Telar está en reposo. Tu criatura ya está lista.
+lia,lia,"El Telar es el edificio de la cúpula, con el símbolo del ADN encima."
+lia_fusion,lia,¿Esa criatura la has tejido tú? ¡Qué ganas de verla en acción!
+pescador,pescador,Los híbridos salvajes están vaciando el arrecife. Ya casi no salimos a pescar.
+pescador_fusion,pescador,Buena criatura. Ojalá nos ayude a calmar estas aguas.
+salida_fusion,guarda,La Reserva Norte está justo detrás. ¡Mucha suerte!
+doctor,nakayama,"Acércate al Telar, elige dos especies y reparte sus partes."
