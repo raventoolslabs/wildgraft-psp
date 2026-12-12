@@ -1,7 +1,7 @@
 animal,nivel,ataque,tipo,categoria,potencia,parte
 León,1,Mordisco,Depredador,Físico,40,Cabeza
 León,1,Arena,Desértico,Estado,0,Patas
-León,7,Rugido,Depredador,Estado,0,Cabeza
+León,3,Rugido,Depredador,Estado,0,Cabeza
 León,14,Tormenta de arena,Desértico,Estado,0,Torso
 León,21,Acecho,Depredador,Estado,0,Torso
 León,29,Espejismo,Desértico,Especial,75,Cabeza
@@ -9,7 +9,7 @@ León,38,Desgarro,Depredador,Físico,95,Patas
 León,47,Mordida letal,Depredador,Físico,120,Cabeza
 Águila,1,Picotazo,Aéreo,Físico,35,Cabeza
 Águila,1,Rugido,Depredador,Estado,0,Cabeza
-Águila,7,Ráfaga,Aéreo,Especial,40,Alas
+Águila,3,Ráfaga,Aéreo,Especial,40,Alas
 Águila,14,Acecho,Depredador,Estado,0,Torso
 Águila,21,Corriente térmica,Aéreo,Estado,0,Alas
 Águila,29,Persecución,Depredador,Físico,80,Patas
@@ -17,7 +17,7 @@ León,47,Mordida letal,Depredador,Físico,120,Cabeza
 Águila,47,Huracán,Aéreo,Especial,110,Alas
 Cobra real,1,Picadura,Veneno,Físico,35,Cabeza
 Cobra real,1,Mordisco,Depredador,Físico,40,Cabeza
-Cobra real,7,Toxina,Veneno,Estado,0,Cabeza
+Cobra real,3,Toxina,Veneno,Estado,0,Cabeza
 Cobra real,14,Acecho,Depredador,Estado,0,Torso
 Cobra real,21,Neurotoxina,Veneno,Especial,70,Cabeza
 Cobra real,29,Colmillos,Depredador,Físico,75,Cabeza
@@ -25,7 +25,7 @@ Cobra real,38,Colmillo venenoso,Veneno,Físico,90,Cabeza
 Cobra real,47,Dosis letal,Veneno,Especial,100,Cabeza
 Delfín,1,Chapuzón,Marino,Físico,40,Torso
 Delfín,1,Observar,Ingenio,Estado,0,Cabeza
-Delfín,7,Chorro de agua,Marino,Especial,45,Cabeza
+Delfín,3,Chorro de agua,Marino,Especial,45,Cabeza
 Delfín,14,Imitar,Ingenio,Estado,0,Cabeza
 Delfín,21,Ola,Marino,Especial,65,Torso
 Delfín,29,Estrategia,Ingenio,Estado,0,Cabeza
@@ -33,7 +33,7 @@ Delfín,38,Embestida abisal,Marino,Físico,95,Torso
 Delfín,47,Maremoto,Marino,Especial,115,Torso
 Tortuga caimán,1,Placaje blindado,Coraza,Físico,40,Torso
 Tortuga caimán,1,Lengüetazo,Pantano,Físico,45,Cabeza
-Tortuga caimán,7,Encogerse,Coraza,Estado,0,Torso
+Tortuga caimán,3,Encogerse,Coraza,Estado,0,Torso
 Tortuga caimán,14,Coletazo de fango,Pantano,Físico,65,Cola
 Tortuga caimán,21,Rodar,Coraza,Físico,65,Torso
 Tortuga caimán,29,Emboscada fangosa,Pantano,Físico,80,Patas
@@ -41,7 +41,7 @@ Tortuga caimán,38,Embestida acorazada,Coraza,Físico,90,Torso
 Tortuga caimán,47,Aplastamiento blindado,Coraza,Físico,110,Torso
 Rata topo,1,Arañazo,Subterráneo,Físico,40,Patas
 Rata topo,1,Mordisquitos,Enjambre,Físico,20,Cabeza
-Rata topo,7,Mordisco de túnel,Subterráneo,Físico,60,Cabeza
+Rata topo,5,Mordisco de túnel,Subterráneo,Físico,60,Cabeza
 Rata topo,14,Feromona,Enjambre,Estado,0,Torso
 Rata topo,21,Madriguera,Subterráneo,Estado,0,Torso
 Rata topo,29,Asalto en masa,Enjambre,Físico,25,Torso
@@ -49,7 +49,7 @@ Rata topo,38,Temblor,Subterráneo,Especial,90,Torso
 Rata topo,47,Seísmo,Subterráneo,Físico,120,Torso
 Ajolote,1,Escupir barro,Pantano,Especial,40,Cabeza
 Ajolote,1,Lengüetazo,Pantano,Físico,45,Cabeza
-Ajolote,7,Ciénaga,Pantano,Estado,0,Torso
+Ajolote,3,Ciénaga,Pantano,Estado,0,Torso
 Ajolote,14,Coletazo de fango,Pantano,Físico,65,Cola
 Ajolote,21,Regenerar,Pantano,Estado,0,Torso
 Ajolote,29,Emboscada fangosa,Pantano,Físico,80,Patas
@@ -57,7 +57,7 @@ Ajolote,38,Arenas movedizas,Pantano,Especial,90,Torso
 Ajolote,47,Inundación,Pantano,Especial,110,Torso
 Armadillo,1,Placaje blindado,Coraza,Físico,40,Torso
 Armadillo,1,Arañazo,Subterráneo,Físico,40,Patas
-Armadillo,7,Golpe de coraza,Coraza,Físico,55,Caparazón
+Armadillo,4,Golpe de coraza,Coraza,Físico,55,Caparazón
 Armadillo,14,Mordisco de túnel,Subterráneo,Físico,60,Cabeza
 Armadillo,21,Caparazón,Coraza,Estado,0,Caparazón
 Armadillo,29,Derrumbe,Subterráneo,Físico,85,Torso
@@ -65,7 +65,7 @@ Armadillo,38,Embestida acorazada,Coraza,Físico,90,Torso
 Armadillo,47,Aplastamiento blindado,Coraza,Físico,110,Torso
 Zorro ártico,1,Aliento helado,Glaciar,Especial,40,Cabeza
 Zorro ártico,1,Camuflaje,Sigilo,Estado,0,Torso
-Zorro ártico,7,Zarpazo de hielo,Glaciar,Físico,45,Patas
+Zorro ártico,3,Zarpazo de hielo,Glaciar,Físico,45,Patas
 Zorro ártico,14,Ataque por la espalda,Sigilo,Físico,65,Patas
 Zorro ártico,21,Escarcha,Glaciar,Especial,60,Torso
 Zorro ártico,29,Ilusión de colores,Sigilo,Especial,80,Cabeza
@@ -73,7 +73,7 @@ Zorro ártico,38,Avalancha,Glaciar,Físico,100,Torso
 Zorro ártico,47,Glaciación,Glaciar,Especial,120,Torso
 Abeja,1,Mordisquitos,Enjambre,Físico,20,Cabeza
 Abeja,1,Picotazo,Aéreo,Físico,35,Cabeza
-Abeja,7,Feromona,Enjambre,Estado,0,Torso
+Abeja,3,Feromona,Enjambre,Estado,0,Torso
 Abeja,14,Ataque en picado,Aéreo,Físico,60,Alas + aguijón
 Abeja,21,Mandíbulas,Enjambre,Físico,70,Cabeza
 Abeja,29,Viento cortante,Aéreo,Especial,80,Alas + aguijón
@@ -81,7 +81,7 @@ Abeja,38,Plaga,Enjambre,Especial,90,Torso
 Abeja,47,Marabunta,Enjambre,Físico,120,Torso
 Halcón peregrino,1,Picotazo,Aéreo,Físico,35,Cabeza
 Halcón peregrino,1,Ataque rápido,Velocidad,Físico,40,Patas
-Halcón peregrino,7,Ataque en picado,Aéreo,Físico,60,Alas
+Halcón peregrino,5,Ataque en picado,Aéreo,Físico,60,Alas
 Halcón peregrino,14,Patada,Velocidad,Físico,60,Patas
 Halcón peregrino,21,Garra aérea,Aéreo,Físico,70,Patas
 Halcón peregrino,29,Carrera,Velocidad,Físico,80,Patas
@@ -89,7 +89,7 @@ Halcón peregrino,38,Picado mortal,Aéreo,Físico,100,Alas
 Halcón peregrino,47,Huracán,Aéreo,Especial,110,Alas
 Topo,1,Arañazo,Subterráneo,Físico,40,Patas
 Topo,1,Ecolocalización,Sensorial,Estado,0,Cabeza
-Topo,7,Lanzar tierra,Subterráneo,Estado,0,Patas
+Topo,3,Lanzar tierra,Subterráneo,Estado,0,Patas
 Topo,14,Onda sónica,Sensorial,Especial,65,Cabeza
 Topo,21,Excavar,Subterráneo,Físico,75,Patas
 Topo,29,Golpe de cavitación,Sensorial,Físico,80,Garras excavadoras
@@ -97,7 +97,7 @@ Topo,38,Temblor,Subterráneo,Especial,90,Torso
 Topo,47,Seísmo,Subterráneo,Físico,120,Torso
 Fénec,1,Golpe seco,Desértico,Físico,40,Patas
 Fénec,1,Ecolocalización,Sensorial,Estado,0,Cabeza
-Fénec,7,Arena,Desértico,Estado,0,Patas
+Fénec,3,Arena,Desértico,Estado,0,Patas
 Fénec,14,Onda sónica,Sensorial,Especial,65,Cabeza
 Fénec,21,Tormenta de arena,Desértico,Estado,0,Torso
 Fénec,29,Golpe de cavitación,Sensorial,Físico,80,Orejas grandes
@@ -105,7 +105,7 @@ Fénec,38,Ola de calor,Desértico,Especial,90,Torso
 Fénec,47,Sol abrasador,Desértico,Especial,120,Torso
 Nutria,1,Escupir barro,Pantano,Especial,40,Cabeza
 Nutria,1,Observar,Ingenio,Estado,0,Cabeza
-Nutria,7,Lengüetazo,Pantano,Físico,45,Cabeza
+Nutria,3,Lengüetazo,Pantano,Físico,45,Cabeza
 Nutria,14,Imitar,Ingenio,Estado,0,Cabeza
 Nutria,21,Coletazo de fango,Pantano,Físico,65,Cola
 Nutria,29,Estrategia,Ingenio,Estado,0,Cabeza
@@ -113,7 +113,7 @@ Nutria,38,Arenas movedizas,Pantano,Especial,90,Torso
 Nutria,47,Inundación,Pantano,Especial,110,Torso
 Cuervo,1,Lanzar piedra,Ingenio,Físico,40,Patas
 Cuervo,1,Picotazo,Aéreo,Físico,35,Cabeza
-Cuervo,7,Grito de alarma,Ingenio,Especial,55,Cabeza
+Cuervo,4,Grito de alarma,Ingenio,Especial,55,Cabeza
 Cuervo,14,Ataque en picado,Aéreo,Físico,60,Alas
 Cuervo,21,Golpe calculado,Ingenio,Físico,70,Patas
 Cuervo,29,Viento cortante,Aéreo,Especial,80,Alas
@@ -121,7 +121,7 @@ Cuervo,38,Herramienta,Ingenio,Físico,90,Patas
 Cuervo,47,Genialidad,Ingenio,Especial,120,Cabeza
 Pez piedra,1,Picadura,Veneno,Físico,35,Cabeza
 Pez piedra,1,Golpe furtivo,Sigilo,Físico,40,Aletas
-Pez piedra,7,Toxina,Veneno,Estado,0,Cabeza
+Pez piedra,3,Toxina,Veneno,Estado,0,Cabeza
 Pez piedra,14,Engaño,Sigilo,Estado,0,Cabeza
 Pez piedra,21,Neurotoxina,Veneno,Especial,70,Cabeza
 Pez piedra,29,Ilusión de colores,Sigilo,Especial,80,Cabeza
@@ -129,7 +129,7 @@ Pez piedra,38,Colmillo venenoso,Veneno,Físico,90,Cabeza
 Pez piedra,47,Dosis letal,Veneno,Especial,100,Cabeza
 Liebre,1,Ataque rápido,Velocidad,Físico,40,Patas
 Liebre,1,Golpe furtivo,Sigilo,Físico,40,Patas
-Liebre,7,Patada,Velocidad,Físico,60,Patas
+Liebre,5,Patada,Velocidad,Físico,60,Patas
 Liebre,14,Engaño,Sigilo,Estado,0,Cabeza
 Liebre,21,Regate,Velocidad,Estado,0,Patas
 Liebre,29,Ilusión de colores,Sigilo,Especial,80,Cabeza
@@ -137,7 +137,7 @@ Liebre,38,Estela,Velocidad,Especial,90,Cabeza
 Liebre,47,Velocidad terminal,Velocidad,Físico,120,Patas
 Escorpión,1,Picadura,Veneno,Físico,35,Cabeza
 Escorpión,1,Arena,Desértico,Estado,0,Patas
-Escorpión,7,Escupir veneno,Veneno,Especial,45,Cabeza
+Escorpión,3,Escupir veneno,Veneno,Especial,45,Cabeza
 Escorpión,14,Tormenta de arena,Desértico,Estado,0,Torso
 Escorpión,21,Aguijonazo,Veneno,Físico,65,Cola
 Escorpión,29,Espejismo,Desértico,Especial,75,Cabeza
@@ -145,7 +145,7 @@ Escorpión,38,Colmillo venenoso,Veneno,Físico,90,Cabeza
 Escorpión,47,Dosis letal,Veneno,Especial,100,Cabeza
 Pingüino emperador,1,Aliento helado,Glaciar,Especial,40,Cabeza
 Pingüino emperador,1,Chorro de agua,Marino,Especial,45,Cabeza
-Pingüino emperador,7,Zarpazo de hielo,Glaciar,Físico,45,Patas
+Pingüino emperador,3,Zarpazo de hielo,Glaciar,Físico,45,Patas
 Pingüino emperador,14,Ola,Marino,Especial,65,Torso
 Pingüino emperador,21,Escarcha,Glaciar,Especial,60,Torso
 Pingüino emperador,29,Remolino,Marino,Especial,80,Patas
@@ -153,7 +153,7 @@ Pingüino emperador,38,Avalancha,Glaciar,Físico,100,Torso
 Pingüino emperador,47,Glaciación,Glaciar,Especial,120,Torso
 Lobo,1,Mordisco,Depredador,Físico,40,Cabeza
 Lobo,1,Lanzar piedra,Ingenio,Físico,40,Patas
-Lobo,7,Zarpazo,Depredador,Físico,60,Patas
+Lobo,5,Zarpazo,Depredador,Físico,60,Patas
 Lobo,14,Grito de alarma,Ingenio,Especial,55,Cabeza
 Lobo,21,Colmillos,Depredador,Físico,75,Cabeza
 Lobo,29,Estrategia,Ingenio,Estado,0,Cabeza

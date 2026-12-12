@@ -1,17 +1,27 @@
-/* town_scene.h — Isla Coral: el pueblo y el interior del Telar, antes de la
- * Reserva Norte. La posición vive en app->visit. */
+/* town_scene.h — Isla Coral, el interior del Telar y la taquilla de la reserva.
+ * La posición es la de app_place. */
 #ifndef WG_TOWN_SCENE_H
 #define WG_TOWN_SCENE_H
 
 #include "walker.h"
 
-typedef enum { TOWN_WALK = 0, TOWN_TALK, TOWN_MENU } TownPhase;
+typedef enum {
+    TOWN_WALK = 0, TOWN_TALK, TOWN_MENU,
+    TOWN_ALERT,         /* el rival te ha visto */
+    TOWN_HEALER,        /* diálogo de la cápsula de curación */
+    TOWN_GLOW,          /* la cápsula en marcha */
+    TOWN_LEAVE          /* el rival vencido se va por el torno */
+} TownPhase;
+typedef enum { HEALER_ASK = 0, HEALER_DONE, HEALER_FULL } HealerStep;
 
 typedef struct {
     AppContext *app;
     TownPhase   phase;
+    HealerStep  healer;
     int    dialog, page;
     int    menu_sel;
+    int    rival;       /* índice de su personaje cuando hay encuentro */
+    float  timer;
     Walker walker;
 } TownScene;
 

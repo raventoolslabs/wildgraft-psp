@@ -4,10 +4,11 @@
   data/niveles/<nivel>.png      -> assets/levels/<nivel>.raw
       CLUT (1024 B) + dos franjas verticales de 512x544 (ver src/psp/sprite.h)
   data/sprites/<quien>_<dir>_<frame>.png -> assets/sprites.raw
-      CLUT normal + CLUT apagada (rivales vencidos) + atlas 256x256
+      CLUT normal + CLUT apagada (el no elegido) + atlas 256x256
   data/portraits/<quien>.png     -> assets/portraits.raw
       por personaje: CLUT normal + CLUT apagada + textura 256x256
   data/sprites/<vecino>_<dir>_0.png -> assets/npcs.raw      CLUT + atlas 256x256
+  data/sprites/doctor<n>_<dir>_0.png -> assets/doctors.raw  CLUT + atlas 512x256
   data/sprites/starters.png      -> assets/starters.raw     CLUT + textura 512x64
 
 Uso: python3 tools/build_level.py   (necesita ffmpeg para leer los PNG)
@@ -20,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_model import swizzle  # noqa: E402
-from convert_data import LEVELS, NPC_SPRITES  # noqa: E402
+from convert_data import DOCTOR_SPRITES, LEVELS, NPC_SPRITES  # noqa: E402
 from modelado import cuantizar  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,9 +122,9 @@ def shrink(w, h, px, height):
     return width, out
 
 
-def draw_cells(people, frames):
+def draw_cells(people, frames, width=ATLAS):
     """Atlas con los personajes en columnas (por fotograma) y las direcciones en filas."""
-    atlas = [None] * (ATLAS * ATLAS)
+    atlas = [None] * (width * ATLAS)
     for c, who in enumerate(people):
         for r, d in enumerate(DIRS):
             for f in range(frames):
@@ -134,17 +135,17 @@ def draw_cells(people, frames):
                 x0 = (c * frames + f) * CELL_W + (CELL_W - w) // 2
                 y0 = r * CELL_H + CELL_H - FIG_H
                 for i, p in enumerate(img):
-                    atlas[(y0 + i // w) * ATLAS + x0 + i % w] = p
+                    atlas[(y0 + i // w) * width + x0 + i % w] = p
     return atlas
 
 
-def build_npcs():
-    atlas = draw_cells(NPC_SPRITES, 1)
+def build_people(name, people, width):
+    atlas = draw_cells(people, 1, width)
     colors, idx = cuantizar([p for p in atlas if p], 255)
     it = iter(idx)
     data = bytes(next(it) + 1 if p else 0 for p in atlas)
-    dest = ROOT / "assets/npcs.raw"
-    dest.write_bytes(clut(colors, (0,)) + swizzle(data, ATLAS, ATLAS))
+    dest = ROOT / "assets" / name
+    dest.write_bytes(clut(colors, (0,)) + swizzle(data, width, ATLAS))
     print(f"  {dest.name}: {len(colors)} colores, {dest.stat().st_size} B")
 
 
@@ -255,7 +256,8 @@ if __name__ == "__main__":
                  if not (ROOT / "assets/sprites.raw").exists() else 0)
     for level in LEVELS:
         build_map(level)
-    build_npcs()
+    build_people("npcs.raw", NPC_SPRITES, ATLAS)
+    build_people("doctors.raw", DOCTOR_SPRITES, 2 * ATLAS)
     build_starters()
     sheets = [build_sprites()] + build_portraits()
     if len(sys.argv) > 2 and sys.argv[1] == "--ver":       # <salida>_0.png, _1.png...

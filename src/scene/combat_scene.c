@@ -1,4 +1,4 @@
-/* combat_scene.c — Combate contra un rival del nivel (ver combat_scene.h). La lógica vive en
+/* combat_scene.c — Combate contra un doctor o el rival (ver combat_scene.h). La lógica vive en
  * core/battle.c; aquí se elige ataque, se narran los eventos del turno uno a uno
  * y se dibuja la escena del mockup: rival arriba a la derecha, tu creación abajo
  * a la izquierda de espaldas, rejilla de ataques + descripción abajo. */
@@ -57,6 +57,10 @@
 #define DW  154
 #define DH  65
 
+/* Panel del resultado. */
+#define RESULT_X 120
+#define RESULT_W 240
+
 #define COL_HP_OK   WG_COL_LIMA
 #define COL_HP_MID  0xff3cc2f0u   /* #f0c23c */
 #define COL_HP_LOW  0xff5a6affu   /* #ff6a5a */
@@ -92,12 +96,22 @@ static unsigned int type_color(uint8_t t) {
 
 /* ------------------------------------------------------------------ lógica -- */
 
+/* Ataques, VIDA y PP de la partida, en el panel y la rejilla. */
+static void sync_player(CombatScene *s) {
+    progress_load_fighter(&s->app->progress, &s->battle.side[WG_SIDE_PLAYER], &s->app->ataques);
+}
+
+static int foe_level(const AppContext *app) {
+    return app->battle_foe == WG_FOE_RIVAL ? WG_RIVAL_LEVEL : app->level.rivals[app->battle_foe].level;
+}
+
 void combat_scene_init(CombatScene *s, AppContext *app) {
     memset(s, 0, sizeof(*s));
     s->app = app;
-    battle_init(&s->battle, &app->battle_fusion[0], &app->battle_fusion[1], app->progress.level,
-                &app->ataques, &app->estados, &app->tipos, app->battle_seed);
-    fighter_set_moves(&s->battle.side[WG_SIDE_PLAYER], app->progress.moves, &app->ataques);
+    battle_init(&s->battle, &app->battle_fusion[0], app->progress.level,
+                &app->battle_fusion[1], foe_level(app), &app->ataques,
+                &app->estados, &app->tipos, app->battle_seed);
+    sync_player(s);
     for (int i = 0; i < 2; i++) {
         s->hp_target[i] = s->battle.side[i].hp;
         s->hp_shown[i] = (float)s->hp_target[i];
@@ -117,16 +131,25 @@ static void show_event(CombatScene *s) {
         s->hit_t[e->side] = HIT_SECS;
 }
 
+static void win(CombatScene *s) {
+    AppContext *app = s->app;
+    Progress *p = &app->progress;
+    progress_store_fighter(p, &s->battle.side[WG_SIDE_PLAYER]);
+    s->level_before = p->level;
+    s->hp_gained = -p->hp;
+    s->gained = progress_win(p, app->battle_foe, &app->level, &app->battle_fusion[WG_SIDE_PLAYER]);
+    s->hp_gained += p->hp;
+    app_progress_save(app);
+}
+
 static void next_event(CombatScene *s) {
     if (++s->ev_i < s->ev_n) { show_event(s); return; }
     int w = battle_winner(&s->battle);
     if (w >= 0) {
         s->phase = COMBAT_END;
         s->outcome = (w == WG_SIDE_PLAYER) ? COMBAT_WIN : COMBAT_LOSE;
-        if (s->outcome == COMBAT_WIN) {
-            progress_win(&s->app->progress, s->app->battle_rival);
-            app_progress_save(s->app);
-        }
+        if (s->outcome == COMBAT_WIN) win(s);
+        else app_defeat(s->app);
     } else {
         s->phase = COMBAT_MENU;
     }
@@ -138,7 +161,7 @@ static void play_turn(CombatScene *s, int move) {
     if (s->ev_n > 0) { s->phase = COMBAT_EVENTS; show_event(s); }
 }
 
-/* Tras la victoria: siguiente ataque por aprender o, si no quedan, al nivel. */
+/* Tras la victoria: siguiente ataque por aprender o, si no quedan, de vuelta al mapa. */
 static SceneId continue_learning(CombatScene *s) {
     Progress *p = &s->app->progress;
     const Fusion *f = &s->app->battle_fusion[WG_SIDE_PLAYER];
@@ -146,8 +169,9 @@ static SceneId continue_learning(CombatScene *s) {
     s->forgot_id = 0;
     s->warn = 0;
     if (!s->learn_id) {
-        s->app->battle_won = 1;
-        return SCENE_LEVEL;
+        if (s->app->battle_foe != WG_FOE_RIVAL) return SCENE_LEVEL;
+        s->app->visit.pending_dialog = TOWN_DLG_RIVAL_BEATEN;
+        return SCENE_TOWN;
     }
     int n = progress_num_moves(p);
     if (n < WG_BATTLE_MOVES && progress_learn(p, f, n, &s->app->ataques) == 0) {
@@ -157,7 +181,7 @@ static SceneId continue_learning(CombatScene *s) {
         s->phase = COMBAT_LEARN;
         s->sel = 0;
     }
-    fighter_set_moves(&s->battle.side[WG_SIDE_PLAYER], p->moves, &s->app->ataques);
+    sync_player(s);
     return SCENE_STAY;
 }
 
@@ -171,7 +195,7 @@ static SceneId learn_update(CombatScene *s, unsigned int pressed) {
         if (progress_learn(p, f, s->sel, &s->app->ataques) != 0) { s->warn = 1; return SCENE_STAY; }
         s->forgot_id = old;
         app_progress_save(s->app);
-        fighter_set_moves(&s->battle.side[WG_SIDE_PLAYER], p->moves, &s->app->ataques);
+        sync_player(s);
         s->phase = COMBAT_LEARNED;
     } else if (pressed & PSP_CTRL_CIRCLE) {
         progress_learn(p, f, -1, &s->app->ataques);
@@ -208,17 +232,7 @@ SceneId combat_scene_update(CombatScene *s, const WgInput *in, float dt) {
         if ((p & PSP_CTRL_CROSS) || s->ev_t >= EVENT_SECS) next_event(s);
         break;
     case COMBAT_END:
-        if (s->outcome == COMBAT_WIN) {
-            if (p & PSP_CTRL_CROSS) return continue_learning(s);
-        } else if (p & PSP_CTRL_CROSS) {
-            /* Mismo rival con otra fusión. Se reinicia aquí: main ignora el cambio
-             * a la escena en la que ya está. */
-            AppContext *app = s->app;
-            if (!app_prepare_battle(app, app->battle_rival)) return SCENE_TITLE;
-            combat_scene_init(s, app);
-        } else if (p & PSP_CTRL_CIRCLE) {
-            return SCENE_TITLE;
-        }
+        if (p & PSP_CTRL_CROSS) return s->outcome == COMBAT_WIN ? continue_learning(s) : SCENE_TOWN;
         break;
     case COMBAT_LEARN:
         return learn_update(s, p);
@@ -315,6 +329,10 @@ static void upper(char *s) {
 
 /* ------------------------------------------------------------------ dibujo -- */
 
+static unsigned int hp_color(float ratio) {
+    return ratio > 0.5f ? COL_HP_OK : ratio > 0.2f ? COL_HP_MID : COL_HP_LOW;
+}
+
 static void status_panel(const CombatScene *s, int side, int x, int y) {
     const Fighter *f = &s->battle.side[side];
     int player = (side == WG_SIDE_PLAYER);
@@ -352,7 +370,7 @@ static void status_panel(const CombatScene *s, int side, int x, int y) {
         bw -= wh + 6;
     }
     float r = f->hp_max > 0 ? s->hp_shown[side] / (float)f->hp_max : 0.0f;
-    unsigned int c = r > 0.5f ? COL_HP_OK : (r > 0.2f ? COL_HP_MID : COL_HP_LOW);
+    unsigned int c = hp_color(r);
     wg_ui_rect(bx, yb + 3, bw, 4, 0x14ffffffu);
     wg_ui_rect(bx, yb + 3, (int)(bw * r + 0.5f), 4, c);
 }
@@ -439,31 +457,70 @@ static void centered(int y, unsigned int c, const char *txt, float maxsc) {
     wg_text_draw_scaled((480 - wg_text_width(txt, sc)) / 2, y, c, txt, sc);
 }
 
-static void end_overlay(const CombatScene *s) {
-    char name[40], kicker[64], sub[96];
-    int win = (s->outcome == COMBAT_WIN);
-    wg_ascii_fold(s->battle.side[WG_SIDE_PLAYER].name, name, sizeof name);
-    wg_ui_rect(0, 0, 480, 272, 0xf00c0a04u);
-    if (win) {
-        snprintf(kicker, sizeof kicker, "COMBATE GANADO");
-        snprintf(sub, sizeof sub, "%s sube al nivel %d", name, s->app->progress.level);
+/* Barra con su etiqueta, la cifra a la derecha y una nota debajo. */
+static void result_bar(int y, const char *label, int value, int total, unsigned int color,
+                       const char *note, unsigned int note_color) {
+    const int x = RESULT_X + 12, bx = RESULT_X + 46, bw = 120;
+    char buf[24];
+    wg_text_draw_scaled(x, y, WG_COL_TEAL, label, 0.7f);
+    wg_ui_rect(bx, y + 4, bw, 4, 0xff2f3126u);                          /* #26312f */
+    wg_ui_rect(bx, y + 4, total > 0 ? bw * value / total : 0, 4, color);
+    snprintf(buf, sizeof buf, "%d/%d", value, total);
+    wg_text_draw_scaled(RESULT_X + RESULT_W - 11 - wg_text_width(buf, 0.7f), y, WG_COL_TEXTO, buf, 0.7f);
+    wg_text_draw_scaled(bx, y + 11, note_color, note, 0.7f);
+}
+
+static void win_overlay(const CombatScene *s) {
+    const AppContext *app = s->app;
+    const Progress *p = &app->progress;
+    char name[40], buf[80];
+    if (app->battle_foe == WG_FOE_RIVAL) {
+        snprintf(buf, sizeof buf, "HAS VENCIDO A TU RIVAL");
     } else {
-        snprintf(sub, sizeof sub, "El rival te espera con otra fusion");
+        wg_ascii_fold(app->level.rivals[app->battle_foe].name, name, sizeof name);
         upper(name);
-        snprintf(kicker, sizeof kicker, "%s NO PUEDE SEGUIR", name);
+        snprintf(buf, sizeof buf, "HAS VENCIDO A %s", name);
     }
-    centered(96, WG_COL_TEAL, kicker, 0.7f);
-    centered(106, win ? WG_COL_LIMA : COL_HP_LOW, win ? "VICTORIA" : "DERROTA", 2.0f);
-    centered(138, WG_COL_CALIDO, sub, 1.0f);
-    if (win) {
-        int hx = (480 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Continuar", 1.0f)) / 2;
-        wg_ui_pista(&hx, 166, WG_BOTON_CRUZ, "Continuar", WG_COL_TEXTO, 1.0f);
-    } else {
-        int hx = (480 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Repetir combate", 1.0f) - 12
-                  - wg_ui_pista_ancho(WG_BOTON_CIRCULO, "Guardar y salir", 1.0f)) / 2;
-        wg_ui_pista(&hx, 166, WG_BOTON_CRUZ, "Repetir combate", WG_COL_TEXTO, 1.0f);
-        wg_ui_pista(&hx, 166, WG_BOTON_CIRCULO, "Guardar y salir", WG_COL_TEXTO, 1.0f);
-    }
+    centered(46, WG_COL_TEAL, buf, 0.7f);
+    centered(56, WG_COL_LIMA, "VICTORIA", 2.0f);
+    wg_ui_rect(RESULT_X, 100, RESULT_W, 90, 0xff0c1218u);
+    wg_ui_border(RESULT_X, 100, RESULT_W, 90, 1, 0xff363c3au);          /* #3a3c36 */
+
+    int up = p->level > s->level_before;
+    wg_ascii_fold(s->battle.side[WG_SIDE_PLAYER].name, name, sizeof name);
+    snprintf(buf, sizeof buf, up ? "%s sube al nivel %d!" : "%s sigue en el nivel %d", name, p->level);
+    float sc = wg_text_fit(buf, RESULT_W - 23, 1.0f);
+    wg_text_draw_scaled(RESULT_X + 12, sc > 0.95f ? 105 : 108, COL_BLANCO, buf, sc);
+
+    int from = progress_xp_for_level(p->level), to = progress_xp_for_level(p->level + 1);
+    snprintf(buf, sizeof buf, "+%d EXP", s->gained);
+    result_bar(124, "EXP", p->xp - from, to - from, WG_COL_TEAL, buf, WG_COL_CALIDO);
+    int hp_max = progress_max_hp(p, &app->battle_fusion[WG_SIDE_PLAYER]);
+    if (up) snprintf(buf, sizeof buf, "+%d por subir de nivel", s->hp_gained);
+    else snprintf(buf, sizeof buf, "La VIDA no se recupera");
+    result_bar(154, "VIDA", p->hp, hp_max, hp_color((float)p->hp / (float)hp_max), buf, WG_COL_APAGADO);
+
+    int hx = (480 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Continuar", 1.0f)) / 2;
+    wg_ui_pista(&hx, 204, WG_BOTON_CRUZ, "Continuar", WG_COL_TEXTO, 1.0f);
+}
+
+static void lose_overlay(const CombatScene *s) {
+    char name[40], kicker[64];
+    wg_ascii_fold(s->battle.side[WG_SIDE_PLAYER].name, name, sizeof name);
+    upper(name);
+    snprintf(kicker, sizeof kicker, "%s NO PUEDE SEGUIR", name);
+    centered(86, WG_COL_TEAL, kicker, 0.7f);
+    centered(96, COL_HP_LOW, "DERROTA", 2.0f);
+    centered(133, WG_COL_CALIDO, "Los doctores la llevan al Telar para curarla.", 1.0f);
+    centered(151, WG_COL_APAGADO, "CONSERVAS LA EXPERIENCIA Y LOS DOCTORES VENCIDOS", 0.7f);
+    int hx = (480 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Volver al Telar", 1.0f)) / 2;
+    wg_ui_pista(&hx, 176, WG_BOTON_CRUZ, "Volver al Telar", WG_COL_TEXTO, 1.0f);
+}
+
+static void end_overlay(const CombatScene *s) {
+    wg_ui_rect(0, 0, 480, 272, 0xff0c0a04u);
+    if (s->outcome == COMBAT_WIN) win_overlay(s);
+    else lose_overlay(s);
 }
 
 /* Encima de la rejilla, que sigue mostrando los ataques actuales. */

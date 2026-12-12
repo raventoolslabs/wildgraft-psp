@@ -261,6 +261,30 @@ static const Ataque *ataque_por_nombre(const Dataset *ataques, const char *nombr
 typedef struct { uint16_t id; uint8_t nivel; uint8_t orden; } Candidato;
 #define MAX_CANDIDATOS 64
 
+static int deals_damage(const Dataset *attacks, uint16_t id) {
+    const Ataque *a = ataque_por_id(attacks, id);
+    return a && a->categoria != CAT_ESTADO && a->potencia > 0;
+}
+
+/* El cuarto ataque llega siempre a WG_FOURTH_MOVE_LEVEL, sean cuales sean las partes
+ * heredadas: los tres primeros, antes; el resto, después. */
+static void pace_moves(Fusion *f, const Dataset *attacks) {
+    static const uint8_t LATEST[3] = { 1, WG_FOURTH_MOVE_LEVEL - 2, WG_FOURTH_MOVE_LEVEL - 1 };
+    int hit = 0;
+    while (hit < f->num_ataques && !deals_damage(attacks, f->ataque_id[hit])) hit++;
+    if (hit == 3 && f->num_ataques > 3 && f->ataque_nivel[3] <= 1) {   /* el de daño no puede esperar */
+        uint16_t id = f->ataque_id[2];
+        f->ataque_id[2] = f->ataque_id[3];
+        f->ataque_id[3] = id;
+    }
+    for (int i = 0; i < f->num_ataques; i++) {
+        uint8_t *level = &f->ataque_nivel[i];
+        if (i < 3) { if (*level > LATEST[i]) *level = LATEST[i]; }
+        else if (i == 3) *level = WG_FOURTH_MOVE_LEVEL;
+        else if (*level <= WG_FOURTH_MOVE_LEVEL) *level = WG_FOURTH_MOVE_LEVEL + 1;
+    }
+}
+
 int fusion_aprender(Fusion *f, const Criatura *const donantes[WG_NUM_PARTES],
                     const Dataset *aprendizaje, const Dataset *ataques) {
     if (!f || !donantes || !aprendizaje || !ataques) return 0;
@@ -335,5 +359,6 @@ int fusion_aprender(Fusion *f, const Criatura *const donantes[WG_NUM_PARTES],
         m++;
     }
     f->num_ataques = (uint8_t)m;
+    pace_moves(f, ataques);
     return m;
 }

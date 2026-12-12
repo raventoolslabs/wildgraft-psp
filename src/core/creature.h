@@ -19,6 +19,7 @@
 
 #define WG_NUM_PARTES          5
 #define WG_FUSION_MAX_ATAQUES 10
+#define WG_FOURTH_MOVE_LEVEL 5    /* nivel al que toda fusión consigue su 4.º ataque */
 #define WG_FUSION_NOMBRE_CAP  24
 
 /* Peso (%) de cada ranura, indexado por Parte. Suma 100. */
@@ -73,6 +74,8 @@ int fusionar(const Criatura *const donantes[WG_NUM_PARTES], Fusion *out);
  * aprende y cuya `parte` es esa ranura. Orden por nivel (empate: orden de
  * ranura), sin repetidos, máx. WG_FUSION_MAX_ATAQUES. Si no queda ningún ataque
  * de daño a nivel 1, antepone "Embestida" (que debe existir en ataques.csv).
+ * Los niveles se ajustan para que el 4.º llegue a WG_FOURTH_MOVE_LEVEL: los tres
+ * primeros, como tarde a 1, 3 y 4; los siguientes, después.
  * Devuelve el número de ataques. */
 int fusion_aprender(Fusion *f, const Criatura *const donantes[WG_NUM_PARTES],
                     const Dataset *aprendizaje, const Dataset *ataques);

@@ -16,8 +16,11 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 > testeada en PC. **Comienzo de partida:** «Iniciar partida» elige protagonista
 > (Gina/Brian) y lleva a **Isla Coral**, un pueblo explorable; en su Telar, el doctor
 > Nakayama deja tejer la primera fusión con las 5 especies iniciales. De ahí se sale al
-> **primer nivel, «Reserva Norte»**: un mapa con 10 rivales de paso obligado; cada
-> victoria sube un nivel. Con autoguardado y «Cargar partida».
+> **primer nivel, «Reserva Norte»**: se entra por un interior con un guía y hay 10 doctores del Telar, 6 de paso obligado y 4
+> esquivables.
+> La VIDA no vuelve sola (se cura en la cápsula del Telar), se llega al nivel 5 por
+> experiencia (4 si se esquiva a los optativos) y al salir, en la taquilla, espera el rival. Se puede volver atrás en
+> cualquier momento. Con autoguardado y «Cargar partida».
 
 ## Stack (obligatorio)
 
@@ -93,12 +96,12 @@ src/
   main.c              entry PSP: kernel, callbacks, 333 MHz, carga datos, bucle
   core/               LÓGICA C99 PURA (sin PSPSDK) -> testeable en PC
     gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
-    level_map.{c,h} (mapa, visión de rivales)  town.{c,h} (vecinos, diálogos y mapas del pueblo)  progress.{c,h} (partida: nivel, ataques, vencidos)
+    level_map.{c,h} (mapa, visión de rivales)  town.{c,h} (zonas con vecinos y diálogos, pasos entre zonas)  progress.{c,h} (partida: experiencia, VIDA, PP, ataques, vencidos)
     battle.{c,h} (turnos, estados, eventos)  rng.{c,h} (xorshift32)  saves.{c,h} (creaciones)
     mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
   psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU), sprite (mapas y personajes T8)
   scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario),
-                      hero_select_scene (protagonista), town_scene (Isla Coral y el interior del Telar),
+                      hero_select_scene (protagonista), town_scene (Isla Coral, el interior del Telar y la entrada y la taquilla de la reserva),
                       first_fusion_scene (primera fusión), level_scene (mapa explorable), combat_scene (combate y aprender ataques)
                       compartido: walker (andar, cámara, personajes), explore_ui (rótulos, diálogos, pausa),
                       name_input (teclado de nombre)
@@ -107,8 +110,10 @@ tools/
   convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
   build_model.py      modelos por partes -> assets/models/<id>.bin (a mano en MODELOS + maniquí procedural)
   descartados/        modelos a mano de animales apartados del bestiario (no se generan)
-  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw, portraits.raw, npcs.raw y starters.raw (T8)
+  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw, portraits.raw, npcs.raw, doctors.raw y starters.raw (T8)
   draw_levels.py      dibuja los PNG de Isla Coral y el Telar, y las 5 especies de las cápsulas
+  draw_tickets.py     dibuja los PNG de la entrada y la taquilla de la reserva
+  draw_doctors.py     sprites de los 10 doctores (5 diseños x 2), la taquillera y el guía
   draw_npcs.py        sprites de los vecinos a partir de los de los protagonistas
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
@@ -162,14 +167,18 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 ## Niveles y partida
 
-- **Isla Coral** (`TownVisit` en `app.h`, no se guarda): pueblo (`isla_coral`) e interior (`telar_coral`). La salida norte está cerrada hasta confirmar la primera fusión, y es entonces cuando se crea la partida: abandonar antes conserva la anterior. Al cargar se aparece en la Reserva Norte.
-  - Fuentes: `data/niveles/<mapa>.{txt,png}` (además: `B` edificio, `M` máquina, `O` objeto, `P` palmera, `D` puerta), `<mapa>_personajes.csv` (diálogo antes y después de la fusión) y `data/dialogos.csv` (una fila por página; el conversor comprueba que cabe en 2 líneas). Todo va a `assets/data/town.bin`.
+- **Zonas** (`ZONE_*` en `town.h`): Isla Coral, el Telar, la entrada, la reserva y la taquilla. `zone_link` dice a cuál lleva pisar cada casilla y `level_beside` dónde se aparece. Al cruzar se guarda (`app_travel`).
+  - La salida norte de la isla está cerrada hasta confirmar la primera fusión, y es entonces cuando se crea la partida: hasta ahí la posición vive en `TownVisit` (no se guarda) y abandonar conserva la anterior.
+  - Fuentes: `data/niveles/<mapa>.{txt,png}`, `<mapa>_personajes.csv` (diálogo antes y después de la fusión o, en la taquilla, de vencer al rival) y `data/dialogos.csv` (una fila por página; el conversor comprueba que cabe en 2 líneas). Todo va a `assets/data/town.bin`.
   - **Primera fusión:** dos iniciales distintas con al menos una parte de cada una (`fusion_uses_both`). Rehacerla sustituye la creación guardada en esa visita; si ya existía una idéntica, no se duplica.
-- **Fuentes** en `data/niveles/`: `<nivel>.txt` (rejilla: `T` árbol, `W` agua, `R` roca, `E` salida, `.fg` suelo; nombre e inicio), `<nivel>_rivales.csv` (en orden de combate; título según qué personaje haga de rival) y `<nivel>.png` (960×544, 32 px por casilla, se dibuja 1:1). `convert_data.py` valida la rejilla y `test_level` que cada rival sea ineludible.
-- **Rivales:** fusión al azar de dos animales distintos (cabeza y torso nunca del mismo, `save_random`), al nivel del jugador y con VIDA/PP completos por ambas partes. No se puede huir. Al perder se repite contra el mismo rival con **otra** fusión.
-- **Nivel:** +1 por victoria. Al aprender un ataque con los 4 huecos llenos se elige cuál olvidar; siempre debe quedar uno de daño (`progress_learn`). Los rivales usan sus 4 primeros ataques conocidos.
-- **Protagonista:** Gina o Brian; los rivales usan el otro sprite.
-- **`progress.bin`** (struct `Progress`, una ranura): se guarda al empezar, antes de cada combate, tras ganar o aprender y desde la pausa. Lleva una copia de la creación. Si cambia el struct o el bestiario, subir `WG_VERSION_PROGRESS`.
+- **Rejilla** (`<mapa>.txt`): `T` árbol, `P` palmera, `W` agua, `R` roca, `B` edificio, `O` objeto o mostrador (se habla por encima), `M` máquina, `H` cápsula de curación, `D` puerta, `E` salida, `S` entrada (paso al mapa anterior); suelo `.fg:s=` (`g`, hierba alta, ya no se usa). El PNG va a 32 px por casilla (máx. 960×544, se dibuja 1:1).
+- **Doctores** (`<nivel>_rivales.csv`, en orden de combate): sprite, nivel, experiencia y tramo del bestiario (`animal_min`–`animal_max`) del que tejen. Los de `obligatorio` = `si` (6) cortan el paso y abren la verja al vencerlos (`level_exit_open`); los otros 4 están en el camino mirando a lo largo de su fila y se les esquiva por la otra. `test_level` comprueba ambas cosas. Fusión al azar de dos animales distintos (cabeza y torso nunca del mismo, `save_random`); se repite el sorteo si resiste todos tus ataques de daño (`progress_draw_foe`). No se puede huir del combate. Vencidos, siguen en su sitio y no vuelven a combatir.
+- **Rival** (el otro protagonista, en la taquilla): nivel 4 y fusión antagónica (`save_counter`, determinista): ya sabe un ataque ×2 contra la tuya, no recibe ninguno ×2 y sus stats son las más parecidas. Al vencerlo se va por el torno, que sigue cerrado.
+- **Desgaste:** la VIDA y los PP pasan de un combate a otro; los estados, no. La cápsula del Telar lo cura todo. Al perder se despierta junto a ella, ya curado y sin perder experiencia ni vencidos.
+- **Experiencia:** subir del nivel N al N+1 cuesta `20·N`; los 10 doctores suman 200 = nivel 5 exacto; solo los obligatorios, 120 = nivel 4. Al subir, la VIDA aumenta lo mismo que la máxima. Al aprender un ataque con los 4 huecos llenos se elige cuál olvidar; siempre debe quedar uno de daño (`progress_learn`). Los rivales usan sus 4 primeros ataques conocidos.
+- **Equilibrio:** `test_reserve` simula 600 partidas (objetivo: 2–4,5 visitas a la cápsula, ≥ 85 % contra el primer doctor y 35–60 % contra el rival; esquivando a los optativos, ≥ 25 % y menos que combatiendo). Se ajusta en los CSV.
+- **Protagonista:** Gina o Brian; el rival es el otro.
+- **`progress.bin`** (struct `Progress`, una ranura): se guarda al empezar, al cambiar de zona, antes y después de cada combate, al aprender, al curar y desde la pausa. Lleva una copia de la creación. Si cambia el struct o el bestiario, subir `WG_VERSION_PROGRESS`.
 - Texto del juego sin tildes ni `¡¿` (la fuente es ASCII): pasar los datos por `wg_ascii_fold`.
 
 ## Reglas de diseño ya decididas
@@ -179,7 +188,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - **Tipos de rasgo:** Marino lo da la COLA (donante Marino, con cola y locomoción Aletas) y Aéreo las ALAS (EXTRA `Alas` de un donante Aéreo). El avestruz o la piraña tienen la parte, pero no el tipo.
 - **Fusión:** tipo1 = primer tipo del donante del TORSO que no sea un tipo de rasgo cuya parte aporte otro donante (o quede vacía); tipo2 = el rasgo de las alas heredadas, si no el de la cola heredada, si no el primer tipo válido de la CABEZA. Sin duplicados. Ej.: lobo con alas de águila → Depredador/Aéreo; delfín con cola de lobo → Ingenio. (`fusion_types`/`trait_part` en `creature.c`.)
 - **Estadísticas de la fusión:** media ponderada por ranura (TORSO 40%, CABEZA 20%, PATAS 20%, COLA 10%, EXTRA 10%). Las ranuras vacías ceden su peso al torso.
-- **Ataques:** los enseñan las partes (campo `parte` de `ataques.csv`; la columna `parte` de `aprendizaje.csv` hoy se ignora). Una fusión conoce los de las partes que hereda (máx. 10). Comodín "Embestida" (fila propia en `ataques.csv`) si no tiene daño a nivel 1.
+- **Ataques:** los enseñan las partes (campo `parte` de `ataques.csv`; la columna `parte` de `aprendizaje.csv` hoy se ignora). Una fusión conoce los de las partes que hereda (máx. 10). Comodín "Embestida" (fila propia en `ataques.csv`) si no tiene daño a nivel 1. El 4.º ataque se consigue siempre al nivel 5 (`WG_FOURTH_MOVE_LEVEL`): `fusion_aprender` adelanta los tres primeros a 1, 3 y 4 como tarde y deja el resto para después.
 - **Reparto de partes:** en el lab cada ranura se asigna al donante A o B. COLA queda vacía si el donante no tiene cola, EXTRA si su `extra` es "—".
 - **EXTRA solo es `Alas` o `Pinzas`** (o "—"; el conversor lo valida). El resto de rasgos (cuernos, capucha, aleta dorsal, joroba, garras, cola prensil…) va en la columna `rasgo` de `bestiario.csv` y se modela en su ranura natural (cabeza, torso, patas o cola); los ataques que enseñan llevan esa `parte`.
 - Nivel máx. 50, 4 ataques activos, PP, categorías Físico (ATQ/DEF) y Especial (ESP/ESP), STAB ×1,5, 10 estados alterados con inmunidades.
@@ -203,7 +212,7 @@ fuentes del juego en TTF). Los arreglos menores van directos al código.
 ## TODO (próximos pasos, aún no implementados)
 
 - Combate (`battle.c`): objetos (WGPSP-6), efectos de ataque que no son estados (subidas/bajadas de stats, prioridad, multigolpe, clima, curación…).
-- Niveles: más zonas tras la Reserva Norte (al completarla se vuelve al título) y equipo de varias criaturas.
+- Niveles: más zonas tras la taquilla de la Reserva Norte (el torno está cerrado) y equipo de varias criaturas.
 - Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
 - Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
 - Las **creaciones guardadas** (fusiones nombradas) ya están

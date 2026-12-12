@@ -1,0 +1,12 @@
+# Taquilla de la Reserva Norte: B pared, O mostrador o mueble, D puerta a la reserva, E torno a la zona siguiente; suelo .
+nombre Taquilla Norte
+inicio 13 5 left
+BBBBBBBBBBBBBBB
+BBBBBBBBBBBBBBB
+B....O...O....B
+B....OOOOO....B
+B.............B
+E.............D
+B.............B
+B.OO.......OO.B
+BBBBBBBBBBBBBBB

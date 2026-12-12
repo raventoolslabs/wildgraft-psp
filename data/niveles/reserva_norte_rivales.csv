@@ -1,11 +1,11 @@
-orden,x,y,direccion,titulo_gina,titulo_brian,frase
-1,7,13,down,aprendiz,aprendiz,¡Es mi primera fusión! Ten piedad.
-2,21,16,up,exploradora,explorador,Mi criatura te ha oído llegar desde lejos.
-3,25,12,right,pescadora,pescador,El lago me dio a mi mejor criatura.
-4,20,9,down,recolectora,recolector,Busco ADN raro. ¿Llevas algo encima?
-5,12,12,up,bióloga,biólogo,Esta fusión me costó tres intentos. ¡Mírala!
-6,4,8,left,montañera,montañero,Nadie cruza este paso sin combatir.
-7,10,5,down,guarda,guarda,Esta reserva está protegida. Demuéstrame tu valía.
-8,18,8,up,genetista,genetista,He calculado tus estadísticas. Vas a perder.
-9,25,4,right,veterana,veterano,Llevo años en esta reserva. Pocos me ganan.
-10,9,1,down,jefa de reserva,jefe de reserva,"Si quieres salir, primero pasas por mí."
+orden,x,y,direccion,sprite,nombre,nivel,experiencia,animal_min,animal_max,obligatorio,frase
+1,7,13,down,doctor1,Dra. Alba,1,20,6,10,si,¡Es mi primera fusión fuera del laboratorio!
+2,21,15,left,doctor2,Dr. Rovira,1,20,6,10,no,Necesito una muestra de tu criatura. Será un momento.
+3,25,12,right,doctor3,Dra. Ferrán,1,20,6,10,si,El lago es mi laboratorio. Veamos cómo nada la tuya.
+4,20,10,right,doctor4,Dr. Quiroga,2,20,6,15,no,Tengo mil genomas archivados. El tuyo me falta.
+5,12,11,right,doctor5,Dra. Ibáñez,2,20,6,15,no,Esta fusión me costó tres intentos. ¡Mírala!
+6,4,8,left,doctor6,Dra. Salas,2,20,6,15,si,Esas patas no son óptimas. Te lo demuestro.
+7,10,5,down,doctor7,Dra. Nieto,3,20,6,15,si,Control de calidad de El Telar. Prepara tu criatura.
+8,18,6,left,doctor8,Dr. Beltrán,3,20,10,20,no,He calculado tus estadísticas. Vas a perder.
+9,25,4,right,doctor9,Dra. Zamora,3,20,10,20,si,Diseñé fusiones antes de que hubiera cápsulas.
+10,9,1,down,doctor10,Dr. Luján,4,20,10,20,si,Nakayama confía en ti. Yo necesito pruebas.

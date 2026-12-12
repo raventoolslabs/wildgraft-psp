@@ -1,6 +1,6 @@
-/* combat_scene.h — Combate por turnos contra un rival del nivel: tu creación
- * contra una fusión aleatoria de su mismo nivel. Al ganar sube de nivel y puede
- * aprender ataques; al perder se repite con otra fusión. Maquetado según input/mock/combate.html. */
+/* combat_scene.h — Combate por turnos contra `battle_foe`: un doctor de la reserva o
+ * el rival. Se entra con la VIDA y los PP que queden. Al ganar da experiencia y la
+ * creación puede aprender ataques; al perder se despierta en el Telar. */
 #ifndef WG_COMBAT_SCENE_H
 #define WG_COMBAT_SCENE_H
 
@@ -24,6 +24,9 @@ typedef struct {
     BattleEvent ev[WG_BATTLE_EVENTS];      /* eventos del turno en curso */
     int         ev_n, ev_i;
     float       ev_t;                      /* tiempo mostrando el evento actual */
+
+    int         gained, hp_gained;         /* experiencia y VIDA ganadas al vencer */
+    int         level_before;
 
     uint16_t    learn_id, forgot_id;       /* ataque nuevo y el que deja su hueco (0 = ninguno) */
     int         warn;                      /* no puede olvidar su único ataque de daño */

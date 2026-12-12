@@ -1,4 +1,4 @@
-# Interior del Telar: B pared, M máquina o cápsula, O mueble, D puerta; suelo .
+# Interior del Telar: B pared, M máquina o cápsula, H cápsula de curación, O mueble, D puerta; suelo .
 nombre El Telar
 inicio 7 7 up
 BBBBBBBBBBBBBBB
@@ -7,6 +7,6 @@ B..M.M.M.M.M..B
 B.............B
 BOO...MMM...OOB
 BO....MMM....OB
-B.............B
-B.............B
+BHH...........B
+BHH...........B
 BBBBBBBDBBBBBBB

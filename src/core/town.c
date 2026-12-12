@@ -1,4 +1,4 @@
-/* town.c — Personajes y diálogos de Isla Coral (ver town.h). */
+/* town.c — Personajes, diálogos y pasos entre zonas (ver town.h). */
 #include "town.h"
 #include <string.h>
 
@@ -31,22 +31,40 @@ int town_open(Town *t, const void *buf, size_t size) {
         if (!t->dialogs[i].count || t->dialogs[i].first + t->dialogs[i].count > t->num_lines) return -6;
     for (int i = 0; i < t->num_lines; i++) {
         const TownLine *l = &t->lines[i];
-        if (l->speaker != TOWN_SPEAKER_LOOM && l->speaker >= t->num_npcs) return -7;
+        if (l->speaker < TOWN_SPEAKER_HEALER && l->speaker >= t->num_npcs) return -7;
         if (!memchr(l->text, '\0', sizeof(l->text))) return -7;
     }
     return 0;
 }
 
-int town_npc_at(const Town *t, int map, int x, int y) {
-    for (int i = 0; i < t->num_npcs; i++)
-        if (t->npcs[i].map == map && t->npcs[i].x == x && t->npcs[i].y == y) return i;
+int town_npc_present(const TownNpc *n, int after) {
+    return n->sprite != NPC_RIVAL || !after;
+}
+
+int town_npc_at(const Town *t, int map, int after, int x, int y) {
+    for (int i = 0; i < t->num_npcs; i++) {
+        const TownNpc *n = &t->npcs[i];
+        if (n->map == map && n->x == x && n->y == y && town_npc_present(n, after)) return i;
+    }
     return -1;
 }
 
-int town_solid(const Town *t, int map, int fused, int x, int y) {
+int town_solid(const Town *t, int map, int after, int x, int y) {
     const LevelMap *m = &t->maps[map];
-    if (!fused && level_is_exit(m, x, y)) return 1;
-    return level_solid(m, 0, x, y) || town_npc_at(t, map, x, y) >= 0;
+    if (level_is_exit(m, x, y) && (!after || map == ZONE_TICKETS)) return 1;
+    return level_solid(m, 0, x, y) || town_npc_at(t, map, after, x, y) >= 0;
+}
+
+int town_rival_sees(const Town *t, int map, int after, int x, int y) {
+    for (int i = 0; i < t->num_npcs; i++) {
+        const TownNpc *n = &t->npcs[i];
+        if (n->map != map || n->sprite != NPC_RIVAL || !town_npc_present(n, after)) continue;
+        int dx, dy, cx = n->x, cy = n->y;
+        level_step(n->dir, &dx, &dy);
+        while (!town_solid(t, map, after, cx += dx, cy += dy))
+            if (cx == x && cy == y) return i;
+    }
+    return -1;
 }
 
 const TownLine *town_line(const Town *t, int dialog, int page) {
@@ -54,10 +72,21 @@ const TownLine *town_line(const Town *t, int dialog, int page) {
     return &t->lines[t->dialogs[dialog].first + page];
 }
 
-int town_find_door(const Town *t, int map, int *x, int *y) {
-    const LevelMap *m = &t->maps[map];
-    for (*y = 0; *y < m->info->h; ++*y)
-        for (*x = 0; *x < m->info->w; ++*x)
-            if (level_is_door(m, *x, *y)) return 1;
-    return 0;
+int zone_link(int zone, char cell, char *arrive) {
+    static const struct { uint8_t from, to; char cell, arrive; } LINKS[] = {
+        { ZONE_ISLAND,   ZONE_LAB,      CELL_DOOR,     CELL_DOOR },
+        { ZONE_LAB,      ZONE_ISLAND,   CELL_DOOR,     CELL_DOOR },
+        { ZONE_ISLAND,   ZONE_ENTRANCE, CELL_EXIT,     CELL_ENTRANCE },
+        { ZONE_ENTRANCE, ZONE_ISLAND,   CELL_ENTRANCE, CELL_EXIT },
+        { ZONE_ENTRANCE, ZONE_RESERVE,  CELL_EXIT,     CELL_ENTRANCE },
+        { ZONE_RESERVE,  ZONE_ENTRANCE, CELL_ENTRANCE, CELL_EXIT },
+        { ZONE_RESERVE,  ZONE_TICKETS,  CELL_EXIT,     CELL_DOOR },
+        { ZONE_TICKETS,  ZONE_RESERVE,  CELL_DOOR,     CELL_EXIT },
+    };
+    for (size_t i = 0; i < sizeof LINKS / sizeof LINKS[0]; i++)
+        if (LINKS[i].from == zone && LINKS[i].cell == cell) {
+            *arrive = LINKS[i].arrive;
+            return LINKS[i].to;
+        }
+    return -1;
 }

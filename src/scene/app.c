@@ -146,7 +146,7 @@ int app_guardados_guardar(const AppContext *app) {
 const char *const WG_HERO_NAME[WG_NUM_HEROES] = { "Gina", "Brian" };
 
 static void town_load(AppContext *app) {
-    static const char *const MAP_FILE[TOWN_NUM_MAPS] = { "isla_coral", "telar_coral" };
+    static const char *const MAP_FILE[TOWN_NUM_MAPS] = { "isla_coral", "telar_coral", "taquilla_norte", "entrada_norte" };
     char path[128];
     size_t sz = 0;
     void *buf = wg_io_load(WG_BASE "/assets/data/town.bin", &sz);
@@ -159,6 +159,7 @@ static void town_load(AppContext *app) {
         app->town_tex[i] = wg_io_load(path, NULL);
     }
     app->npcs = wg_io_load(WG_BASE "/assets/npcs.raw", NULL);
+    app->doctors = wg_io_load(WG_BASE "/assets/doctors.raw", NULL);
     app->starters = wg_io_load(WG_BASE "/assets/starters.raw", NULL);
 }
 
@@ -170,13 +171,35 @@ void app_level_load(AppContext *app) {
     app->level_tex = wg_io_load(WG_BASE "/assets/levels/reserva_norte.raw", NULL);
     app->sprites = wg_io_load(WG_BASE "/assets/sprites.raw", NULL);
     app->portraits = wg_io_load(WG_BASE "/assets/portraits.raw", NULL);
-    app->progress_ok = app->level_ok &&
+    app->progress_ok = app->level_ok && app->town_ok &&
         wg_io_load_into(WG_PROGRESS_PATH, &app->progress, sizeof(Progress), &sz) == 0 &&
-        progress_validate(&app->progress, sz, &app->bestiario, &app->ataques, &app->level) == 0;
+        progress_validate(&app->progress, sz, &app->bestiario, &app->ataques,
+                          &app->town, &app->level) == 0;
 }
 
 int app_progress_save(AppContext *app) {
     return wg_io_save(WG_PROGRESS_PATH, &app->progress, sizeof(Progress));
+}
+
+/* Casilla junto a `symbol` en la zona `zone`. */
+static Place place_beside(const AppContext *app, int zone, char symbol) {
+    const LevelMap *m = zone == ZONE_RESERVE ? &app->level : &app->town.maps[zone];
+    int x = m->info->start_x, y = m->info->start_y, dir = m->info->start_dir;
+    level_beside(m, symbol, &x, &y, &dir);
+    return (Place){ (uint8_t)zone, (uint8_t)x, (uint8_t)y, (uint8_t)dir };
+}
+
+/* Delante del doctor Nakayama, mirándolo. */
+static Place place_doctor(const AppContext *app) {
+    Place at = { ZONE_LAB, 0, 0, 0 };
+    for (int i = 0; i < app->town.num_npcs; i++) {
+        const TownNpc *n = &app->town.npcs[i];
+        if (n->sprite != NPC_NAKAYAMA) continue;
+        int dx, dy;
+        level_step(n->dir, &dx, &dy);
+        at = (Place){ n->map, (uint8_t)(n->x + dx), (uint8_t)(n->y + dy), (uint8_t)level_opposite(n->dir) };
+    }
+    return at;
 }
 
 int app_progress_new(AppContext *app, const Guardado *creation) {
@@ -184,17 +207,55 @@ int app_progress_new(AppContext *app, const Guardado *creation) {
     if (!app->level_ok || !app_fusion_from_save(app, creation, &f)) return 0;
     u64 tick;
     sceRtcGetCurrentTick(&tick);
-    progress_init(&app->progress, app->hero, creation, &f, &app->level,
+    progress_init(&app->progress, app->hero, creation, &f, &app->ataques, place_doctor(app),
                   (uint32_t)(tick ^ (tick >> 32)));
     app->progress_ok = 1;
     app_progress_save(app);
     return 1;
 }
 
+Place *app_place(AppContext *app) {
+    return app->visit.fused ? &app->progress.at : &app->visit.at;
+}
+
+static SceneId zone_scene(int zone) {
+    return zone == ZONE_RESERVE ? SCENE_LEVEL : SCENE_TOWN;
+}
+
+SceneId app_resume(AppContext *app) {
+    app->hero = app->progress.hero;
+    app->visit = (TownVisit){ .id = app->visit.id + 1, .met = 1, .fused = 1, .pending_dialog = -1, .saved = -1 };
+    return zone_scene(app->progress.at.zone);
+}
+
+SceneId app_travel(AppContext *app, char cell) {
+    Place *at = app_place(app);
+    char arrive;
+    int to = zone_link(at->zone, cell, &arrive);
+    if (to < 0) return SCENE_STAY;
+    *at = place_beside(app, to, arrive);
+    if (app->visit.fused) app_progress_save(app);
+    return zone_scene(to);
+}
+
+void app_heal(AppContext *app) {
+    Fusion f;
+    if (!app_fusion_from_save(app, &app->progress.creation, &f)) return;
+    progress_heal(&app->progress, &f, &app->ataques);
+    app_progress_save(app);
+}
+
+void app_defeat(AppContext *app) {
+    progress_defeat(&app->progress, &app->battle_fusion[WG_SIDE_PLAYER], &app->ataques,
+                    place_beside(app, ZONE_LAB, CELL_HEALER));
+    app->visit.pending_dialog = TOWN_DLG_WAKE;
+    app_progress_save(app);
+}
+
 void app_visit_start(AppContext *app) {
-    const LevelInfo *island = app->town.maps[TOWN_MAP_ISLAND].info;
-    app->visit = (TownVisit){ .id = app->visit.id + 1, .map = TOWN_MAP_ISLAND,
-                              .x = island->start_x, .y = island->start_y, .dir = island->start_dir,
+    const LevelInfo *island = app->town.maps[ZONE_ISLAND].info;
+    app->visit = (TownVisit){ .id = app->visit.id + 1, 
+                              .at = { ZONE_ISLAND, island->start_x, island->start_y, island->start_dir },
                               .pending_dialog = TOWN_DLG_ARRIVAL, .saved = -1 };
 }
 
@@ -222,28 +283,26 @@ void app_first_fusion_confirm(AppContext *app) {
     if (!app_progress_new(app, &v->creation)) return;
     v->fused = 1;
     v->pending_dialog = TOWN_DLG_FAREWELL;
-    for (int i = 0; i < app->town.num_npcs; i++) {
-        const TownNpc *n = &app->town.npcs[i];
-        if (n->sprite != NPC_NAKAYAMA) continue;
-        int dx, dy;
-        level_step(n->dir, &dx, &dy);
-        v->x = (uint8_t)(n->x + dx);
-        v->y = (uint8_t)(n->y + dy);
-        v->dir = (uint8_t)level_opposite(n->dir);
-    }
 }
 
-int app_prepare_battle(AppContext *app, int rival) {
+int app_prepare_battle(AppContext *app, int foe) {
+    Progress *p = &app->progress;
+    if (!app_fusion_from_save(app, &p->creation, &app->battle_fusion[WG_SIDE_PLAYER])) return 0;
     Rng r;
-    rng_seed(&r, app->progress.seed);
+    rng_seed(&r, p->seed);
     Guardado g;
-    save_random(&r, &app->bestiario, &g);
+    if (foe == WG_FOE_RIVAL) {
+        save_counter(&app->battle_fusion[WG_SIDE_PLAYER], WG_RIVAL_LEVEL, &app->bestiario,
+                     &app->aprendizaje, &app->ataques, &app->tipos, &g);
+        p->rival = RIVAL_MET;
+    } else if (progress_draw_foe(p, &app->level.rivals[foe], &r, &app->bestiario,
+                                 &app->ataques, &app->tipos, &g) != 0) {
+        return 0;
+    }
     app->battle_seed = rng_next(&r);
-    app->progress.seed = rng_next(&r);
-    app->battle_rival = rival;
-    app->battle_won = 0;
-    if (!app_fusion_from_save(app, &app->progress.creation, &app->battle_fusion[0]) ||
-        !app_fusion_from_save(app, &g, &app->battle_fusion[1])) return 0;
+    p->seed = rng_next(&r);
+    app->battle_foe = foe;
+    if (!app_fusion_from_save(app, &g, &app->battle_fusion[WG_SIDE_RIVAL])) return 0;
     app_progress_save(app);
     return 1;
 }
@@ -262,6 +321,13 @@ void app_draw_npc(const AppContext *app, int sprite, int dir, int x, int y) {
     const unsigned char *raw = (const unsigned char *)app->npcs;
     if (!raw) return;
     wg_sprite_t8(raw, raw + WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
+                 sprite * WG_SPR_W, dir * WG_SPR_H, WG_SPR_W, WG_SPR_H, x, y, 1);
+}
+
+void app_draw_doctor(const AppContext *app, int sprite, int dir, int x, int y) {
+    const unsigned char *raw = (const unsigned char *)app->doctors;
+    if (!raw) return;
+    wg_sprite_t8(raw, raw + WG_CLUT_BYTES, 2 * SPR_ATLAS, SPR_ATLAS,
                  sprite * WG_SPR_W, dir * WG_SPR_H, WG_SPR_W, WG_SPR_H, x, y, 1);
 }
 

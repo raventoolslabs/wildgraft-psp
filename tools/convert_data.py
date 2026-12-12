@@ -52,6 +52,7 @@ MAGIC_LEVEL = 0x31564C57
 MAGIC_TOWN = 0x314E5457
 HEADER = struct.Struct("<IHHHHI")  # magic, version, count, record_size, res0, res1
 VERSION = 1
+VERSION_LEVEL = 3
 
 
 def tipo_id(name):
@@ -217,14 +218,19 @@ def check_learnset_parts():
         sys.exit("ERROR en aprendizaje.csv:\n  " + "\n  ".join(errors))
 
 
-LEVELS = ["reserva_norte", "isla_coral", "telar_coral"]
-TOWN_MAPS = ["isla_coral", "telar_coral"]           # orden de TOWN_MAP_* (src/core/town.h)
-NPC_SPRITES = ["nakayama", "lia", "pescador", "guarda"]   # orden de NPC_* y de assets/npcs.raw
+LEVELS = ["reserva_norte", "isla_coral", "telar_coral", "taquilla_norte", "entrada_norte"]
+TOWN_MAPS = ["isla_coral", "telar_coral", "taquilla_norte", "entrada_norte"]    # orden de ZONE_* (src/core/town.h)
+NPC_SPRITES = ["nakayama", "lia", "pescador", "guarda", "taquillera", "guia"]   # orden de NPC_* y de assets/npcs.raw
+RIVAL = "rival"                                     # NPC_RIVAL: se dibuja con el otro protagonista
+DOCTOR_SPRITES = [f"doctor{n}" for n in range(1, 11)]      # columnas de assets/doctors.raw
+# Los que hablan sin ser personajes: TOWN_SPEAKER_*.
+SPEAKERS = {"telar": 0xFF, "torno": 0xFE, "capsula": 0xFD}
 # Diálogos que lanza el juego, en el orden de TOWN_DLG_*; el resto los citan los personajes.
-TOWN_EVENTS = ["llegada", "salida", "bienvenida", "despedida", "reposo"]
+TOWN_EVENTS = ["llegada", "salida", "bienvenida", "despedida", "reposo", "capsula", "despertar", "torno",
+               "reto", "revancha", "vencido"]
 DIALOG_W, DIALOG_LINES = 446, 2                     # hueco del texto en dialog_box_draw
 DIRECTIONS = {"up": 0, "down": 1, "left": 2, "right": 3}
-LEVEL_SYMBOLS = "TPWRBOMDE.fg:s="
+LEVEL_SYMBOLS = "TPWRBOMHDES.fg:s="
 LEVEL_FLOOR = ".fg:s="
 
 
@@ -255,8 +261,9 @@ def conv_level(name):
     if rows[sy][sx] not in LEVEL_FLOOR:
         sys.exit(f"ERROR: el inicio de {name} no está sobre suelo")
 
-    rec = struct.Struct("<BBBB24s24s80s")  # 132 bytes
-    rivals, taken = [], {(sx, sy)}
+    rec = struct.Struct("<8B28s80s")  # 116 bytes
+    num_animals = len(read_csv("bestiario.csv"))
+    rivals, taken, required = [], {(sx, sy)}, 0
     has_rivals = (DATA / "niveles" / f"{name}_rivales.csv").exists()
     for i, r in enumerate(read_csv(f"niveles/{name}_rivales.csv") if has_rivals else []):
         x, y = int(r["x"]), int(r["y"])
@@ -265,16 +272,23 @@ def conv_level(name):
         if not (0 <= x < w and 0 <= y < h) or rows[y][x] not in LEVEL_FLOOR or (x, y) in taken:
             sys.exit(f"ERROR: {name}: rival {i + 1} en casilla no válida ({x},{y})")
         taken.add((x, y))
-        rivals.append(rec.pack(x, y, DIRECTIONS[r["direccion"]], 0,
-                               fit("titulo_gina", r["titulo_gina"], 24),
-                               fit("titulo_brian", r["titulo_brian"], 24),
-                               fit("frase", r["frase"], 80)))
+        low, high = int(r["animal_min"]), int(r["animal_max"])
+        if not 1 <= low < high <= num_animals:
+            sys.exit(f"ERROR: {name}: tramo de animales no válido en el rival {i + 1}: {low}-{high}")
+        if text_lines(r["frase"]) > DIALOG_LINES:
+            sys.exit(f"ERROR: {name}: la frase del rival {i + 1} no cabe en {DIALOG_LINES} líneas")
+        if r["obligatorio"] not in ("si", "no"):
+            sys.exit(f"ERROR: {name}: 'obligatorio' debe ser si o no en el rival {i + 1}")
+        required |= (r["obligatorio"] == "si") << i
+        rivals.append(rec.pack(x, y, DIRECTIONS[r["direccion"]], DOCTOR_SPRITES.index(r["sprite"]),
+                               int(r["nivel"]), int(r["experiencia"]), low - 1, high - 1,
+                               fit("nombre", r["nombre"], 28), fit("frase", r["frase"], 80)))
     if len(rivals) > 16:
         sys.exit(f"ERROR: {name}: máximo 16 rivales (máscara de vencidos)")
     grid = "".join(rows).encode("ascii")
-    body = struct.pack("<BBBBB3x24s", w, h, sx, sy, DIRECTIONS[sdir], fit("nombre", info["nombre"], 24))
+    body = struct.pack("<BBBBBxH24s", w, h, sx, sy, DIRECTIONS[sdir], required, fit("nombre", info["nombre"], 24))
     body += grid + b"\0" * (-len(grid) % 4) + b"".join(rivals)
-    hdr = HEADER.pack(MAGIC_LEVEL, VERSION, len(rivals), rec.size, 0, 0)
+    hdr = HEADER.pack(MAGIC_LEVEL, VERSION_LEVEL, len(rivals), rec.size, 0, 0)
     (OUT / f"{name}.bin").write_bytes(hdr + body)
     print(f"  {name}.bin: {w}x{h}, {len(rivals)} rivales = {len(hdr) + len(body)} B")
 
@@ -316,10 +330,10 @@ def conv_town():
                 if r[col] not in order:
                     sys.exit(f"ERROR: {name}: {who} cita un diálogo que no existe: {r[col]}")
             index[who] = len(npcs)
-            npcs.append(struct.pack("<8B24s", m, x, y, DIRECTIONS[r["direccion"]], NPC_SPRITES.index(who),
+            npcs.append(struct.pack("<8B24s", m, x, y, DIRECTIONS[r["direccion"]], (NPC_SPRITES + [RIVAL]).index(who),
                                     order.index(r["dialogo"]), order.index(r["dialogo_fusion"]), 0,
                                     fit("nombre", r["nombre"], 24)))
-    index["telar"] = 0xFF                           # habla la máquina
+    index |= SPEAKERS
     table, lines = b"", []
     for name in order:
         table += struct.pack("<BB", len(lines), len(dialogs[name]))

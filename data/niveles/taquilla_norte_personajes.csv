@@ -1,0 +1,3 @@
+x,y,direccion,sprite,nombre,dialogo,dialogo_fusion
+7,2,down,taquillera,Taquillera,taquillera,taquillera_rival
+9,5,right,rival,tu rival,reto,vencido

@@ -31,6 +31,16 @@ void explore_draw_gate(const LevelMap *m, int cam_x, int cam_y) {
         }
 }
 
+void explore_draw_alert(int x, int y) {
+    const unsigned int red = 0xff2a3ad2u;                               /* #d23a2a */
+    x += 7;
+    y -= 45;
+    wg_ui_rect(x, y, 18, 20, WG_COL_FONDO);
+    wg_ui_rect(x + 2, y + 2, 14, 16, 0xffffffffu);
+    wg_ui_rect(x + 8, y + 4, 3, 8, red);
+    wg_ui_rect(x + 8, y + 14, 3, 2, red);
+}
+
 void explore_draw_dialog(const DialogBox *d, int top) {
     /* convert_data.py comprueba que cada texto quepa en 2 líneas de w - 18 px. */
     const int x = 8, w = WG_SCR_W - 16, h = 84, y = top ? 28 : WG_SCR_H - 6 - h;
@@ -41,7 +51,9 @@ void explore_draw_dialog(const DialogBox *d, int top) {
     wg_text_draw_scaled(x + 9, y + 16, 0xffffffffu, d->title, wg_text_fit(d->title, w - 18, 1.0f));
     wg_text_draw_wrapped(x + 9, y + 33, w - 18, 2, 15, 0xffd4d8c9u, d->text, 1.0f);
     int hx = x + w - 9 - wg_ui_pista_ancho(WG_BOTON_CRUZ, d->action, 1.0f);
+    if (d->cancel) hx -= 12 + wg_ui_pista_ancho(WG_BOTON_CIRCULO, d->cancel, 1.0f);
     wg_ui_pista(&hx, y + h - 18, WG_BOTON_CRUZ, d->action, WG_COL_TEXTO, 1.0f);
+    if (d->cancel) wg_ui_pista(&hx, y + h - 18, WG_BOTON_CIRCULO, d->cancel, WG_COL_TEXTO, 1.0f);
 }
 
 void explore_draw_pause(int sel, const char *leave) {

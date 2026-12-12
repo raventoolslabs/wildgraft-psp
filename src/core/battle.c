@@ -55,13 +55,20 @@ void fighter_set_moves(Fighter *f, const uint16_t ids[WG_BATTLE_MOVES], const Da
         if (ids[i]) add_move(f, ids[i], attacks);
 }
 
+void fighter_restore(Fighter *f, int hp, const uint8_t pp[WG_BATTLE_MOVES]) {
+    f->hp = hp < 1 ? 1 : hp > f->hp_max ? f->hp_max : hp;
+    for (int i = 0; i < f->num_moves; i++)
+        if (pp[i] < f->moves[i].pp_max) f->moves[i].pp = pp[i];
+}
+
 int fighter_has_pp(const Fighter *f) {
     for (int i = 0; i < f->num_moves; i++)
         if (f->moves[i].pp > 0) return 1;
     return 0;
 }
 
-void battle_init(Battle *b, const Fusion *player, const Fusion *rival, int level,
+void battle_init(Battle *b, const Fusion *player, int player_level,
+                 const Fusion *rival, int rival_level,
                  const Dataset *attacks, const Dataset *statuses,
                  const TablaTipos *types, uint32_t seed) {
     memset(b, 0, sizeof(*b));
@@ -69,8 +76,8 @@ void battle_init(Battle *b, const Fusion *player, const Fusion *rival, int level
     b->statuses = statuses;
     b->types = types;
     rng_seed(&b->rng, seed);
-    fighter_init(&b->side[WG_SIDE_PLAYER], player, level, attacks);
-    fighter_init(&b->side[WG_SIDE_RIVAL], rival, level, attacks);
+    fighter_init(&b->side[WG_SIDE_PLAYER], player, player_level, attacks);
+    fighter_init(&b->side[WG_SIDE_RIVAL], rival, rival_level, attacks);
     for (uint16_t i = 0; i < attacks->count; i++) {
         const Ataque *a = (const Ataque *)dataset_record(attacks, i);
         if (strcmp(a->nombre, "Embestida") == 0) { b->fallback_id = a->id; break; }

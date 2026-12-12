@@ -16,7 +16,13 @@ void explore_draw_gate(const LevelMap *m, int cam_x, int cam_y);
 typedef struct {
     unsigned int color;       /* borde y antetítulo */
     const char *kicker, *meta, *title, *text, *action;   /* ASCII */
+    const char *cancel;       /* segunda opción, con ○; NULL = no hay */
 } DialogBox;
+
+#define EXPLORE_ALERT_SECS 0.6f
+
+/* Aviso «!» sobre el personaje cuya casilla está en (x,y) de pantalla. */
+void explore_draw_alert(int x, int y);
 
 /* Caja de diálogo, abajo o (top) arriba para no tapar al protagonista. */
 void explore_draw_dialog(const DialogBox *d, int top);
