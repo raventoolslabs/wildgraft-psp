@@ -172,6 +172,13 @@ static void player_pixel(const LevelScene *s, int *x, int *y) {
     }
 }
 
+/* Media casilla de zancada y media con los pies juntos, alternando el pie: sin
+ * la postura intermedia, al encadenar pasos parece que patina. */
+static int walk_frame(const LevelScene *s) {
+    if (!s->moving || s->move_t >= 0.5f) return 0;
+    return 1 + (s->steps & 1);
+}
+
 static int clampi(int v, int lo, int hi) {
     return v < lo ? lo : v > hi ? hi : v;
 }
@@ -184,8 +191,9 @@ static void draw_character(const LevelScene *s, int hero, int dir, int frame,
     };
     for (int i = 0; i < 5; i++)
         wg_ui_rect(x + (TILE - SHADOW[i].w) / 2, y + SHADOW[i].y, SHADOW[i].w, SHADOW[i].h, 0x4d000000u);
+    /* El cuerpo sube 1 px en la zancada; la sombra se queda en el suelo. */
     app_draw_hero(s->app, hero, dir, frame, x + (TILE - WG_SPR_W) / 2,
-                  y + TILE - 3 - WG_SPR_H, 1, faded);
+                  y + TILE - 3 - WG_SPR_H - (frame != 0), 1, faded);
 }
 
 static void draw_gate(const LevelMap *m, int cam_x, int cam_y) {
@@ -332,8 +340,7 @@ void level_scene_render(LevelScene *s, float fps) {
                            (p->beaten >> i) & 1);
         }
         if (row == player_row)
-            draw_character(s, p->hero, p->dir, s->moving ? 1 + (s->steps & 1) : 0,
-                           px - cam_x, py - cam_y, 0);
+            draw_character(s, p->hero, p->dir, walk_frame(s), px - cam_x, py - cam_y, 0);
     }
 
     if (s->phase == LEVEL_ALERT) {
