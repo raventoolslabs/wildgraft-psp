@@ -174,6 +174,13 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - Nivel máx. 50, 4 ataques activos, PP, categorías Físico (ATQ/DEF) y Especial (ESP/ESP), STAB ×1,5, 10 estados alterados con inmunidades.
 - Criaturas, nombres y diseños **originales**: nada de personajes, nombres ni términos de otras franquicias.
 
+## Diseño visual
+
+Toda interfaz, nivel, mapa o personaje nuevo, y todo rediseño, se diseña **primero como
+mockup HTML en Claude Design** y se programa cuando el usuario lo aprueba: skill
+`.claude/skills/disenar-mockup/` (lienzo, reglas para que sea programable, plantilla y
+fuentes del juego en TTF). Los arreglos menores van directos al código.
+
 ## Estilo de código
 
 - C99. Identificadores **nuevos** en inglés (lo existente no se renombra); comentarios y texto del jugador en **español**. Detalle y flujo git (ramas desde `development`, PR, incidencias `WGPSP-n`): skills `write-code` y `cracoa-proyects`.

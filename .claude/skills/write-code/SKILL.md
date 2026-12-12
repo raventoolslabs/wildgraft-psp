@@ -11,6 +11,9 @@ límites de la PSP, gotchas de render) está en `CLAUDE.md` y manda sobre esto.
 
 ## 1. Antes de escribir: preparar la rama
 
+Si la tarea crea o rediseña algo visual (pantalla, nivel, mapa, personaje), primero va
+la skill `disenar-mockup`: sin mockup aprobado no se escribe código.
+
 **Por defecto, toda rama nace de `development` actualizado.** Nunca de `main`.
 
 ```bash
