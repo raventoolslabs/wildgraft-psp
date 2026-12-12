@@ -20,8 +20,9 @@ y la sección "Modelos 3D"). Para modelar bestias: **skill `modelar-bestia`**
 - [x] **Core C99 puro** (`src/core/`): tipos/efectividad, daño, lectores de blobs, **fusión** (`creature.c`), **modelo por partes WGM3** (`mesh.c`), **montaje + pose idle** (`montaje.c`). Tests nativos en verde (`tools/test.sh`: typechart, dataset, combat, fusion, montaje).
 - [x] **Capa PSP** (`src/psp/`): `gfx` (luz real, culling, contorno, sombra, texturas T8), `input`, `io`, `log` (DEBUG), `text` (texto + sprites por GU).
 - [x] **Escenas** (`src/scene/`): máquina de estados en `main.c` + `app` (contexto, 5 buffers de modelo de 128 KB).
-  - [x] **Título**: logo + menú (Laboratorio de ADN / Bestiario / Salir).
-  - [x] **Laboratorio de ADN**: donantes A/B, reparto de las 5 partes (cada ranura A o B), vista previa (nombre + tipos), FUSIONAR (X en la fila o START).
+  - [x] **Título**: logo + menú (Iniciar / Cargar partida / Telar / Bestiario / Salir).
+  - [x] **Isla Coral y primera fusión** (`town_scene`, `first_fusion_scene`): pueblo e interior del Telar explorables, vecinos con diálogo y primera creación con las 5 especies iniciales.
+  - [x] **Telar** (antes Laboratorio de ADN): donantes A/B, reparto de las 5 partes (cada ranura A o B), vista previa (nombre + tipos), FUSIONAR (X en la fila o START).
   - [x] **Resultado de la fusión** (`result_scene`): la criatura **montada pieza a pieza** con los modelos de cada donante, nombre, tipos, stats, ataques y qué donante aporta cada parte.
   - [x] **Bestiario**: visor de las 100 criaturas (tamaño según `tamano`, zoom con U/D).
 - [x] **Fusión** (`src/core/creature.{h,c}`): tipos, stats ponderadas, nombre, learnset por partes + comodín. Verificada contra una referencia Python en las 10.000 parejas.

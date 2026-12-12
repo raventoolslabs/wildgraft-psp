@@ -10,6 +10,7 @@ import csv
 import re
 import struct
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,6 +49,7 @@ MAGIC_ESTADOS = 0x31534557
 MAGIC_TIPOS = 0x31505957
 MAGIC_APRENDIZAJE = 0x31504157
 MAGIC_LEVEL = 0x31564C57
+MAGIC_TOWN = 0x314E5457
 HEADER = struct.Struct("<IHHHHI")  # magic, version, count, record_size, res0, res1
 VERSION = 1
 
@@ -215,15 +217,19 @@ def check_learnset_parts():
         sys.exit("ERROR en aprendizaje.csv:\n  " + "\n  ".join(errors))
 
 
-LEVELS = ["reserva_norte"]
+LEVELS = ["reserva_norte", "isla_coral", "telar_coral"]
+TOWN_MAPS = ["isla_coral", "telar_coral"]           # orden de TOWN_MAP_* (src/core/town.h)
+NPC_SPRITES = ["nakayama", "lia", "pescador", "guarda"]   # orden de NPC_* y de assets/npcs.raw
+# Diálogos que lanza el juego, en el orden de TOWN_DLG_*; el resto los citan los personajes.
+TOWN_EVENTS = ["llegada", "salida", "bienvenida", "despedida", "reposo"]
+DIALOG_W, DIALOG_LINES = 446, 2                     # hueco del texto en dialog_box_draw
 DIRECTIONS = {"up": 0, "down": 1, "left": 2, "right": 3}
-LEVEL_SYMBOLS = "TWRE.fg"
-LEVEL_FLOOR = ".fg"
+LEVEL_SYMBOLS = "TPWRBOMDE.fg:s="
+LEVEL_FLOOR = ".fg:s="
 
 
-def conv_level(name):
-    """Nivel: cabecera + LevelInfo + rejilla (a múltiplo de 4) + rivales en orden.
-    Structs en src/core/level_map.h."""
+def read_level(name):
+    """(datos de cabecera, filas de la rejilla) de data/niveles/<name>.txt."""
     info, rows = {}, []
     for line in (DATA / "niveles" / f"{name}.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
@@ -236,6 +242,14 @@ def conv_level(name):
     w, h = len(rows[0]), len(rows)
     if any(len(r) != w for r in rows) or set("".join(rows)) - set(LEVEL_SYMBOLS):
         sys.exit(f"ERROR: rejilla de {name}.txt con filas desiguales o símbolos desconocidos")
+    return info, rows
+
+
+def conv_level(name):
+    """Nivel: cabecera + LevelInfo + rejilla (a múltiplo de 4) + rivales en orden.
+    Structs en src/core/level_map.h."""
+    info, rows = read_level(name)
+    w, h = len(rows[0]), len(rows)
     sx, sy, sdir = info["inicio"].split()
     sx, sy = int(sx), int(sy)
     if rows[sy][sx] not in LEVEL_FLOOR:
@@ -243,7 +257,8 @@ def conv_level(name):
 
     rec = struct.Struct("<BBBB24s24s80s")  # 132 bytes
     rivals, taken = [], {(sx, sy)}
-    for i, r in enumerate(read_csv(f"niveles/{name}_rivales.csv")):
+    has_rivals = (DATA / "niveles" / f"{name}_rivales.csv").exists()
+    for i, r in enumerate(read_csv(f"niveles/{name}_rivales.csv") if has_rivals else []):
         x, y = int(r["x"]), int(r["y"])
         if int(r["orden"]) != i + 1:
             sys.exit(f"ERROR: {name}: rival {r['orden']} fuera de orden")
@@ -264,6 +279,60 @@ def conv_level(name):
     print(f"  {name}.bin: {w}x{h}, {len(rivals)} rivales = {len(hdr) + len(body)} B")
 
 
+def text_lines(text):
+    """Líneas que ocupa `text` en la caja de diálogo con la fuente grande del juego."""
+    table = re.search(r"s_fontwidth\[128\] = \{(.*?)\}", (ROOT / "src/psp/text.c").read_text(encoding="utf-8"), re.S)
+    widths = [int(v) for v in re.findall(r"\d+", table.group(1))]
+    plain = unicodedata.normalize("NFD", text.replace("¡", "").replace("¿", "")).encode("ascii", "ignore").decode()
+    lines, used = 1, 0
+    for word in plain.split(" "):
+        w = sum(widths[ord(c)] for c in word)
+        if used and used + widths[32] + w > DIALOG_W:
+            lines, used = lines + 1, w
+        else:
+            used += w + (widths[32] if used else 0)
+    return lines
+
+
+def conv_town():
+    """Personajes y diálogos del pueblo. Structs en src/core/town.h."""
+    dialogs = {}
+    for r in read_csv("dialogos.csv"):
+        if text_lines(r["texto"]) > DIALOG_LINES:
+            sys.exit(f"ERROR: dialogos.csv: no cabe en {DIALOG_LINES} líneas: {r['texto']!r}")
+        dialogs.setdefault(r["dialogo"], []).append(r)
+    order = TOWN_EVENTS + [d for d in dialogs if d not in TOWN_EVENTS]
+    if missing := [d for d in TOWN_EVENTS if d not in dialogs]:
+        sys.exit(f"ERROR: faltan en dialogos.csv: {', '.join(missing)}")
+
+    npcs, index = [], {}
+    for m, name in enumerate(TOWN_MAPS):
+        _, rows = read_level(name)
+        for r in read_csv(f"niveles/{name}_personajes.csv"):
+            x, y, who = int(r["x"]), int(r["y"]), r["sprite"]
+            if rows[y][x] not in LEVEL_FLOOR:
+                sys.exit(f"ERROR: {name}: {who} no está sobre suelo ({x},{y})")
+            for col in ("dialogo", "dialogo_fusion"):
+                if r[col] not in order:
+                    sys.exit(f"ERROR: {name}: {who} cita un diálogo que no existe: {r[col]}")
+            index[who] = len(npcs)
+            npcs.append(struct.pack("<8B24s", m, x, y, DIRECTIONS[r["direccion"]], NPC_SPRITES.index(who),
+                                    order.index(r["dialogo"]), order.index(r["dialogo_fusion"]), 0,
+                                    fit("nombre", r["nombre"], 24)))
+    index["telar"] = 0xFF                           # habla la máquina
+    table, lines = b"", []
+    for name in order:
+        table += struct.pack("<BB", len(lines), len(dialogs[name]))
+        for r in dialogs[name]:
+            if r["quien"] not in index:
+                sys.exit(f"ERROR: dialogos.csv: no existe el personaje '{r['quien']}'")
+            lines.append(struct.pack("<B3x108s", index[r["quien"]], fit("texto", r["texto"], 108)))
+    table += b"\0" * (-len(table) % 4)
+    hdr = HEADER.pack(MAGIC_TOWN, VERSION, len(npcs), 32, len(order), len(lines))
+    (OUT / "town.bin").write_bytes(hdr + b"".join(npcs) + table + b"".join(lines))
+    print(f"  town.bin: {len(npcs)} personajes, {len(order)} diálogos, {len(lines)} frases")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"Convirtiendo CSV -> {OUT.relative_to(ROOT)}")
@@ -275,6 +344,7 @@ def main():
     check_learnset_parts()
     for level in LEVELS:
         conv_level(level)
+    conv_town()
     print("OK")
 
 

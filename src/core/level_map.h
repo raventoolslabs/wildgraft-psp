@@ -45,6 +45,8 @@ int  level_opposite(int dir);
 
 int  level_all_beaten(const LevelMap *m, uint16_t beaten);
 int  level_is_exit(const LevelMap *m, int x, int y);
+int  level_is_door(const LevelMap *m, int x, int y);
+int  level_is_machine(const LevelMap *m, int x, int y);   /* el Telar o una cápsula */
 
 /* Índice del rival en esa casilla, o -1 (los vencidos siguen ahí). */
 int  level_rival_at(const LevelMap *m, int x, int y);

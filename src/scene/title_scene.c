@@ -14,7 +14,7 @@
 static const struct { const char *num, *label; SceneId target; } MENU[] = {
     { "01", "INICIAR PARTIDA",    SCENE_HERO_SELECT },
     { "02", "CARGAR PARTIDA",     SCENE_LEVEL },
-    { "03", "LABORATORIO DE ADN", SCENE_LAB },
+    { "03", "TELAR",              SCENE_LAB },
     { "04", "BESTIARIO",          SCENE_BESTIARIO },
     { "05", "SALIR",              SCENE_QUIT },
 };
@@ -22,7 +22,7 @@ static const struct { const char *num, *label; SceneId target; } MENU[] = {
 enum { ITEM_NEW = 0, ITEM_LOAD };
 
 static int locked(const TitleScene *s, int i) {
-    if (i == ITEM_NEW) return !s->app->level_ok;
+    if (i == ITEM_NEW) return !s->app->level_ok || !s->app->town_ok;
     return i == ITEM_LOAD && !s->app->progress_ok;
 }
 

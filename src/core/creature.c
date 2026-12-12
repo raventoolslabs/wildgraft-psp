@@ -127,6 +127,13 @@ static void nombre_fusion(const Criatura *torso, const Criatura *cabeza, char *d
 
 /* --- Tipos de rasgo: Marino lo da la cola de aletas y Aéreo las alas --- */
 
+int fusion_uses_both(const uint8_t pick[WG_NUM_PARTES]) {
+    int used[2] = { 0, 0 };
+    for (int p = 0; p < WG_NUM_PARTES; p++)
+        if (pick[p] < 2) used[pick[p]] = 1;
+    return used[0] && used[1];
+}
+
 int trait_part(uint8_t type) {
     if (type == TIPO_MARINO) return PARTE_COLA;
     if (type == TIPO_AEREO)  return PARTE_EXTRA;

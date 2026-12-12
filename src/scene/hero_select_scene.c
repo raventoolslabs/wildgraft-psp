@@ -22,7 +22,10 @@ SceneId hero_select_scene_update(HeroSelectScene *s, const WgInput *in, float dt
     (void)dt;
     if (in->pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) s->app->hero ^= 1;
     if (in->pressed & PSP_CTRL_CIRCLE) return SCENE_TITLE;
-    if (in->pressed & PSP_CTRL_CROSS) return SCENE_BATTLE_SELECT;
+    if (in->pressed & PSP_CTRL_CROSS) {
+        app_visit_start(s->app);
+        return SCENE_TOWN;
+    }
     return SCENE_STAY;
 }
 

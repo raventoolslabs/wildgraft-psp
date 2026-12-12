@@ -209,6 +209,28 @@ int main(void) {
         CHECK_EQ_INT(f.ataque_nivel[0], 1);
     }
 
+    /* --- Caso 7: primera fusión. Cualquier reparto de dos iniciales vale y sale
+     * con algún ataque a nivel 1; exige una parte de cada uno. */
+    for (int i = 0; i < WG_NUM_STARTERS; i++)
+        for (int j = 0; j < WG_NUM_STARTERS; j++) {
+            if (i == j) continue;
+            const Criatura *a = (const Criatura *)dataset_record(&best, (uint16_t)i);
+            const Criatura *b = (const Criatura *)dataset_record(&best, (uint16_t)j);
+            for (int mask = 0; mask < 64; mask++) {
+                uint8_t pick[WG_NUM_PARTES];
+                int from_a = 0, from_b = 0;
+                for (int p = 0; p < WG_NUM_PARTES; p++) {
+                    pick[p] = (uint8_t)fusion_slot_pick(a, b, p, (mask >> p) & 1, mask >> 5);
+                    d[p] = pick[p] == WG_PICK_NONE ? NULL : pick[p] ? b : a;
+                    from_a += pick[p] == 0;
+                    from_b += pick[p] == 1;
+                }
+                CHECK_EQ_INT(fusion_uses_both(pick), from_a && from_b);
+                CHECK_EQ_INT(fusionar(d, &f), 0);
+                CHECK(fusion_aprender(&f, d, &apr, &atq) >= 1 && f.ataque_nivel[0] <= 1);
+            }
+        }
+
     /* Faltan torso o cabeza -> error. */
     d[PARTE_TORSO] = NULL;
     CHECK(fusionar(d, &f) < 0);

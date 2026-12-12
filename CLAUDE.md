@@ -8,14 +8,16 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 `CMakeLists.txt` (TITLE), en `WG_BASE` de `src/psp/io.h` y en `tools/*.sh`.
 
 > **Estado actual:** arranca en PPSSPP con **pantalla de título** (logo + menú:
-> Iniciar partida / Laboratorio de ADN / Bestiario / Salir), un **Laboratorio de ADN** donde se
+> Iniciar partida / Telar / Bestiario / Salir), un **Telar** (el laboratorio de ADN) donde se
 > eligen dos donantes A/B y se reparte cada una de las 5 partes entre ellos, una
 > escena de **resultado de la fusión** (modelo placeholder, tipos, stats, ataques)
 > y un **Bestiario** navegable. Todo con texto por GU y controles de teclado
 > (cruceta + X/O/START). La lógica de tipos/daño/fusión está en `src/core` y
-> testeada en PC. **Primer nivel jugable, «Reserva Norte»**: «Iniciar partida» elige
-> protagonista (Gina/Brian) y creación, y se explora un mapa con 10 rivales de paso
-> obligado; cada victoria sube un nivel. Con autoguardado y «Cargar partida».
+> testeada en PC. **Comienzo de partida:** «Iniciar partida» elige protagonista
+> (Gina/Brian) y lleva a **Isla Coral**, un pueblo explorable; en su Telar, el doctor
+> Nakayama deja tejer la primera fusión con las 5 especies iniciales. De ahí se sale al
+> **primer nivel, «Reserva Norte»**: un mapa con 10 rivales de paso obligado; cada
+> victoria sube un nivel. Con autoguardado y «Cargar partida».
 
 ## Stack (obligatorio)
 
@@ -89,19 +91,23 @@ src/
   main.c              entry PSP: kernel, callbacks, 333 MHz, carga datos, bucle
   core/               LÓGICA C99 PURA (sin PSPSDK) -> testeable en PC
     gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
-    level_map.{c,h} (mapa, visión de rivales)  progress.{c,h} (partida: nivel, ataques, vencidos)
+    level_map.{c,h} (mapa, visión de rivales)  town.{c,h} (vecinos, diálogos y mapas del pueblo)  progress.{c,h} (partida: nivel, ataques, vencidos)
     battle.{c,h} (turnos, estados, eventos)  rng.{c,h} (xorshift32)  saves.{c,h} (creaciones)
     mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
   psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU), sprite (mapas y personajes T8)
   scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario),
-                      hero_select_scene (protagonista), battle_select_scene (elegir creación),
-                      level_scene (mapa explorable), combat_scene (combate y aprender ataques)
+                      hero_select_scene (protagonista), town_scene (Isla Coral y el interior del Telar),
+                      first_fusion_scene (primera fusión), level_scene (mapa explorable), combat_scene (combate y aprender ataques)
+                      compartido: walker (andar, cámara, personajes), explore_ui (rótulos, diálogos, pausa),
+                      name_input (teclado de nombre)
                       (tema visual y reglas de texto/botones: skill .claude/skills/interfaz-psp/)
 tools/
   convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
   build_model.py      modelos por partes -> assets/models/<id>.bin (a mano en MODELOS + maniquí procedural)
   descartados/        modelos a mano de animales apartados del bestiario (no se generan)
-  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw y portraits.raw (T8)
+  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw, portraits.raw, npcs.raw y starters.raw (T8)
+  draw_levels.py      dibuja los PNG de Isla Coral y el Telar, y las 5 especies de las cápsulas
+  draw_npcs.py        sprites de los vecinos a partir de los de los protagonistas
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
   build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
@@ -154,6 +160,9 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 ## Niveles y partida
 
+- **Isla Coral** (`TownVisit` en `app.h`, no se guarda): pueblo (`isla_coral`) e interior (`telar_coral`). La salida norte está cerrada hasta confirmar la primera fusión, y es entonces cuando se crea la partida: abandonar antes conserva la anterior. Al cargar se aparece en la Reserva Norte.
+  - Fuentes: `data/niveles/<mapa>.{txt,png}` (además: `B` edificio, `M` máquina, `O` objeto, `P` palmera, `D` puerta), `<mapa>_personajes.csv` (diálogo antes y después de la fusión) y `data/dialogos.csv` (una fila por página; el conversor comprueba que cabe en 2 líneas). Todo va a `assets/data/town.bin`.
+  - **Primera fusión:** dos iniciales distintas con al menos una parte de cada una (`fusion_uses_both`). Rehacerla sustituye la creación guardada en esa visita; si ya existía una idéntica, no se duplica.
 - **Fuentes** en `data/niveles/`: `<nivel>.txt` (rejilla: `T` árbol, `W` agua, `R` roca, `E` salida, `.fg` suelo; nombre e inicio), `<nivel>_rivales.csv` (en orden de combate; título según qué personaje haga de rival) y `<nivel>.png` (960×544, 32 px por casilla, se dibuja 1:1). `convert_data.py` valida la rejilla y `test_level` que cada rival sea ineludible.
 - **Rivales:** fusión al azar de dos animales distintos (cabeza y torso nunca del mismo, `save_random`), al nivel del jugador y con VIDA/PP completos por ambas partes. No se puede huir. Al perder se repite contra el mismo rival con **otra** fusión.
 - **Nivel:** +1 por victoria. Al aprender un ataque con los 4 huecos llenos se elige cuál olvidar; siempre debe quedar uno de daño (`progress_learn`). Los rivales usan sus 4 primeros ataques conocidos.
@@ -191,5 +200,5 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - Las **creaciones guardadas** (fusiones nombradas) ya están
   hechas: modelo `src/core/saves.{c,h}`, escritura `wg_io_save` (`src/psp/io.c`),
   carga al arrancar (`app_guardados_cargar`) y los modales NOMBRAR/
-  GUARDADOS del laboratorio (`saves.bin`); guardar lleva a la pantalla
+  GUARDADOS del Telar (`saves.bin`); guardar lleva a la pantalla
   «Fusión completada» (`result_scene.c`).

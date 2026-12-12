@@ -1,0 +1,4 @@
+x,y,direccion,sprite,nombre,dialogo,dialogo_fusion
+16,13,left,lia,"Lia, buceadora",lia,lia_fusion
+12,13,down,pescador,Pescador,pescador,pescador_fusion
+13,2,right,guarda,Guarda de la Reserva,salida,salida_fusion

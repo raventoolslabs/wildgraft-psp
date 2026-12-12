@@ -3,8 +3,7 @@
 #ifndef WG_LEVEL_SCENE_H
 #define WG_LEVEL_SCENE_H
 
-#include "app.h"
-#include "../psp/input.h"
+#include "walker.h"
 
 typedef enum { LEVEL_WALK = 0, LEVEL_ALERT, LEVEL_DIALOG, LEVEL_MENU } LevelPhase;
 typedef enum { DLG_CHALLENGE = 0, DLG_WON, DLG_TALK, DLG_CLEAR } LevelDialog;
@@ -16,13 +15,7 @@ typedef struct {
     int   rival;          /* protagonista del aviso o del diálogo */
     int   menu_sel;
     float alert_t;
-
-    /* Paso en curso: de (from_x,from_y) a la casilla de Progress. */
-    int   moving;
-    int   from_x, from_y;
-    float move_t;         /* 0..1 */
-    int   steps;          /* alterna el pie */
-    int   want_dir;       /* última dirección pulsada */
+    Walker walker;        /* sobre la casilla de Progress */
 } LevelScene;
 
 void    level_scene_init(LevelScene *s, AppContext *app);

@@ -29,6 +29,7 @@ add_executable(WildGraft
     src/core/battle.c
     src/core/level_map.c
     src/core/progress.c
+    src/core/town.c
     src/psp/gfx.c
     src/psp/input.c
     src/psp/io.c
@@ -41,10 +42,14 @@ add_executable(WildGraft
     src/scene/lab_scene.c
     src/scene/battle_scene.c
     src/scene/result_scene.c
-    src/scene/battle_select_scene.c
     src/scene/combat_scene.c
     src/scene/hero_select_scene.c
     src/scene/level_scene.c
+    src/scene/walker.c
+    src/scene/explore_ui.c
+    src/scene/name_input.c
+    src/scene/town_scene.c
+    src/scene/first_fusion_scene.c
 )
 
 target_include_directories(WildGraft PRIVATE src)

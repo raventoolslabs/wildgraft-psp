@@ -52,6 +52,13 @@ int fusion_slot_options(const Criatura *a, const Criatura *b, int p);
  * que la tiene salvo que `off` la desmarque; WG_PICK_NONE si ninguno. */
 int fusion_slot_pick(const Criatura *a, const Criatura *b, int p, int pref, int off);
 
+/* Las primeras criaturas del bestiario son las iniciales, las del Telar de Isla Coral. */
+#define WG_NUM_STARTERS 5
+
+/* ¿Usa el reparto `pick` (0, 1 o WG_PICK_NONE por ranura) al menos una parte de
+ * cada donante? Es lo que exige la primera fusión. */
+int fusion_uses_both(const uint8_t pick[WG_NUM_PARTES]);
+
 /* Parte que da un tipo de rasgo: COLA para Marino, EXTRA para Aéreo; -1 si no lo es. */
 int trait_part(uint8_t type);
 

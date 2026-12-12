@@ -1,5 +1,6 @@
 /* level_map.c — Nivel por casillas (ver level_map.h). */
 #include "level_map.h"
+#include <string.h>
 
 typedef char assert_level_info[(sizeof(LevelInfo) == 32) ? 1 : -1];
 typedef char assert_level_rival[(sizeof(LevelRival) == 132) ? 1 : -1];
@@ -42,6 +43,14 @@ int level_is_exit(const LevelMap *m, int x, int y) {
     return cell(m, x, y) == 'E';
 }
 
+int level_is_door(const LevelMap *m, int x, int y) {
+    return cell(m, x, y) == 'D';
+}
+
+int level_is_machine(const LevelMap *m, int x, int y) {
+    return cell(m, x, y) == 'M';
+}
+
 int level_rival_at(const LevelMap *m, int x, int y) {
     for (int i = 0; i < m->num_rivals; i++)
         if (m->rivals[i].x == x && m->rivals[i].y == y) return i;
@@ -50,7 +59,7 @@ int level_rival_at(const LevelMap *m, int x, int y) {
 
 int level_solid(const LevelMap *m, uint16_t beaten, int x, int y) {
     char c = cell(m, x, y);
-    if (c == 'T' || c == 'W' || c == 'R') return 1;
+    if (strchr("TPWRBOM", c)) return 1;
     if (c == 'E' && !level_all_beaten(m, beaten)) return 1;
     return level_rival_at(m, x, y) >= 0;
 }

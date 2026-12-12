@@ -68,6 +68,32 @@ int app_fusion_from_save(const AppContext *app, const Guardado *g, Fusion *out) 
     return 1;
 }
 
+/* Deja `g` como la fusión que muestra el resultado. */
+static int show_fusion(AppContext *app, const Guardado *g) {
+    const Criatura *d[WG_NUM_PARTES];
+    if (!app_fusion_from_save(app, g, &app->fusion)) return 0;
+    save_donors(g, &app->bestiario, d);
+    for (int p = 0; p < WG_NUM_PARTES; p++)
+        app->fusion_donantes[p] = fusion_parte_disponible(d[p], p) ? d[p] : 0;
+    app->fusion_ab[0] = app_criatura(app, g->donante_a);
+    app->fusion_ab[1] = app_criatura(app, g->donante_b);
+    return 1;
+}
+
+int app_store_fusion(AppContext *app, const Guardado *g, int slot) {
+    if (!show_fusion(app, g)) return -1;
+    Guardados *list = &app->guardados;
+    if (slot >= 0 && slot < (int)list->count) {
+        list->items[slot] = *g;
+        app->fusion_guardada = WG_GUARDADA_SOBRESCRITA;
+    } else {
+        slot = guardados_add(list, g);           /* llena: el resultado lo indica */
+        app->fusion_guardada = slot >= 0 ? WG_GUARDADA_NUEVA : WG_GUARDADA_NO;
+    }
+    if (slot >= 0) app_guardados_guardar(app);
+    return slot;
+}
+
 void wg_ascii_fold(const char *src, char *dst, int cap) {
     int j = 0;
     for (int i = 0; src && src[i] && j < cap - 1; ) {
@@ -119,7 +145,25 @@ int app_guardados_guardar(const AppContext *app) {
 
 const char *const WG_HERO_NAME[WG_NUM_HEROES] = { "Gina", "Brian" };
 
+static void town_load(AppContext *app) {
+    static const char *const MAP_FILE[TOWN_NUM_MAPS] = { "isla_coral", "telar_coral" };
+    char path[128];
+    size_t sz = 0;
+    void *buf = wg_io_load(WG_BASE "/assets/data/town.bin", &sz);
+    app->town_ok = buf && town_open(&app->town, buf, sz) == 0;
+    for (int i = 0; i < TOWN_NUM_MAPS; i++) {
+        snprintf(path, sizeof path, WG_BASE "/assets/data/%s.bin", MAP_FILE[i]);
+        buf = wg_io_load(path, &sz);
+        if (!buf || level_open(&app->town.maps[i], buf, sz) != 0) app->town_ok = 0;
+        snprintf(path, sizeof path, WG_BASE "/assets/levels/%s.raw", MAP_FILE[i]);
+        app->town_tex[i] = wg_io_load(path, NULL);
+    }
+    app->npcs = wg_io_load(WG_BASE "/assets/npcs.raw", NULL);
+    app->starters = wg_io_load(WG_BASE "/assets/starters.raw", NULL);
+}
+
 void app_level_load(AppContext *app) {
+    town_load(app);
     size_t sz = 0;
     void *buf = wg_io_load(WG_BASE "/assets/data/reserva_norte.bin", &sz);
     app->level_ok = buf && level_open(&app->level, buf, sz) == 0;
@@ -147,6 +191,48 @@ int app_progress_new(AppContext *app, const Guardado *creation) {
     return 1;
 }
 
+void app_visit_start(AppContext *app) {
+    const LevelInfo *island = app->town.maps[TOWN_MAP_ISLAND].info;
+    app->visit = (TownVisit){ .id = app->visit.id + 1, .map = TOWN_MAP_ISLAND,
+                              .x = island->start_x, .y = island->start_y, .dir = island->start_dir,
+                              .pending_dialog = TOWN_DLG_ARRIVAL, .saved = -1 };
+}
+
+void app_first_fusion_store(AppContext *app, const Guardado *g) {
+    TownVisit *v = &app->visit;
+    v->creation = *g;
+    app->fusion_first = 1;
+    int same = guardados_buscar(&app->guardados, g);
+    if (same < 0 || same == v->saved) {
+        v->saved = app_store_fusion(app, g, v->saved);
+        return;
+    }
+    /* Ya la tenía de otra partida: se respeta la suya y no se duplica. */
+    show_fusion(app, g);
+    app->fusion_guardada = WG_GUARDADA_REPETIDA;
+    if (v->saved >= 0) {
+        guardados_remove(&app->guardados, v->saved);
+        app_guardados_guardar(app);
+        v->saved = -1;
+    }
+}
+
+void app_first_fusion_confirm(AppContext *app) {
+    TownVisit *v = &app->visit;
+    if (!app_progress_new(app, &v->creation)) return;
+    v->fused = 1;
+    v->pending_dialog = TOWN_DLG_FAREWELL;
+    for (int i = 0; i < app->town.num_npcs; i++) {
+        const TownNpc *n = &app->town.npcs[i];
+        if (n->sprite != NPC_NAKAYAMA) continue;
+        int dx, dy;
+        level_step(n->dir, &dx, &dy);
+        v->x = (uint8_t)(n->x + dx);
+        v->y = (uint8_t)(n->y + dy);
+        v->dir = (uint8_t)level_opposite(n->dir);
+    }
+}
+
 int app_prepare_battle(AppContext *app, int rival) {
     Rng r;
     rng_seed(&r, app->progress.seed);
@@ -170,6 +256,20 @@ void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
     if (!raw) return;
     wg_sprite_t8(raw + (faded ? WG_CLUT_BYTES : 0), raw + 2 * WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
                  (hero * 3 + frame) * WG_SPR_W, dir * WG_SPR_H, WG_SPR_W, WG_SPR_H, x, y, k);
+}
+
+void app_draw_npc(const AppContext *app, int sprite, int dir, int x, int y) {
+    const unsigned char *raw = (const unsigned char *)app->npcs;
+    if (!raw) return;
+    wg_sprite_t8(raw, raw + WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
+                 sprite * WG_SPR_W, dir * WG_SPR_H, WG_SPR_W, WG_SPR_H, x, y, 1);
+}
+
+void app_draw_starter(const AppContext *app, int i, int x, int y) {
+    const unsigned char *raw = (const unsigned char *)app->starters;
+    if (!raw) return;
+    wg_sprite_t8(raw, raw + WG_CLUT_BYTES, 512, 64,
+                 i * WG_STARTER_W, 0, WG_STARTER_W, WG_STARTER_H, x, y, 1);
 }
 
 void app_draw_portrait(const AppContext *app, int hero, int x, int y, int faded) {
