@@ -30,8 +30,10 @@ add_executable(WildGraft
     src/core/level_map.c
     src/core/progress.c
     src/core/town.c
+    src/core/adpcm.c
     src/psp/gfx.c
     src/psp/input.c
+    src/psp/audio.c
     src/psp/io.c
     src/psp/log.c
     src/psp/watchdog.c
@@ -66,7 +68,7 @@ if(WG_BASE_DIR)
 endif()
 
 target_link_libraries(WildGraft PRIVATE
-    pspgum pspgu pspge pspdisplay pspctrl psppower psprtc pspdebug m
+    pspgum pspgu pspge pspdisplay pspctrl pspaudio psppower psprtc pspdebug m
 )
 
 if(PSP)
@@ -90,6 +92,13 @@ add_custom_target(data
     COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/build_level.py
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Generando assets desde data/*.csv"
+)
+
+# --- Target: regenerar la música (necesita numpy y scipy; fuera de `data` por eso) ---
+add_custom_target(music
+    COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/build_music.py
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    COMMENT "Sintetizando assets/music"
 )
 
 # --- Target: compilar+desplegar+lanzar en PPSSPP (usa tools/run.sh) ---
