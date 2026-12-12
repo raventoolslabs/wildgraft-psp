@@ -95,8 +95,9 @@ int main(void) {
     CHECK_EQ_INT(f.ataque_nivel[0], 1);
     CHECK_EQ_INT(f.ataque_id[1], atq_nombre(&atq, "Mordisco")->id);         /* N1 cabeza */
     CHECK_EQ_INT(f.ataque_id[2], atq_nombre(&atq, "Grito de alarma")->id);
-    CHECK_EQ_INT(f.ataque_nivel[2], 14);
+    CHECK_EQ_INT(f.ataque_nivel[2], 4);                                     /* N14, adelantado */
     CHECK_EQ_INT(f.ataque_id[3], atq_nombre(&atq, "Ola")->id);              /* N21: torso antes */
+    CHECK_EQ_INT(f.ataque_nivel[3], WG_FOURTH_MOVE_LEVEL);
     CHECK_EQ_INT(f.ataque_id[4], atq_nombre(&atq, "Colmillos")->id);
     CHECK_EQ_INT(f.ataque_nivel[4], 21);
     CHECK_EQ_INT(f.ataque_id[7], atq_nombre(&atq, "Maremoto")->id);
@@ -230,6 +231,24 @@ int main(void) {
                 CHECK(fusion_aprender(&f, d, &apr, &atq) >= 1 && f.ataque_nivel[0] <= 1);
             }
         }
+
+    /* --- Caso 8: en cualquier fusión el 4.º ataque llega a nivel 5, ni antes ni
+     * después, y a nivel 1 siempre hay uno de daño. */
+    for (int i = 0; i < best.count; i++)
+        for (int j = 0; j < best.count; j++)
+            for (int mask = 0; mask < 32; mask++) {
+                for (int p = 0; p < WG_NUM_PARTES; p++)
+                    d[p] = (const Criatura *)dataset_record(&best, (uint16_t)((mask >> p) & 1 ? j : i));
+                CHECK_EQ_INT(fusionar(d, &f), 0);
+                int num = fusion_aprender(&f, d, &apr, &atq), hits = 0;
+                for (int k = 0; k < num; k++) {
+                    const Ataque *a = ataque_por_id(&atq, f.ataque_id[k]);
+                    hits += f.ataque_nivel[k] <= 1 && a->categoria != CAT_ESTADO && a->potencia > 0;
+                    CHECK(k == 3 ? f.ataque_nivel[k] == 5 : k < 3 ? f.ataque_nivel[k] < 5 : f.ataque_nivel[k] > 5);
+                    CHECK(k == 0 || f.ataque_nivel[k] >= f.ataque_nivel[k - 1]);
+                }
+                CHECK(hits > 0);
+            }
 
     /* Faltan torso o cabeza -> error. */
     d[PARTE_TORSO] = NULL;
