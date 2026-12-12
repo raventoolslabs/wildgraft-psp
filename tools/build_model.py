@@ -640,19 +640,19 @@ def topo():
     # Topo europeo: cuerpo corto, macizo y bajo, sin cuello marcado; hombros muy
     # anchos (músculos de cavar) y ancas redondas. Cabeza en cuña de mejillas
     # llenas y hocico largo, móvil y rosado, algo respingón. Manos-pala enormes,
-    # con la palma hacia fuera y cinco GARRAS largas y claras; cola corta en
+    # apoyadas en el suelo, con cinco GARRAS largas y claras; cola corta en
     # maza. Pelaje de terciopelo gris pizarra con brillo frío, vientre pardo;
     # ojos diminutos casi tapados por el pelo.
     piel, lomo_c, panza, brillo = "3b3a41", "27262c", "5f5550", "666573"
     rosa, rosa_osc, una = "e09a92", "a8625f", "f0e6cf"
 
-    # Mano-pala, en local de la pata: palma hacia fuera y algo atrás, garras
-    # hacia delante, fuera y abajo. La pata se replica: las traseras también.
-    n_palma = norm((-0.4, 0.1, 0.89))
-    u = norm((0.85, -0.3, 0.43))                       # dirección de las garras
+    # Mano-pala, en local de la pata: plana sobre el suelo, con las garras hacia
+    # delante y fuera. La pata se replica: las traseras también.
+    n_palma = norm((0.1, 1.0, 0.04))
+    u = norm((0.88, 0.0, 0.48))                       # dirección de las garras
     u = norm(sub(u, mul(n_palma, dot(u, n_palma))))
-    v = cross(n_palma, u)                              # "arriba" en la palma
-    cm = (0.14, 0.01, 0.16)                            # centro de la mano
+    v = cross(n_palma, u)                              # transversal de la palma
+    cm = (0.12, -0.155, 0.18)                           # centro de la mano
 
     def pm(a, b, c=0.0):
         return add(cm, add(add(mul(u, a), mul(v, b)), mul(n_palma, c)))
@@ -676,8 +676,9 @@ def topo():
                 Elip((1.055, -0.025, 0), (0.034, 0.038, 0.048), rosa, suave=0.02),    # disco de la nariz
                 Elip((0.89, -0.118, 0), (0.085, 0.028, 0.045), piel, suave=0.025),    # mandíbula
                 *ojos(ojo, 0.015, iris="17171b", dir=(0.45, 0.25, 1))],
-        pata=[*cadena([(0.0, 0.07, 0.02), pm(-0.07, 0.0)], [0.1, 0.075], piel),
-              Lamina(palma, 0.075, rosa, suave=0.04), *garras],
+        pata=[*cadena([(0.0, 0.07, 0.0), (0.0, -0.04, 0.11), pm(-0.06, 0.0, 0.02)], [0.12, 0.095, 0.07], piel),
+              Lamina(palma, 0.045 if M.CASCO else 0.085, rosa, suave=0.04),
+              *([] if M.CASCO else garras)],        # casco fino y sin garras: asomaría entre ellas
         # cola corta en maza, algo levantada
         cola=[*cadena([(-0.58, 0.07, 0), (-0.7, 0.12, 0), (-0.82, 0.2, 0)], [0.036, 0.052, 0.034], piel,
                       suave=0.05)],
