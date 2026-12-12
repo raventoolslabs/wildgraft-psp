@@ -105,6 +105,23 @@ static void walk(LevelScene *s, const WgInput *in, float dt) {
     }
 }
 
+/* Aparta al protagonista de la salida: al cargar una partida terminada se puede
+ * seguir andando en vez de ver otra vez el diálogo final. */
+static void leave_exit(AppContext *app) {
+    Progress *p = &app->progress;
+    const LevelMap *m = &app->level;
+    for (int d = 0; d < 4; d++) {
+        int dx, dy;
+        level_step(d, &dx, &dy);
+        int x = p->x + dx, y = p->y + dy;
+        if (level_is_exit(m, x, y) || level_solid(m, p->beaten, x, y)) continue;
+        p->x = (uint8_t)x;
+        p->y = (uint8_t)y;
+        p->dir = (uint8_t)d;
+        return;
+    }
+}
+
 SceneId level_scene_update(LevelScene *s, const WgInput *in, float dt) {
     AppContext *app = s->app;
     switch (s->phase) {
@@ -120,6 +137,7 @@ SceneId level_scene_update(LevelScene *s, const WgInput *in, float dt) {
         if (s->dialog == DLG_CHALLENGE)
             return app_prepare_battle(app, s->rival) ? SCENE_BATTLE : SCENE_TITLE;
         if (s->dialog == DLG_CLEAR) {
+            leave_exit(app);
             app_progress_save(app);
             return SCENE_TITLE;
         }
