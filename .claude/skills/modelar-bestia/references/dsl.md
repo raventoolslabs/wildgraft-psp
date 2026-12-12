@@ -170,7 +170,12 @@ Capa(region, col, borde=0.04, fuerza=1.0)
     deban quedar nítidas. Si tapan una marca, sube la fuerza de la marca.
 - **Dibujo propio de una especie**: vale cualquier objeto con `aplicar(p, rgb)`, definido
   dentro de la función de la bestia (p. ej. `Estrias` en `tortuga_caiman()`: estrías y
-  anillos por escudo; `Pliegues` en `rata_topo()`: arrugas de piel suelta). Usa `abs(p[2])` para que sea simétrico.
+  anillos por escudo; `Pliegues` en `rata_topo()`: arrugas de piel suelta). Los que sirven para
+  varias están a nivel de módulo en `build_model.py`: `Barras` (plumaje barrado), `Placas` (escudos
+  ventrales, bandas de coraza), `Radios` (aletas en abanico) y `Pecas`.
+  Dos superficies de una pieza SDF que miran al mismo eje (maxilar y mandíbula) comparten carta y se
+  manchan: haz una de ellas malla explícita (`tubo`), como en `delfin()`. Un animal negro se pierde sobre los fondos
+  oscuros: base gris pizarra y brillo pintado por zonas, como en `escorpion()`. Usa `abs(p[2])` para que sea simétrico.
 - `borde_ojo(c, r, col, alto, fuerza)`: contorno oscuro con los mismos `c` y `r` que
   `ojos()`. Ponlo antes del pelaje.
 - El atlas es de 256×256 para todo el modelo: resuelve marcas de ~0,02 de ancho
@@ -185,6 +190,9 @@ Capa(region, col, borde=0.04, fuerza=1.0)
   `Plano` que pase por la propia lámina y cuya normal sea la de su cara
   superior: `Capa(Plano(punto_de_la_aleta, normal_cara_superior), "f0f0f0", 0.005)`
   colorea solo la cara de abajo (el grosor de la lámina queda a cada lado).
+- **Alas en diagonal**: modélalas casi verticales (inclinadas, la rejilla las escalona y
+  no se simplifican) y añade `giro_extra=(abre, atras)` en grados: se giran en torno a
+  `lado` después de mallar y pintar. `ave()` ya pone (30, 20).
 - La **oclusión ambiental** se calcula sola con el SDF de todo el animal y va en
   el color de vértice: no hace falta pintar sombras en pliegues.
 
