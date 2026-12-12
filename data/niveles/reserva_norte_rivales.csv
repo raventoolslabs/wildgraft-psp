@@ -1,11 +1,11 @@
 orden,x,y,direccion,sprite,nombre,nivel,experiencia,animal_min,animal_max,frase
-1,7,13,down,doctor1,"Dra. Alba, becaria",1,20,6,10,¡Es mi primera fusión fuera del laboratorio!
-2,21,16,up,doctor2,"Dr. Rovira, muestras",1,20,6,10,Necesito una muestra de tu criatura. Será un momento.
-3,25,12,right,doctor3,"Dra. Ferrán, acuática",1,20,6,10,El lago es mi laboratorio. Veamos cómo nada la tuya.
-4,20,9,down,doctor4,"Dr. Quiroga, archivo",2,20,6,15,Tengo mil genomas archivados. El tuyo me falta.
-5,12,12,up,doctor5,"Dra. Ibáñez, montaje",2,20,6,15,Esta fusión me costó tres intentos. ¡Mírala!
-6,4,8,left,doctor6,"Dra. Salas, biomecánica",2,20,6,15,Esas patas no son óptimas. Te lo demuestro.
-7,10,5,down,doctor7,"Dra. Nieto, control",3,20,6,15,Control de calidad de El Telar. Prepara tu criatura.
-8,18,8,up,doctor8,"Dr. Beltrán, cálculo",3,20,10,20,He calculado tus estadísticas. Vas a perder.
-9,25,4,right,doctor9,"Dra. Zamora, veterana",3,20,10,20,Diseñé fusiones antes de que hubiera cápsulas.
-10,9,1,down,doctor10,"Dr. Luján, jefe",4,20,10,20,Nakayama confía en ti. Yo necesito pruebas.
+1,7,13,down,doctor1,Dra. Alba,1,20,6,10,¡Es mi primera fusión fuera del laboratorio!
+2,21,16,up,doctor2,Dr. Rovira,1,20,6,10,Necesito una muestra de tu criatura. Será un momento.
+3,25,12,right,doctor3,Dra. Ferrán,1,20,6,10,El lago es mi laboratorio. Veamos cómo nada la tuya.
+4,20,9,down,doctor4,Dr. Quiroga,2,20,6,15,Tengo mil genomas archivados. El tuyo me falta.
+5,12,12,up,doctor5,Dra. Ibáñez,2,20,6,15,Esta fusión me costó tres intentos. ¡Mírala!
+6,4,8,left,doctor6,Dra. Salas,2,20,6,15,Esas patas no son óptimas. Te lo demuestro.
+7,10,5,down,doctor7,Dra. Nieto,3,20,6,15,Control de calidad de El Telar. Prepara tu criatura.
+8,18,8,up,doctor8,Dr. Beltrán,3,20,10,20,He calculado tus estadísticas. Vas a perder.
+9,25,4,right,doctor9,Dra. Zamora,3,20,10,20,Diseñé fusiones antes de que hubiera cápsulas.
+10,9,1,down,doctor10,Dr. Luján,4,20,10,20,Nakayama confía en ti. Yo necesito pruebas.

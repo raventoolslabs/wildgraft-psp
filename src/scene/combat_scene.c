@@ -476,9 +476,8 @@ static void win_overlay(const CombatScene *s) {
     char name[40], buf[80];
     if (app->battle_foe == WG_FOE_RIVAL) {
         snprintf(buf, sizeof buf, "HAS VENCIDO A TU RIVAL");
-    } else {                                    /* sin el cargo: «Dra. Alba, becaria» */
+    } else {
         wg_ascii_fold(app->level.rivals[app->battle_foe].name, name, sizeof name);
-        name[strcspn(name, ",")] = '\0';
         upper(name);
         snprintf(buf, sizeof buf, "HAS VENCIDO A %s", name);
     }

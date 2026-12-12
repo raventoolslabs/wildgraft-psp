@@ -138,11 +138,14 @@ def blocks(rows, symbol):
 
 # --------------------------------------------------------------- exterior --
 
-def ground(cv, rows):
+def ground(cv, rows, lanes):
+    """Suelo según la rejilla; `lanes` son los tramos de camino (x0, y0, x1, y1) hasta cada puerta."""
     W, H = len(rows[0]), len(rows)
     kind = {"W": "sea", "s": "sand", "P": "sand", "R": "sand", ":": "path", "E": "path", "=": "sea"}
 
     def tile(x, y):
+        if any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in lanes):
+            return "path"
         tx, ty = min(max(int(x // S), 0), W - 1), min(max(int(y // S), 0), H - 1)
         c = rows[ty][tx]
         if c == "P" and rows[ty][tx - 1] == ".":
@@ -284,13 +287,26 @@ def palm(cv, tx, ty):
         cv.rect(hx + ox, hy + oy, 4, 4, INK); cv.rect(hx + ox + 1, hy + oy + 1, 2, 2, WOOD[3])
 
 
+def house_door(tx, tw, variant):
+    """Eje de la puerta, en píxeles: no siempre cae en el centro de una casilla."""
+    x, w = tx * S + 2, tw * S - 4
+    return x + (34, w // 2, w - 34)[variant]
+
+
+def door_lane(rows, b, variant):
+    """Tramo desde la puerta de la casa `b` hasta el primer camino que tiene debajo."""
+    cx, y = house_door(b[0], b[2], variant), b[1] + b[3]
+    road = next(r for r in range(y, len(rows)) if rows[r][cx // S] == ":")
+    return cx - 16, y * S - 8, cx + 16, (road + 1) * S
+
+
 def house(cv, tx, ty, tw, th, roof, shutter, variant):
     """Casa de pescadores: teja curva, alero con canecillos, porche a dos aguas y zócalo de piedra."""
     x, y, w, h = tx * S + 2, ty * S - 14, tw * S - 4, th * S + 12
     seed = tx * 31 + ty
     rnd = random.Random(seed)
     base, eave = y + h, y + 62
-    cx = x + (34, w // 2, w - 34)[variant]                  # eje del porche
+    cx = house_door(tx, tw, variant)                        # eje del porche
     dark = mix(roof, "#2a1420", 0.62)
     ramp = [dark, mix(roof, "#3a1c22", 0.38), mix(roof, "#50281e", 0.14), mix(roof, "#ffe2b0", 0.16), mix(roof, "#fff0d0", 0.42)]
     plaster = ["#9c866c", "#bca688", "#d8c6a4", "#ebdcbe", "#f6ecd6"]
@@ -751,14 +767,14 @@ def draw_town():
     rows = read_grid("isla_coral")
     cv = Canvas(len(rows[0]) * S, len(rows) * S)
     rnd = random.Random(7)
-    ground(cv, rows)
+    houses = [b for b in blocks(rows, "B") if b[2] == 4]
+    ground(cv, rows, [door_lane(rows, b, n % 3) for n, b in enumerate(houses)])
     dock(cv, rows)
     boat(cv, 17 * S + 14, 14 * S + 16, "#c8503a", flip=True)
     boat(cv, 8 * S + 22, 14 * S + 24, "#3a76a8")
     mooring(cv, 17 * S + 18, 14 * S + 32, 16 * S + 3, 14 * S + 4)
     mooring(cv, 12 * S + 6, 14 * S + 39, 14 * S - 3, 14 * S + 4)
     roofs = [("#d8664a", "#3a8a8c"), ("#4a86b4", "#c8783a"), None, ("#e0a83c", "#4a7aa8"), ("#5a9c74", "#b4523e")]
-    houses = [b for b in blocks(rows, "B") if b[2] == 4]
     top = {}
     for ty, row in enumerate(rows):
         for tx, c in enumerate(row):
@@ -776,7 +792,7 @@ def draw_town():
             if c == "P": palm(cv, tx, ty)
             if c == "R": rocks(cv, tx, ty)
             if c == "O" and ty == 2: sign(cv, tx, ty)
-            if c == "O" and ty == 12: crates(cv, tx, ty)
+            if c == "O" and ty in (11, 12) and rows[ty - 1][tx] != "O": crates(cv, tx, ty)
         for draw in top.get(ty, []):
             draw()
     for b in blocks(rows, "O"):

@@ -7,13 +7,13 @@ TT....f.......::O..........sWW
 T..BBBB.BBBB..::..BBBBBBB..sWW
 T..BBBB.BBBB..::..BBBBBBB..sWW
 T..BBBB.BBBB..::f.BBBBBBB.PsWW
-T...:....:....::..BBBDBBBf.sWW
-T.f.:::::::::::::::::::....sWW
+T.............::..BBBDBBBf.sWW
+T.f.::::::::::::::::::.....sWW
 T..........f..::.f.........sWW
 TBBBB..OO..f..::....BBBB..ssWW
 TBBBB..OO.....::....BBBB.PssWW
-TBBBB.........::....BBBBssssWW
-TsssssPssssssO::ssssssssOsPsWW
+TBBBB.P......O::....BBBBssssWW
+Tss:::::::::::::::::::ssOsPsWW
 ssssssssssssss==sssssssssssRWW
 WWWsssWWWWWWWW==WWWWWWsssWWWWW
 WWWWWWWWWWWWWW==WWWWWWWWWWWWWW
