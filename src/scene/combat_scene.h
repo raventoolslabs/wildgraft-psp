@@ -1,5 +1,6 @@
-/* combat_scene.h — Combate por turnos (prueba): tu creación contra una fusión
- * aleatoria, a nivel 1. Maquetado según input/mock/combate.html. */
+/* combat_scene.h — Combate por turnos contra un rival del nivel: tu creación
+ * contra una fusión aleatoria de su mismo nivel. Al ganar sube de nivel y puede
+ * aprender ataques; al perder se repite con otra fusión. Maquetado según input/mock/combate.html. */
 #ifndef WG_COMBAT_SCENE_H
 #define WG_COMBAT_SCENE_H
 
@@ -7,8 +8,11 @@
 #include "../core/battle.h"
 #include "../psp/input.h"
 
-typedef enum { COMBAT_MENU = 0, COMBAT_EVENTS, COMBAT_END } CombatPhase;
-typedef enum { COMBAT_WIN = 0, COMBAT_LOSE, COMBAT_FLED } CombatOutcome;
+typedef enum { COMBAT_MENU = 0, COMBAT_EVENTS, COMBAT_END,
+               COMBAT_LEARN,     /* elegir qué ataque olvidar */
+               COMBAT_LEARNED    /* aviso de ataque aprendido */
+} CombatPhase;
+typedef enum { COMBAT_WIN = 0, COMBAT_LOSE } CombatOutcome;
 
 typedef struct {
     AppContext *app;
@@ -20,6 +24,9 @@ typedef struct {
     BattleEvent ev[WG_BATTLE_EVENTS];      /* eventos del turno en curso */
     int         ev_n, ev_i;
     float       ev_t;                      /* tiempo mostrando el evento actual */
+
+    uint16_t    learn_id, forgot_id;       /* ataque nuevo y el que deja su hueco (0 = ninguno) */
+    int         warn;                      /* no puede olvidar su único ataque de daño */
 
     float       hp_shown[2];               /* VIDA que pintan las barras (animada) */
     int         hp_target[2];

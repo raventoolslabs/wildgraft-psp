@@ -1,4 +1,4 @@
-/* combat_scene.c — Combate de prueba (ver combat_scene.h). La lógica vive en
+/* combat_scene.c — Combate contra un rival del nivel (ver combat_scene.h). La lógica vive en
  * core/battle.c; aquí se elige ataque, se narran los eventos del turno uno a uno
  * y se dibuja la escena del mockup: rival arriba a la derecha, tu creación abajo
  * a la izquierda de espaldas, rejilla de ataques + descripción abajo. */
@@ -12,7 +12,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define LEVEL        1
 #define EVENT_SECS   1.4f    /* un mensaje avanza solo tras este tiempo */
 #define HP_ANIM_SECS 0.6f    /* una barra entera se vacía en este tiempo */
 #define HIT_SECS     0.4f
@@ -96,8 +95,9 @@ static unsigned int type_color(uint8_t t) {
 void combat_scene_init(CombatScene *s, AppContext *app) {
     memset(s, 0, sizeof(*s));
     s->app = app;
-    battle_init(&s->battle, &app->battle_fusion[0], &app->battle_fusion[1], LEVEL,
+    battle_init(&s->battle, &app->battle_fusion[0], &app->battle_fusion[1], app->progress.level,
                 &app->ataques, &app->estados, &app->tipos, app->battle_seed);
+    fighter_set_moves(&s->battle.side[WG_SIDE_PLAYER], app->progress.moves, &app->ataques);
     for (int i = 0; i < 2; i++) {
         s->hp_target[i] = s->battle.side[i].hp;
         s->hp_shown[i] = (float)s->hp_target[i];
@@ -123,6 +123,10 @@ static void next_event(CombatScene *s) {
     if (w >= 0) {
         s->phase = COMBAT_END;
         s->outcome = (w == WG_SIDE_PLAYER) ? COMBAT_WIN : COMBAT_LOSE;
+        if (s->outcome == COMBAT_WIN) {
+            progress_win(&s->app->progress, s->app->battle_rival);
+            app_progress_save(s->app);
+        }
     } else {
         s->phase = COMBAT_MENU;
     }
@@ -132,6 +136,49 @@ static void play_turn(CombatScene *s, int move) {
     s->ev_n = battle_turn(&s->battle, move, battle_ai_choice(&s->battle), s->ev, WG_BATTLE_EVENTS);
     s->ev_i = 0;
     if (s->ev_n > 0) { s->phase = COMBAT_EVENTS; show_event(s); }
+}
+
+/* Tras la victoria: siguiente ataque por aprender o, si no quedan, al nivel. */
+static SceneId continue_learning(CombatScene *s) {
+    Progress *p = &s->app->progress;
+    const Fusion *f = &s->app->battle_fusion[WG_SIDE_PLAYER];
+    s->learn_id = progress_next_move(p, f);
+    s->forgot_id = 0;
+    s->warn = 0;
+    if (!s->learn_id) {
+        s->app->battle_won = 1;
+        return SCENE_LEVEL;
+    }
+    int n = progress_num_moves(p);
+    if (n < WG_BATTLE_MOVES && progress_learn(p, f, n, &s->app->ataques) == 0) {
+        app_progress_save(s->app);
+        s->phase = COMBAT_LEARNED;
+    } else {
+        s->phase = COMBAT_LEARN;
+        s->sel = 0;
+    }
+    fighter_set_moves(&s->battle.side[WG_SIDE_PLAYER], p->moves, &s->app->ataques);
+    return SCENE_STAY;
+}
+
+static SceneId learn_update(CombatScene *s, unsigned int pressed) {
+    Progress *p = &s->app->progress;
+    const Fusion *f = &s->app->battle_fusion[WG_SIDE_PLAYER];
+    if (pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) { s->sel ^= 1; s->warn = 0; }
+    if (pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN))    { s->sel ^= 2; s->warn = 0; }
+    if (pressed & PSP_CTRL_CROSS) {
+        uint16_t old = p->moves[s->sel];
+        if (progress_learn(p, f, s->sel, &s->app->ataques) != 0) { s->warn = 1; return SCENE_STAY; }
+        s->forgot_id = old;
+        app_progress_save(s->app);
+        fighter_set_moves(&s->battle.side[WG_SIDE_PLAYER], p->moves, &s->app->ataques);
+        s->phase = COMBAT_LEARNED;
+    } else if (pressed & PSP_CTRL_CIRCLE) {
+        progress_learn(p, f, -1, &s->app->ataques);
+        app_progress_save(s->app);
+        return continue_learning(s);
+    }
+    return SCENE_STAY;
 }
 
 SceneId combat_scene_update(CombatScene *s, const WgInput *in, float dt) {
@@ -154,7 +201,6 @@ SceneId combat_scene_update(CombatScene *s, const WgInput *in, float dt) {
             else if (s->sel < me->num_moves && me->moves[s->sel].pp > 0) play_turn(s, s->sel);
         }
         /* TODO: △ Objetos (WGPSP-6). */
-        if (p & PSP_CTRL_CIRCLE) { s->phase = COMBAT_END; s->outcome = COMBAT_FLED; }
         break;
     }
     case COMBAT_EVENTS:
@@ -162,7 +208,22 @@ SceneId combat_scene_update(CombatScene *s, const WgInput *in, float dt) {
         if ((p & PSP_CTRL_CROSS) || s->ev_t >= EVENT_SECS) next_event(s);
         break;
     case COMBAT_END:
-        if (p & PSP_CTRL_CROSS) return SCENE_TITLE;
+        if (s->outcome == COMBAT_WIN) {
+            if (p & PSP_CTRL_CROSS) return continue_learning(s);
+        } else if (p & PSP_CTRL_CROSS) {
+            /* Mismo rival con otra fusión. Se reinicia aquí: main ignora el cambio
+             * a la escena en la que ya está. */
+            AppContext *app = s->app;
+            if (!app_prepare_battle(app, app->battle_rival)) return SCENE_TITLE;
+            combat_scene_init(s, app);
+        } else if (p & PSP_CTRL_CIRCLE) {
+            return SCENE_TITLE;
+        }
+        break;
+    case COMBAT_LEARN:
+        return learn_update(s, p);
+    case COMBAT_LEARNED:
+        if (p & PSP_CTRL_CROSS) return continue_learning(s);
         break;
     }
     return SCENE_STAY;
@@ -252,30 +313,6 @@ static void upper(char *s) {
     for (; *s; s++) *s = (char)toupper((unsigned char)*s);
 }
 
-/* Texto en fuente pequeña partido por palabras en líneas de `w` px. */
-static void draw_wrapped(int x, int y, int w, int max_lines, unsigned int c, const char *txt) {
-    char line[64];
-    int n = 0, lines = 0;
-    const char *p = txt;
-    while (*p && lines < max_lines) {
-        const char *q = p;
-        while (*q && *q != ' ') q++;                       /* fin de la palabra */
-        int wl = (int)(q - p);
-        char probe[64];
-        snprintf(probe, sizeof probe, "%.*s%s%.*s", n, line, n ? " " : "", wl, p);
-        if (n && wg_text_width(probe, 0.7f) > w) {        /* no cabe: nueva línea */
-            line[n] = '\0';
-            wg_text_draw_scaled(x, y + lines * 10, c, line, 0.7f);
-            lines++;
-            n = 0;
-            continue;
-        }
-        n = snprintf(line, sizeof line, "%s", probe);
-        p = *q ? q + 1 : q;
-    }
-    if (n && lines < max_lines) { line[n] = '\0'; wg_text_draw_scaled(x, y + lines * 10, c, line, 0.7f); }
-}
-
 /* ------------------------------------------------------------------ dibujo -- */
 
 static void status_panel(const CombatScene *s, int side, int x, int y) {
@@ -352,17 +389,14 @@ static void attack_cell(const CombatScene *s, int i, int x, int y) {
                         empty ? COL_HP_LOW : WG_COL_TENUE, buf, 0.7f);
 }
 
-static void attack_desc(const CombatScene *s) {
-    const Fighter *me = &s->battle.side[WG_SIDE_PLAYER];
-    const int y = GY;
-    wg_ui_rect(DX, y, DW, DH, 0x4d000000u);
-    wg_ui_border(DX, y, DW, DH, 1, 0x26c4d45fu);
-    if (s->sel >= me->num_moves) return;
-    const Ataque *a = ataque_por_id(&s->app->ataques, me->moves[s->sel].attack_id);
+static void attack_desc(const CombatScene *s, uint16_t id, int x, int y) {
+    wg_ui_rect(x, y, DW, DH, 0x4d000000u);
+    wg_ui_border(x, y, DW, DH, 1, 0x26c4d45fu);
+    const Ataque *a = id ? ataque_por_id(&s->app->ataques, id) : NULL;
     if (!a) return;
     static const char *const CAT[3] = { "FISICO", "ESPECIAL", "ESTADO" };
     char buf[64], name[40];
-    int x0 = DX + 7, x1 = DX + DW - 7;
+    int x0 = x + 7, x1 = x + DW - 7;
 
     unsigned int ct = type_color(a->tipo);
     wg_ui_rombo(x0 + 3, y + 8, 3, ct);
@@ -386,7 +420,7 @@ static void attack_desc(const CombatScene *s) {
     wg_ascii_fold(a->efecto, fx, sizeof fx);
     if (fx[0] == '\0' || fx[0] == '?' || strcmp(fx, "-") == 0)   /* «—» */
         snprintf(fx, sizeof fx, "Sin efecto adicional.");
-    draw_wrapped(x0, y + 38, x1 - x0, 2, 0xffbbbfa9u, fx);
+    wg_text_draw_wrapped(x0, y + 38, x1 - x0, 2, 10, 0xffbbbfa9u, fx, 0.7f);
 }
 
 static void message_box(const CombatScene *s) {
@@ -400,58 +434,89 @@ static void message_box(const CombatScene *s) {
     if (l2[0]) wg_text_draw_scaled(GX + 12, GY + 34, WG_COL_CALIDO, l2, wg_text_fit(l2, w, 1.0f));
 }
 
+static void centered(int y, unsigned int c, const char *txt, float maxsc) {
+    float sc = wg_text_fit(txt, 460, maxsc);
+    wg_text_draw_scaled((480 - wg_text_width(txt, sc)) / 2, y, c, txt, sc);
+}
+
 static void end_overlay(const CombatScene *s) {
-    static const char *const TITLE[3] = { "VICTORIA", "DERROTA", "HUIDA" };
-    static const unsigned int COLOR[3] = { WG_COL_LIMA, COL_HP_LOW, WG_COL_TEAL };
-    char kicker[64], sub[96], name[40];
+    char name[40], kicker[64], sub[96];
+    int win = (s->outcome == COMBAT_WIN);
     wg_ascii_fold(s->battle.side[WG_SIDE_PLAYER].name, name, sizeof name);
-    upper(name);
-    switch (s->outcome) {
-    case COMBAT_WIN:
-        snprintf(kicker, sizeof kicker, "COMBATE GANADO");
-        wg_ascii_fold(s->battle.side[WG_SIDE_RIVAL].name, sub, sizeof sub);
-        snprintf(sub + strlen(sub), sizeof sub - strlen(sub), " rival no puede seguir");
-        break;
-    case COMBAT_LOSE:
-        snprintf(kicker, sizeof kicker, "%s NO PUEDE SEGUIR", name);
-        snprintf(sub, sizeof sub, "Vuelve al laboratorio a reforzar tu creacion");
-        break;
-    default:
-        snprintf(kicker, sizeof kicker, "HAS ESCAPADO");
-        snprintf(sub, sizeof sub, "Sin botin genetico");
-        break;
-    }
     wg_ui_rect(0, 0, 480, 272, 0xf00c0a04u);
-    wg_text_draw_scaled((480 - wg_text_width(kicker, 0.7f)) / 2, 96, WG_COL_TEAL, kicker, 0.7f);
-    const char *t = TITLE[s->outcome];
-    wg_text_draw_scaled((480 - wg_text_width(t, 2.0f)) / 2, 106, COLOR[s->outcome], t, 2.0f);
-    float ss = wg_text_fit(sub, 460, 1.0f);
-    wg_text_draw_scaled((480 - wg_text_width(sub, ss)) / 2, 138, WG_COL_CALIDO, sub, ss);
-    int w = wg_ui_pista_ancho(WG_BOTON_CRUZ, "Continuar", 1.0f);
-    int hx = (480 - w) / 2;
-    wg_ui_pista(&hx, 166, WG_BOTON_CRUZ, "Continuar", WG_COL_TEXTO, 1.0f);
+    if (win) {
+        snprintf(kicker, sizeof kicker, "COMBATE GANADO");
+        snprintf(sub, sizeof sub, "%s sube al nivel %d", name, s->app->progress.level);
+    } else {
+        snprintf(sub, sizeof sub, "El rival te espera con otra fusion");
+        upper(name);
+        snprintf(kicker, sizeof kicker, "%s NO PUEDE SEGUIR", name);
+    }
+    centered(96, WG_COL_TEAL, kicker, 0.7f);
+    centered(106, win ? WG_COL_LIMA : COL_HP_LOW, win ? "VICTORIA" : "DERROTA", 2.0f);
+    centered(138, WG_COL_CALIDO, sub, 1.0f);
+    if (win) {
+        int hx = (480 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Continuar", 1.0f)) / 2;
+        wg_ui_pista(&hx, 166, WG_BOTON_CRUZ, "Continuar", WG_COL_TEXTO, 1.0f);
+    } else {
+        int hx = (480 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Repetir combate", 1.0f) - 12
+                  - wg_ui_pista_ancho(WG_BOTON_CIRCULO, "Guardar y salir", 1.0f)) / 2;
+        wg_ui_pista(&hx, 166, WG_BOTON_CRUZ, "Repetir combate", WG_COL_TEXTO, 1.0f);
+        wg_ui_pista(&hx, 166, WG_BOTON_CIRCULO, "Guardar y salir", WG_COL_TEXTO, 1.0f);
+    }
+}
+
+/* Encima de la rejilla, que sigue mostrando los ataques actuales. */
+static void learn_panel(const CombatScene *s) {
+    char name[40], what[40], buf[96];
+    wg_ascii_fold(s->battle.side[WG_SIDE_PLAYER].name, name, sizeof name);
+    attack_name(s, s->learn_id, what, sizeof what);
+    wg_ui_rect(0, 0, 480, LOW_Y, 0xff0c0a04u);
+    centered(14, WG_COL_TEAL, "ATAQUE NUEVO", 0.7f);
+    if (s->phase == COMBAT_LEARNED) {
+        snprintf(buf, sizeof buf, "%s aprende %s.", name, what);
+        centered(28, 0xffffffffu, buf, 1.0f);
+        if (s->forgot_id) {
+            attack_name(s, s->forgot_id, what, sizeof what);
+            snprintf(buf, sizeof buf, "Ha olvidado %s.", what);
+            centered(46, WG_COL_APAGADO, buf, 1.0f);
+        }
+    } else {
+        snprintf(buf, sizeof buf, "%s puede aprender %s.", name, what);
+        centered(28, 0xffffffffu, buf, 1.0f);
+        centered(46, s->warn ? COL_HP_LOW : WG_COL_CALIDO,
+                 s->warn ? "Debe conservar algun ataque de dano." : "Que ataque olvida a cambio?", 1.0f);
+    }
+    attack_desc(s, s->learn_id, (480 - DW) / 2, 84);
 }
 
 static void footer(const CombatScene *s) {
     wg_ui_rect(0, BAR_Y, 480, 272 - BAR_Y, 0xf0060b0fu);
     wg_ui_rect(0, BAR_Y, 480, 1, 0x333cf0c8u);
     int y = BAR_Y + 6;
-    if (s->phase == COMBAT_EVENTS) {
+    if (s->phase == COMBAT_EVENTS || s->phase == COMBAT_LEARNED) {
         int hx = 480 - 10 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Continuar", 1.0f);
         wg_ui_pista(&hx, y, WG_BOTON_CRUZ, "Continuar", WG_COL_APAGADO, 1.0f);
+        return;
+    }
+    if (s->phase == COMBAT_LEARN) {
+        int hx = 10;
+        wg_ui_pista(&hx, y, WG_BOTON_CRUCETA, "Mover", WG_COL_APAGADO, 1.0f);
+        hx = 480 - 10 - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Olvidar", 1.0f) - 12
+           - wg_ui_pista_ancho(WG_BOTON_CIRCULO, "No aprenderlo", 1.0f);
+        wg_ui_pista(&hx, y, WG_BOTON_CRUZ,    "Olvidar",       WG_COL_APAGADO, 1.0f);
+        wg_ui_pista(&hx, y, WG_BOTON_CIRCULO, "No aprenderlo", WG_COL_APAGADO, 1.0f);
         return;
     }
     if (s->phase != COMBAT_MENU) return;
     int hx = 10;
     wg_ui_pista(&hx, y, WG_BOTON_CRUCETA, "Mover", WG_COL_APAGADO, 1.0f);
     int w = wg_ui_pista_ancho(WG_BOTON_CRUZ, "Elegir", 1.0f)
-          + wg_ui_pista_ancho(WG_BOTON_TRIANGULO, "Objetos", 1.0f)
-          + wg_ui_pista_ancho(WG_BOTON_CIRCULO, "Huir", 1.0f) + 2 * 12;
+          + wg_ui_pista_ancho(WG_BOTON_TRIANGULO, "Objetos", 1.0f) + 12;
     hx = 480 - 10 - w;
     wg_ui_pista(&hx, y, WG_BOTON_CRUZ,      "Elegir",  WG_COL_APAGADO, 1.0f);
     /* TODO: objetos (WGPSP-6); de momento se muestra desactivado. */
     wg_ui_pista(&hx, y, WG_BOTON_TRIANGULO, "Objetos", WG_COL_DESACTIVADO, 1.0f);
-    wg_ui_pista(&hx, y, WG_BOTON_CIRCULO,   "Huir",    WG_COL_APAGADO, 1.0f);
 }
 
 /* Parpadea mientras dura el golpe. */
@@ -498,10 +563,12 @@ void combat_scene_render(CombatScene *s, float fps) {
     } else {
         for (int i = 0; i < WG_BATTLE_MOVES; i++)
             attack_cell(s, i, GX + (i & 1) * (CW + 6), GY + (i >> 1) * (CH + 3));
-        attack_desc(s);
+        const Fighter *me = &s->battle.side[WG_SIDE_PLAYER];
+        attack_desc(s, s->sel < me->num_moves ? me->moves[s->sel].attack_id : 0, DX, GY);
     }
     footer(s);
 
+    if (s->phase == COMBAT_LEARN || s->phase == COMBAT_LEARNED) learn_panel(s);
     if (s->phase == COMBAT_END) end_overlay(s);
 
     wg_gfx_finish();

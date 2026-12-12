@@ -1,4 +1,4 @@
-/* battle_select_scene.h — Elegir la creación guardada con la que combatir. */
+/* battle_select_scene.h — Elegir la creación guardada con la que jugar. */
 #ifndef WG_BATTLE_SELECT_SCENE_H
 #define WG_BATTLE_SELECT_SCENE_H
 

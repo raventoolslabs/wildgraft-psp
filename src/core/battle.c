@@ -24,6 +24,14 @@ static void emit(EventList *l, const Fighter *f, int side, int type,
     e->hp_after = (int16_t)f->hp;
 }
 
+static void add_move(Fighter *f, uint16_t id, const Dataset *attacks) {
+    const Ataque *a = ataque_por_id(attacks, id);
+    if (!a) return;
+    BattleMove *m = &f->moves[f->num_moves++];
+    m->attack_id = a->id;
+    m->pp = m->pp_max = a->pp;
+}
+
 void fighter_init(Fighter *f, const Fusion *fu, int level, const Dataset *attacks) {
     memset(f, 0, sizeof(*f));
     memcpy(f->name, fu->nombre, sizeof(f->name));
@@ -37,12 +45,14 @@ void fighter_init(Fighter *f, const Fusion *fu, int level, const Dataset *attack
     /* La lista de la fusión va ordenada por nivel: los primeros que ya sabe. */
     for (int i = 0; i < fu->num_ataques && f->num_moves < WG_BATTLE_MOVES; i++) {
         if (fu->ataque_nivel[i] > f->level) continue;
-        const Ataque *a = ataque_por_id(attacks, fu->ataque_id[i]);
-        if (!a) continue;
-        BattleMove *m = &f->moves[f->num_moves++];
-        m->attack_id = a->id;
-        m->pp = m->pp_max = a->pp;
+        add_move(f, fu->ataque_id[i], attacks);
     }
+}
+
+void fighter_set_moves(Fighter *f, const uint16_t ids[WG_BATTLE_MOVES], const Dataset *attacks) {
+    f->num_moves = 0;
+    for (int i = 0; i < WG_BATTLE_MOVES; i++)
+        if (ids[i]) add_move(f, ids[i], attacks);
 }
 
 int fighter_has_pp(const Fighter *f) {

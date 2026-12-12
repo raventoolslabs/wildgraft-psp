@@ -1,7 +1,9 @@
 /* app.c — Contexto compartido: carga de modelos y utilidades de texto. */
 #include "app.h"
 #include "../psp/io.h"
+#include "../psp/sprite.h"
 #include "../core/gametypes.h"
+#include <psprtc.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -85,6 +87,8 @@ void wg_ascii_fold(const char *src, char *dst, int cap) {
                 case 0xBC: r = 'u'; break;            /* ü */
             }
             dst[j++] = r; i += 2;
+        } else if (c == 0xC2 && (d == 0xA1 || d == 0xBF)) {
+            i += 2;                               /* ¡ ¿: no están en la fuente */
         } else {
             dst[j++] = '?'; i += 1;
         }
@@ -109,4 +113,69 @@ void app_guardados_cargar(AppContext *app) {
 
 int app_guardados_guardar(const AppContext *app) {
     return wg_io_save(WG_SAVES_PATH, &app->guardados, sizeof(Guardados));
+}
+
+/* --- Partida --- */
+
+const char *const WG_HERO_NAME[WG_NUM_HEROES] = { "Gina", "Brian" };
+
+void app_level_load(AppContext *app) {
+    size_t sz = 0;
+    void *buf = wg_io_load(WG_BASE "/assets/data/reserva_norte.bin", &sz);
+    app->level_ok = buf && level_open(&app->level, buf, sz) == 0;
+    app->level_tex = wg_io_load(WG_BASE "/assets/levels/reserva_norte.raw", NULL);
+    app->sprites = wg_io_load(WG_BASE "/assets/sprites.raw", NULL);
+    app->portraits = wg_io_load(WG_BASE "/assets/portraits.raw", NULL);
+    app->progress_ok = app->level_ok &&
+        wg_io_load_into(WG_PROGRESS_PATH, &app->progress, sizeof(Progress), &sz) == 0 &&
+        progress_validate(&app->progress, sz, &app->bestiario, &app->ataques, &app->level) == 0;
+}
+
+int app_progress_save(AppContext *app) {
+    return wg_io_save(WG_PROGRESS_PATH, &app->progress, sizeof(Progress));
+}
+
+int app_progress_new(AppContext *app, const Guardado *creation) {
+    Fusion f;
+    if (!app->level_ok || !app_fusion_from_save(app, creation, &f)) return 0;
+    u64 tick;
+    sceRtcGetCurrentTick(&tick);
+    progress_init(&app->progress, app->hero, creation, &f, &app->level,
+                  (uint32_t)(tick ^ (tick >> 32)));
+    app->progress_ok = 1;
+    app_progress_save(app);
+    return 1;
+}
+
+int app_prepare_battle(AppContext *app, int rival) {
+    Rng r;
+    rng_seed(&r, app->progress.seed);
+    Guardado g;
+    save_random(&r, &app->bestiario, &g);
+    app->battle_seed = rng_next(&r);
+    app->progress.seed = rng_next(&r);
+    app->battle_rival = rival;
+    app->battle_won = 0;
+    if (!app_fusion_from_save(app, &app->progress.creation, &app->battle_fusion[0]) ||
+        !app_fusion_from_save(app, &g, &app->battle_fusion[1])) return 0;
+    app_progress_save(app);
+    return 1;
+}
+
+#define SPR_ATLAS 256
+
+void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
+                   int x, int y, int k, int faded) {
+    const unsigned char *raw = (const unsigned char *)app->sprites;
+    if (!raw) return;
+    wg_sprite_t8(raw + (faded ? WG_CLUT_BYTES : 0), raw + 2 * WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
+                 (hero * 3 + frame) * WG_SPR_W, dir * WG_SPR_H, WG_SPR_W, WG_SPR_H, x, y, k);
+}
+
+void app_draw_portrait(const AppContext *app, int hero, int x, int y, int faded) {
+    const unsigned char *raw = (const unsigned char *)app->portraits;
+    if (!raw) return;
+    raw += hero * (2 * WG_CLUT_BYTES + SPR_ATLAS * SPR_ATLAS);
+    wg_sprite_t8(raw + (faded ? WG_CLUT_BYTES : 0), raw + 2 * WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
+                 0, 0, WG_PORTRAIT_W, WG_PORTRAIT_H, x, y, 1);
 }

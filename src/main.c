@@ -20,6 +20,8 @@
 #include "scene/result_scene.h"
 #include "scene/battle_select_scene.h"
 #include "scene/combat_scene.h"
+#include "scene/hero_select_scene.h"
+#include "scene/level_scene.h"
 
 PSP_MODULE_INFO("WildGraft", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -48,6 +50,8 @@ static BattleScene sc_best;
 static ResultScene sc_res;
 static BattleSelectScene sc_bsel;
 static CombatScene sc_combat;
+static HeroSelectScene sc_hero;
+static LevelScene  sc_level;
 static SceneId     current;
 
 static void scene_enter(SceneId id) {
@@ -58,6 +62,8 @@ static void scene_enter(SceneId id) {
         case SCENE_RESULTADO: result_scene_init(&sc_res, &app);  break;
         case SCENE_BATTLE_SELECT: battle_select_scene_init(&sc_bsel, &app); break;
         case SCENE_BATTLE:    combat_scene_init(&sc_combat, &app); break;
+        case SCENE_HERO_SELECT: hero_select_scene_init(&sc_hero, &app); break;
+        case SCENE_LEVEL:     level_scene_init(&sc_level, &app); break;
         default: break;
     }
     current = id;
@@ -72,6 +78,8 @@ static SceneId scene_update(const WgInput *in, float dt) {
         case SCENE_RESULTADO: return result_scene_update(&sc_res, in, dt);
         case SCENE_BATTLE_SELECT: return battle_select_scene_update(&sc_bsel, in, dt);
         case SCENE_BATTLE:    return combat_scene_update(&sc_combat, in, dt);
+        case SCENE_HERO_SELECT: return hero_select_scene_update(&sc_hero, in, dt);
+        case SCENE_LEVEL:     return level_scene_update(&sc_level, in, dt);
         default: return SCENE_STAY;
     }
 }
@@ -84,6 +92,8 @@ static void scene_render(float fps) {
         case SCENE_RESULTADO: result_scene_render(&sc_res, fps);  break;
         case SCENE_BATTLE_SELECT: battle_select_scene_render(&sc_bsel, fps); break;
         case SCENE_BATTLE:    combat_scene_render(&sc_combat, fps); break;
+        case SCENE_HERO_SELECT: hero_select_scene_render(&sc_hero, fps); break;
+        case SCENE_LEVEL:     level_scene_render(&sc_level, fps); break;
         default: break;
     }
 }
@@ -143,6 +153,7 @@ int main(void) {
     app.title_tex = wg_io_load(WG_BASE "/assets/title.raw", NULL);
     app.logo_tex  = wg_io_load(WG_BASE "/assets/logo.raw", NULL);
     app_guardados_cargar(&app);   /* creaciones guardadas (ms0:) */
+    app_level_load(&app);
 
     wg_log("recursos ok: %d criaturas", app.bestiario.count);
     scene_enter(SCENE_TITLE);

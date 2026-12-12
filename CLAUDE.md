@@ -13,9 +13,9 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 > escena de **resultado de la fusión** (modelo placeholder, tipos, stats, ataques)
 > y un **Bestiario** navegable. Todo con texto por GU y controles de teclado
 > (cruceta + X/O/START). La lógica de tipos/daño/fusión está en `src/core` y
-> testeada en PC. **Combate por turnos de prueba**: «Iniciar partida» elige una
-> creación guardada y pelea a nivel 1 contra una fusión aleatoria (no es aún el
-> flujo de partida real).
+> testeada en PC. **Primer nivel jugable, «Reserva Norte»**: «Iniciar partida» elige
+> protagonista (Gina/Brian) y creación, y se explora un mapa con 10 rivales de paso
+> obligado; cada victoria sube un nivel. Con autoguardado y «Cargar partida».
 
 ## Stack (obligatorio)
 
@@ -89,21 +89,25 @@ src/
   main.c              entry PSP: kernel, callbacks, 333 MHz, carga datos, bucle
   core/               LÓGICA C99 PURA (sin PSPSDK) -> testeable en PC
     gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
+    level_map.{c,h} (mapa, visión de rivales)  progress.{c,h} (partida: nivel, ataques, vencidos)
     battle.{c,h} (turnos, estados, eventos)  rng.{c,h} (xorshift32)  saves.{c,h} (creaciones)
     mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
-  psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU)
+  psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), io, log, text (texto/sprites por GU), sprite (mapas y personajes T8)
   scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario),
-                      battle_select_scene (elegir creación), combat_scene (combate)
+                      hero_select_scene (protagonista), battle_select_scene (elegir creación),
+                      level_scene (mapa explorable), combat_scene (combate y aprender ataques)
                       (tema visual y reglas de texto/botones: skill .claude/skills/interfaz-psp/)
 tools/
   convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
   build_model.py      modelos por partes -> assets/models/<id>.bin (a mano en MODELOS + maniquí procedural)
   descartados/        modelos a mano de animales apartados del bestiario (no se generan)
+  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw y portraits.raw (T8)
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
   build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
   run.sh  log.sh  test.sh  screenshot.sh  psplink.sh  psp_lib.sh (PSP real por USB)
 data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
+  niveles/  sprites/  portraits/  mapa, rejilla y rivales de cada nivel; frames y retratos de los personajes
 assets/data/          *.bin generados (no editar a mano)
 assets/models/        modelos .bin generados
 assets/font.raw       textura de fuente 256x128 RGBA8888 (texto por GU)
@@ -148,6 +152,15 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - El estado alterado de cada ataque (`Ataque.status`/`status_chance`) lo deduce el conversor del texto `efecto` («30% Envenenado», «Confundido», «Atrapa al rival…»); el resto de efectos aún no tiene lógica.
 - Texto con acentos: los `.bin` guardan UTF-8; el overlay de PPSSPP (`pspDebug`) es ASCII, así que la escena pliega acentos para mostrar (`ascii_fold`).
 
+## Niveles y partida
+
+- **Fuentes** en `data/niveles/`: `<nivel>.txt` (rejilla: `T` árbol, `W` agua, `R` roca, `E` salida, `.fg` suelo; nombre e inicio), `<nivel>_rivales.csv` (en orden de combate; título según qué personaje haga de rival) y `<nivel>.png` (960×544, 32 px por casilla, se dibuja 1:1). `convert_data.py` valida la rejilla y `test_level` que cada rival sea ineludible.
+- **Rivales:** fusión al azar de dos animales distintos (cabeza y torso nunca del mismo, `save_random`), al nivel del jugador y con VIDA/PP completos por ambas partes. No se puede huir. Al perder se repite contra el mismo rival con **otra** fusión.
+- **Nivel:** +1 por victoria. Al aprender un ataque con los 4 huecos llenos se elige cuál olvidar; siempre debe quedar uno de daño (`progress_learn`). Los rivales usan sus 4 primeros ataques conocidos.
+- **Protagonista:** Gina o Brian; los rivales usan el otro sprite.
+- **`progress.bin`** (struct `Progress`, una ranura): se guarda al empezar, antes de cada combate, tras ganar o aprender y desde la pausa. Lleva una copia de la creación. Si cambia el struct o el bestiario, subir `WG_VERSION_PROGRESS`.
+- Texto del juego sin tildes ni `¡¿` (la fuente es ASCII): pasar los datos por `wg_ascii_fold`.
+
 ## Reglas de diseño ya decididas
 
 - **15 tipos** basados en rasgos reales. Hábitat: Marino, Aéreo, Subterráneo, Glaciar, Desértico, Pantano. Estrategia: Depredador, Coraza, Veneno, Sigilo, Velocidad, Coloso, Enjambre, Ingenio, Sensorial.
@@ -171,11 +184,11 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 ## TODO (próximos pasos, aún no implementados)
 
-- Combate (`battle.c`): objetos (WGPSP-6), efectos de ataque que no son estados (subidas/bajadas de stats, prioridad, multigolpe, clima, curación…), experiencia y niveles, y el flujo de partida real en vez del combate de prueba.
+- Combate (`battle.c`): objetos (WGPSP-6), efectos de ataque que no son estados (subidas/bajadas de stats, prioridad, multigolpe, clima, curación…).
+- Niveles: más zonas tras la Reserva Norte (al completarla se vuelve al título) y equipo de varias criaturas.
 - Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
 - Audio (`sceAudio`), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
-- Guardado del **progreso de partida** (equipo, nivel/PP) en `ms0:/PSP/GAME/wildgraft/`:
-  entra con el combate. Las **creaciones guardadas** (fusiones nombradas) ya están
+- Las **creaciones guardadas** (fusiones nombradas) ya están
   hechas: modelo `src/core/saves.{c,h}`, escritura `wg_io_save` (`src/psp/io.c`),
   carga al arrancar (`app_guardados_cargar`) y los modales NOMBRAR/
   GUARDADOS del laboratorio (`saves.bin`); guardar lleva a la pantalla

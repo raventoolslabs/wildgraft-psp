@@ -70,4 +70,7 @@ void save_random(Rng *r, const Dataset *bestiario, Guardado *out) {
         out->pick[p] = (uint8_t)(opts == 3 ? rng_range(r, 0, 1)
                                : opts == 1 ? 0 : opts == 2 ? 1 : WG_PICK_NONE);
     }
+    /* Cabeza y torso (los tienen todos) de donantes distintos: con los dos del
+     * mismo, la fusión se ve y se llama como un animal puro. */
+    out->pick[PARTE_CABEZA] = (uint8_t)!out->pick[PARTE_TORSO];
 }

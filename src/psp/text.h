@@ -43,6 +43,11 @@ int wg_text_width_track(const char *str, float scale, int track);
  * `str` cabe en `w` px. Si ni la pequeña cabe, devuelve 0.7 (recorta el diseño). */
 float wg_text_fit(const char *str, int w, float maxsc);
 
+/* Texto partido por palabras en líneas de `w` px, separadas `line_h`; lo que
+ * pase de `max_lines` no se dibuja. */
+void wg_text_draw_wrapped(int x, int y, int w, int max_lines, int line_h,
+                          unsigned int color, const char *str, float scale);
+
 /* Iconos de botones de la PSP dentro de la fuente PEQUEÑA (9x9, pixel art,
  * tools/build_font.py). Se pintan como texto, en el color que se pida:
  *   wg_text_draw_scaled(x, y - 2, color, WG_GLIFO_CRUZ, 0.7f)  -> icono en y..y+8.

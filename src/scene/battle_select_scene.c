@@ -1,13 +1,11 @@
-/* battle_select_scene.c — «Iniciar partida» (provisional): lista de creaciones
- * guardadas con su ficha (stats) y preview 3D de frente; ✕ arranca un combate de prueba contra una
- * fusión aleatoria. */
+/* battle_select_scene.c — Partida nueva: lista de creaciones guardadas con su
+ * ficha (stats) y preview 3D de frente; ✕ empieza la partida con la elegida. */
 #include "battle_select_scene.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
 #include "../psp/ui_palette.h"
 #include <pspctrl.h>
-#include <psprtc.h>
 #include <stdio.h>
 
 #define COL_BOX    0xff05090bu
@@ -57,32 +55,16 @@ void battle_select_scene_init(BattleSelectScene *s, AppContext *app) {
     load_preview(s);
 }
 
-/* Prepara las dos fusiones del combate: la elegida y una aleatoria. */
-static int start_battle(BattleSelectScene *s) {
-    AppContext *app = s->app;
-    if (!s->preview_ok) return 0;
-    u64 tick;
-    sceRtcGetCurrentTick(&tick);
-    app->battle_seed = (uint32_t)(tick ^ (tick >> 32));
-    Rng r;
-    rng_seed(&r, app->battle_seed);
-    Guardado g;
-    save_random(&r, &app->bestiario, &g);
-    app->battle_fusion[0] = s->preview;
-    if (!app_fusion_from_save(app, &g, &app->battle_fusion[1])) return 0;
-    app->battle_seed = rng_next(&r);
-    return 1;
-}
-
 SceneId battle_select_scene_update(BattleSelectScene *s, const WgInput *in, float dt) {
     int n = s->app->guardados.count;
-    if (in->pressed & PSP_CTRL_CIRCLE) return SCENE_TITLE;
+    if (in->pressed & PSP_CTRL_CIRCLE) return SCENE_HERO_SELECT;
     if (n > 0) {
         int prev = s->sel;
         if (in->pressed & PSP_CTRL_UP)   s->sel = (s->sel + n - 1) % n;
         if (in->pressed & PSP_CTRL_DOWN) s->sel = (s->sel + 1) % n;
         if (s->sel != prev) load_preview(s);
-        if ((in->pressed & PSP_CTRL_CROSS) && start_battle(s)) return SCENE_BATTLE;
+        if ((in->pressed & PSP_CTRL_CROSS) && s->preview_ok &&
+            app_progress_new(s->app, &s->app->guardados.items[s->sel])) return SCENE_LEVEL;
     }
     s->t += dt;
     return SCENE_STAY;
@@ -194,7 +176,7 @@ void battle_select_scene_render(BattleSelectScene *s, float fps) {
     int hx = 8;
     if (s->app->guardados.count > 0) {
         wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CRUCETA_V, "Navegar",  WG_COL_APAGADO, 1.0f);
-        wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CRUZ,      "Combatir", WG_COL_APAGADO, 1.0f);
+        wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CRUZ,      "Elegir", WG_COL_APAGADO, 1.0f);
     }
     wg_ui_pista(&hx, BAR_Y + 6, WG_BOTON_CIRCULO, "Volver", WG_COL_APAGADO, 1.0f);
 

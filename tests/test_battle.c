@@ -182,7 +182,7 @@ int main(void) {
     /* --- Fusión aleatoria y combates completos IA contra IA --- */
     {
         int ok = 1, ended = 1, deterministic = 1;
-        for (uint32_t seed = 1; seed <= 200; seed++) {
+        for (uint32_t seed = 1; seed <= 2000; seed++) {
             Rng r;
             rng_seed(&r, seed);
             Guardado g[2];
@@ -190,7 +190,8 @@ int main(void) {
             for (int s = 0; s < 2; s++) {
                 save_random(&r, &best, &g[s]);
                 const Criatura *d[WG_NUM_PARTES];
-                if (g[s].donante_a == g[s].donante_b || g[s].donante_b >= best.count ||
+                if (g[s].pick[PARTE_CABEZA] == g[s].pick[PARTE_TORSO] ||
+                    g[s].donante_a == g[s].donante_b || g[s].donante_b >= best.count ||
                     g[s].pick[PARTE_TORSO] == WG_PICK_NONE ||
                     g[s].pick[PARTE_CABEZA] == WG_PICK_NONE ||
                     save_donors(&g[s], &best, d) != 0 || fusionar(d, &f[s]) != 0) ok = 0;

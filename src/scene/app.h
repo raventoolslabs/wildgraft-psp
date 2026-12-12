@@ -7,6 +7,8 @@
 #include "../core/montaje.h"
 #include "../core/creature.h"
 #include "../core/saves.h"
+#include "../core/level_map.h"
+#include "../core/progress.h"
 
 /* Identificador de escena. SCENE_STAY = permanecer en la actual. */
 typedef enum {
@@ -15,8 +17,10 @@ typedef enum {
     SCENE_LAB,
     SCENE_BESTIARIO,
     SCENE_RESULTADO,
-    SCENE_BATTLE_SELECT,   /* elegir la creación con la que combatir */
-    SCENE_BATTLE,          /* combate de prueba contra una fusión aleatoria */
+    SCENE_HERO_SELECT,     /* partida nueva: elegir protagonista */
+    SCENE_BATTLE_SELECT,   /* partida nueva: elegir creación */
+    SCENE_LEVEL,           /* explorar la reserva */
+    SCENE_BATTLE,          /* combate contra el rival `battle_rival` */
     SCENE_QUIT
 } SceneId;
 
@@ -46,14 +50,33 @@ typedef struct {
     /* Creaciones guardadas (persisten en ms0:). */
     Guardados       guardados;
 
-    /* Combate de prueba: fusión del jugador [0] y del rival [1]. */
+    /* Nivel: datos y texturas (tools/build_level.py). */
+    LevelMap        level;
+    int             level_ok;
+    const void     *level_tex;         /* para wg_sprite_map */
+    const void     *sprites;           /* CLUT + CLUT apagada + atlas 256x256 */
+    const void     *portraits;         /* lo mismo, una vez por protagonista */
+
+    /* Partida en curso (o la guardada, si `progress_ok`). */
+    Progress        progress;
+    int             progress_ok;
+    int             hero;              /* elegido para la partida nueva */
+
+    /* Combate: fusión del jugador [0] y del rival [1]. */
     Fusion          battle_fusion[2];
     uint32_t        battle_seed;
+    int             battle_rival;
+    int             battle_won;        /* el nivel muestra el diálogo de victoria */
 
 } AppContext;
 
 /* Ruta del fichero de guardado en la memstick. */
 #define WG_SAVES_PATH WG_BASE "/saves.bin"
+
+#define WG_PROGRESS_PATH WG_BASE "/progress.bin"
+
+/* Nombre de cada protagonista, por HERO_*. */
+extern const char *const WG_HERO_NAME[WG_NUM_HEROES];
 
 /* Criatura por índice de registro (0..count-1), con clamp. */
 const Criatura *app_criatura(const AppContext *app, int i);
@@ -92,5 +115,31 @@ void app_guardados_cargar(AppContext *app);
 
 /* Escribe `app->guardados` en WG_SAVES_PATH. Devuelve 0 en éxito. */
 int  app_guardados_guardar(const AppContext *app);
+
+/* --- Partida --- */
+
+/* Carga los datos y texturas del nivel (una vez, al arrancar) y la partida. */
+void app_level_load(AppContext *app);
+
+/* Empieza una partida con `creation` y el protagonista `app->hero`, y la guarda
+ * sobre la anterior. Devuelve 1 si la creación es utilizable. */
+int  app_progress_new(AppContext *app, const Guardado *creation);
+int  app_progress_save(AppContext *app);
+
+/* Prepara el combate contra `rival` con una fusión al azar, distinta en cada
+ * llamada. Devuelve 1 si salió bien. */
+int  app_prepare_battle(AppContext *app, int rival);
+
+/* Dibuja un personaje (frame 0 = quieto, 1-2 = andando) en una celda de
+ * 40x52 px ampliada `k` veces; `faded` = colores apagados. */
+#define WG_SPR_W 40
+#define WG_SPR_H 52
+void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
+                   int x, int y, int k, int faded);
+
+/* Dibuja el retrato del protagonista a tamaño nativo. */
+#define WG_PORTRAIT_W 168
+#define WG_PORTRAIT_H 204
+void app_draw_portrait(const AppContext *app, int hero, int x, int y, int faded);
 
 #endif /* WG_APP_H */

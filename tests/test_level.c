@@ -1,0 +1,80 @@
+/* test_level.c — Reserva Norte: recorrido posible, rivales ineludibles y verja. */
+#include "wg_test.h"
+#include "level_map.h"
+
+static LevelMap map;
+static unsigned char seen[64][64];
+
+/* Recorre el nivel desde el inicio; si avoid >= 0, sin pisar lo que ve ese rival. */
+static void flood(uint16_t beaten, int avoid) {
+    static int queue[64 * 64][2];
+    int head = 0, tail = 0;
+    memset(seen, 0, sizeof seen);
+    queue[tail][0] = map.info->start_x; queue[tail++][1] = map.info->start_y;
+    seen[map.info->start_y][map.info->start_x] = 1;
+    while (head < tail) {
+        int x = queue[head][0], y = queue[head++][1];
+        for (int d = 0; d < 4; d++) {
+            int dx, dy;
+            level_step(d, &dx, &dy);
+            int nx = x + dx, ny = y + dy;
+            if (level_solid(&map, beaten, nx, ny) || seen[ny][nx]) continue;
+            if (avoid >= 0 && level_sees(&map, beaten, avoid, nx, ny)) continue;
+            seen[ny][nx] = 1;
+            queue[tail][0] = nx; queue[tail++][1] = ny;
+        }
+    }
+}
+
+static int exit_reached(void) {
+    for (int y = 0; y < map.info->h; y++)
+        for (int x = 0; x < map.info->w; x++)
+            if (seen[y][x] && level_is_exit(&map, x, y)) return 1;
+    return 0;
+}
+
+int main(void) {
+    long n = 0;
+    unsigned char *buf = wg_read_file("data/reserva_norte.bin", &n);
+    CHECK(buf && level_open(&map, buf, (size_t)n) == 0);
+    if (!buf) WG_TEST_REPORT("level");
+    CHECK(level_open(&map, buf, (size_t)n - 1) < 0);
+    CHECK(level_open(&map, buf, (size_t)n) == 0);
+    CHECK_EQ_INT(map.info->w, 30);
+    CHECK_EQ_INT(map.info->h, 17);
+    CHECK_EQ_INT(map.num_rivals, 10);
+    CHECK(!level_solid(&map, 0, map.info->start_x, map.info->start_y));
+    CHECK(level_solid(&map, 0, -1, 0) && level_solid(&map, 0, 0, map.info->h));
+
+    const uint16_t all = 0x3FF;
+    CHECK(!level_all_beaten(&map, 0x1FF));
+    CHECK(level_all_beaten(&map, all));
+    flood(0x1FF, -1);
+    CHECK(!exit_reached());
+    flood(all, -1);
+    CHECK(exit_reached());
+
+    /* Cada rival corta el paso, y al pararse ante él ya se ha visto a los anteriores. */
+    for (int i = 0; i < map.num_rivals; i++) {
+        flood(all, i);
+        CHECK(!exit_reached());
+        for (int j = i + 1; j < map.num_rivals; j++) {
+            int dx, dy;
+            level_step(map.rivals[j].dir, &dx, &dy);
+            CHECK(!seen[map.rivals[j].y + dy][map.rivals[j].x + dx]);
+        }
+    }
+
+    for (int i = 0; i < map.num_rivals; i++) {
+        const LevelRival *r = &map.rivals[i];
+        int dx, dy;
+        level_step(r->dir, &dx, &dy);
+        CHECK_EQ_INT(level_rival_at(&map, r->x, r->y), i);
+        CHECK_EQ_INT(level_spotted_by(&map, 0, r->x + dx, r->y + dy), i);
+        CHECK(level_spotted_by(&map, (uint16_t)(1u << i), r->x + dx, r->y + dy) != i);
+        level_step(level_opposite(r->dir), &dx, &dy);
+        CHECK(!level_sees(&map, 0, i, r->x + dx, r->y + dy));
+    }
+    free(buf);
+    WG_TEST_REPORT("level");
+}

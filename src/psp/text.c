@@ -3,6 +3,7 @@
 #include "text.h"
 #include <pspgu.h>
 #include <pspgum.h>
+#include <stdio.h>
 #include <string.h>
 
 /* Anchura por carácter (fuente de ancho variable del sample gu/text). */
@@ -161,6 +162,30 @@ void wg_text_draw_scaled(int x, int y, unsigned int color, const char *str, floa
 
 void wg_text_draw_track(int x, int y, unsigned int color, const char *str, float scale, int track) {
     draw_str(x, y, color, str, scale, track);
+}
+
+void wg_text_draw_wrapped(int x, int y, int w, int max_lines, int line_h,
+                          unsigned int color, const char *str, float scale) {
+    char line[96];
+    int n = 0, lines = 0;
+    const char *p = str;
+    while (*p && lines < max_lines) {
+        const char *q = p;
+        while (*q && *q != ' ') q++;
+        char probe[96];
+        snprintf(probe, sizeof probe, "%.*s%s%.*s", n, line, n ? " " : "", (int)(q - p), p);
+        if (n && wg_text_width(probe, scale) > w) {
+            line[n] = '\0';
+            draw_str(x, y + lines * line_h, color, line, scale, 0);
+            lines++;
+            n = 0;
+            continue;
+        }
+        strcpy(line, probe);
+        n = (int)strlen(line);
+        p = *q ? q + 1 : q;
+    }
+    if (n && lines < max_lines) draw_str(x, y + lines * line_h, color, line, scale, 0);
 }
 
 void wg_text_sprite(const void *tex, int tw, int th,
