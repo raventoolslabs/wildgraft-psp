@@ -9,7 +9,7 @@
 #include "town.h"
 
 #define WG_MAGIC_PROGRESS   0x31504757u /* "WGP1" */
-#define WG_VERSION_PROGRESS 2    /* 2: zonas, experiencia, VIDA y PP */
+#define WG_VERSION_PROGRESS 3    /* 3: entrada de la reserva */
 #define WG_MAX_LEVEL        50
 
 /* Contra quién se combate: un doctor (0..WG_LEVEL_MAX_RIVALS-1) o el rival. */

@@ -22,7 +22,8 @@ enum { CELL_EXIT = 'E', CELL_ENTRANCE = 'S', CELL_DOOR = 'D', CELL_MACHINE = 'M'
 typedef struct {
     uint8_t w, h;
     uint8_t start_x, start_y, start_dir;
-    uint8_t _pad[3];
+    uint8_t _pad;
+    uint16_t required;             /* máscara de rivales que hay que vencer para salir */
     char    name[24];
 } LevelInfo;                       /* 32 bytes */
 
@@ -49,7 +50,8 @@ int  level_open(LevelMap *m, const void *buf, size_t size);
 void level_step(int dir, int *dx, int *dy);
 int  level_opposite(int dir);
 
-int  level_all_beaten(const LevelMap *m, uint16_t beaten);
+/* ¿Vencidos todos los obligatorios? A los demás se les puede esquivar. */
+int  level_exit_open(const LevelMap *m, uint16_t beaten);
 int  level_is_exit(const LevelMap *m, int x, int y);
 
 /* Símbolo de la casilla; fuera del mapa, 'T'. */
@@ -62,7 +64,7 @@ int  level_beside(const LevelMap *m, char symbol, int *x, int *y, int *dir);
 /* Índice del rival en esa casilla, o -1 (los vencidos siguen ahí). */
 int  level_rival_at(const LevelMap *m, int x, int y);
 
-/* ¿Casilla intransitable? La salida lo es hasta vencer a todos. */
+/* ¿Casilla intransitable? La salida lo es hasta que se abre. */
 int  level_solid(const LevelMap *m, uint16_t beaten, int x, int y);
 
 /* ¿Ve el rival `i` la casilla? En línea recta y sin obstáculos en medio. */

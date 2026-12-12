@@ -52,7 +52,7 @@ MAGIC_LEVEL = 0x31564C57
 MAGIC_TOWN = 0x314E5457
 HEADER = struct.Struct("<IHHHHI")  # magic, version, count, record_size, res0, res1
 VERSION = 1
-VERSION_LEVEL = 2
+VERSION_LEVEL = 3
 
 
 def tipo_id(name):
@@ -218,9 +218,9 @@ def check_learnset_parts():
         sys.exit("ERROR en aprendizaje.csv:\n  " + "\n  ".join(errors))
 
 
-LEVELS = ["reserva_norte", "isla_coral", "telar_coral", "taquilla_norte"]
-TOWN_MAPS = ["isla_coral", "telar_coral", "taquilla_norte"]         # orden de ZONE_* (src/core/town.h)
-NPC_SPRITES = ["nakayama", "lia", "pescador", "guarda", "taquillera"]   # orden de NPC_* y de assets/npcs.raw
+LEVELS = ["reserva_norte", "isla_coral", "telar_coral", "taquilla_norte", "entrada_norte"]
+TOWN_MAPS = ["isla_coral", "telar_coral", "taquilla_norte", "entrada_norte"]    # orden de ZONE_* (src/core/town.h)
+NPC_SPRITES = ["nakayama", "lia", "pescador", "guarda", "taquillera", "guia"]   # orden de NPC_* y de assets/npcs.raw
 RIVAL = "rival"                                     # NPC_RIVAL: se dibuja con el otro protagonista
 DOCTOR_SPRITES = [f"doctor{n}" for n in range(1, 11)]      # columnas de assets/doctors.raw
 # Los que hablan sin ser personajes: TOWN_SPEAKER_*.
@@ -263,7 +263,7 @@ def conv_level(name):
 
     rec = struct.Struct("<8B28s80s")  # 116 bytes
     num_animals = len(read_csv("bestiario.csv"))
-    rivals, taken = [], {(sx, sy)}
+    rivals, taken, required = [], {(sx, sy)}, 0
     has_rivals = (DATA / "niveles" / f"{name}_rivales.csv").exists()
     for i, r in enumerate(read_csv(f"niveles/{name}_rivales.csv") if has_rivals else []):
         x, y = int(r["x"]), int(r["y"])
@@ -277,13 +277,16 @@ def conv_level(name):
             sys.exit(f"ERROR: {name}: tramo de animales no válido en el rival {i + 1}: {low}-{high}")
         if text_lines(r["frase"]) > DIALOG_LINES:
             sys.exit(f"ERROR: {name}: la frase del rival {i + 1} no cabe en {DIALOG_LINES} líneas")
+        if r["obligatorio"] not in ("si", "no"):
+            sys.exit(f"ERROR: {name}: 'obligatorio' debe ser si o no en el rival {i + 1}")
+        required |= (r["obligatorio"] == "si") << i
         rivals.append(rec.pack(x, y, DIRECTIONS[r["direccion"]], DOCTOR_SPRITES.index(r["sprite"]),
                                int(r["nivel"]), int(r["experiencia"]), low - 1, high - 1,
                                fit("nombre", r["nombre"], 28), fit("frase", r["frase"], 80)))
     if len(rivals) > 16:
         sys.exit(f"ERROR: {name}: máximo 16 rivales (máscara de vencidos)")
     grid = "".join(rows).encode("ascii")
-    body = struct.pack("<BBBBB3x24s", w, h, sx, sy, DIRECTIONS[sdir], fit("nombre", info["nombre"], 24))
+    body = struct.pack("<BBBBBxH24s", w, h, sx, sy, DIRECTIONS[sdir], required, fit("nombre", info["nombre"], 24))
     body += grid + b"\0" * (-len(grid) % 4) + b"".join(rivals)
     hdr = HEADER.pack(MAGIC_LEVEL, VERSION_LEVEL, len(rivals), rec.size, 0, 0)
     (OUT / f"{name}.bin").write_bytes(hdr + body)

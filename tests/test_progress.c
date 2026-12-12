@@ -32,7 +32,8 @@ static int valid(const Progress *p) {
 }
 
 int main(void) {
-    static const char *const MAPS[TOWN_NUM_MAPS] = { "data/isla_coral.bin", "data/telar_coral.bin", "data/taquilla_norte.bin" };
+    static const char *const MAPS[TOWN_NUM_MAPS] = { "data/isla_coral.bin", "data/telar_coral.bin", "data/taquilla_norte.bin",
+                                                      "data/entrada_norte.bin" };
     long n = 0;
     void *b = load("data/bestiario.bin", &n);
     CHECK(dataset_open(&best, b, (size_t)n, WG_MAGIC_BESTIARIO, sizeof(Criatura)) == 0);
@@ -78,11 +79,23 @@ int main(void) {
         CHECK_EQ_INT(progress_win(&p, i, &map, &f), 0);          /* repetido: no cuenta */
     }
     CHECK_EQ_INT(p.xp, 200);
-    CHECK(level_all_beaten(&map, p.beaten));
+    CHECK(level_exit_open(&map, p.beaten));
     CHECK_EQ_INT(progress_win(&p, WG_FOE_RIVAL, &map, &f), WG_RIVAL_XP);
     CHECK_EQ_INT(progress_win(&p, WG_FOE_RIVAL, &map, &f), 0);
     CHECK_EQ_INT(p.level, 5);
     CHECK(valid(&p));
+
+    /* --- Esquivando a los optativos se llega al rival con un nivel menos --- */
+    Progress fast;
+    progress_init(&fast, HERO_BRIAN, &g, &f, &atq, start, 77);
+    fast.at = (Place){ ZONE_TICKETS, 13, 5, DIR_LEFT };
+    for (int i = 0; i < map.num_rivals; i++) {
+        if (!(map.info->required >> i & 1)) continue;
+        CHECK(!valid(&fast));
+        progress_win(&fast, i, &map, &f);
+    }
+    CHECK_EQ_INT(fast.level, 4);
+    CHECK(valid(&fast));
 
     /* --- VIDA y PP pasan de un combate a otro; los estados, no --- */
     Fighter ft;
@@ -153,7 +166,7 @@ int main(void) {
     CHECK(progress_validate(&p, sizeof p - 1, &best, &atq, &town, &map) < 0);
     Progress q;
     q = p; q.magic ^= 1;               CHECK(!valid(&q));
-    q = p; q.version = 1;              CHECK(!valid(&q));
+    q = p; q.version = 2;              CHECK(!valid(&q));
     q = p; q.hero = 9;                 CHECK(!valid(&q));
     q = p; q.level = 40;               CHECK(!valid(&q));
     q = p; q.xp = 200; q.level = 5;    CHECK(!valid(&q));        /* no cuadra con los vencidos */
@@ -161,7 +174,8 @@ int main(void) {
     q = p; q.rival = RIVAL_MET;        CHECK(!valid(&q));
     q = p; q.at.x = 0; q.at.y = 0;     CHECK(!valid(&q));
     q = p; q.at.zone = WG_NUM_ZONES;   CHECK(!valid(&q));
-    q = p; q.at = (Place){ ZONE_TICKETS, 13, 5, DIR_LEFT }; CHECK(!valid(&q));   /* quedan doctores */
+    q = p; q.at = (Place){ ZONE_TICKETS, 13, 5, DIR_LEFT }; CHECK(!valid(&q));   /* quedan obligatorios */
+    q = p; q.at = (Place){ ZONE_ENTRANCE, 7, 7, DIR_UP };   CHECK(valid(&q));
     q = p; q.at = (Place){ ZONE_LAB, 3, 6, DIR_RIGHT };     CHECK(valid(&q));
     q = p; q.hp = 0;                   CHECK(!valid(&q));
     q = p; q.hp = 999;                 CHECK(!valid(&q));

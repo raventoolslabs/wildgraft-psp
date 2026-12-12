@@ -59,8 +59,8 @@ int progress_validate(const void *buf, size_t size, const Dataset *bestiary,
         if (p->beaten >> i & 1) xp += reserve->rivals[i].xp;
     if (p->xp != xp || p->level != progress_level_for_xp(xp)) return -4;
 
-    int all = level_all_beaten(reserve, p->beaten);
-    if ((p->rival != RIVAL_UNMET || p->at.zone == ZONE_TICKETS) && !all) return -5;
+    int open = level_exit_open(reserve, p->beaten);
+    if ((p->rival != RIVAL_UNMET || p->at.zone == ZONE_TICKETS) && !open) return -5;
     if (p->at.zone >= WG_NUM_ZONES) return -5;
     if (p->at.zone == ZONE_RESERVE ? level_solid(reserve, p->beaten, p->at.x, p->at.y)
         : town_solid(town, p->at.zone, progress_after(p, p->at.zone), p->at.x, p->at.y)) return -5;

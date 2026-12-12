@@ -122,7 +122,7 @@ void level_scene_render(LevelScene *s, float fps) {
     wg_gfx_begin();
     wg_text_begin();
     wg_sprite_map(s->app->level_tex, cam_x, cam_y);
-    if (!level_all_beaten(m, p->beaten)) explore_draw_gate(m, cam_x, cam_y);
+    if (!level_exit_open(m, p->beaten)) explore_draw_gate(m, cam_x, cam_y);
 
     /* Por filas de arriba abajo: el de más abajo tapa al de detrás. */
     for (int row = 0; row < m->info->h; row++) {

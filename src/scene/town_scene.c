@@ -1,4 +1,4 @@
-/* town_scene.c — Isla Coral, el Telar y la taquilla explorables (ver town_scene.h).
+/* town_scene.c — Isla Coral, el Telar y la entrada y la taquilla de la reserva (ver town_scene.h).
  * Los mapas, personajes y diálogos son datos (core/town.h). */
 #include "town_scene.h"
 #include "explore_ui.h"

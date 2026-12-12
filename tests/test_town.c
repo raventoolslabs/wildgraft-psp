@@ -1,4 +1,4 @@
-/* test_town.c — Pueblo, Telar y taquilla: se llega a todas partes, se va y se vuelve
+/* test_town.c — Pueblo, Telar, entrada y taquilla: se llega a todas partes, se va y se vuelve
  * entre zonas y los diálogos están completos. */
 #include "wg_test.h"
 #include "town.h"
@@ -43,7 +43,8 @@ static int found(int map, char symbol, int reach) {
 }
 
 int main(void) {
-    static const char *const FILES[TOWN_NUM_MAPS] = { "data/isla_coral.bin", "data/telar_coral.bin", "data/taquilla_norte.bin" };
+    static const char *const FILES[TOWN_NUM_MAPS] = { "data/isla_coral.bin", "data/telar_coral.bin", "data/taquilla_norte.bin",
+                                                       "data/entrada_norte.bin" };
     unsigned char *maps[TOWN_NUM_MAPS];
     long n = 0;
     for (int i = 0; i < TOWN_NUM_MAPS; i++) {
@@ -111,6 +112,18 @@ int main(void) {
         CHECK(found(ZONE_TICKETS, CELL_EXIT, 0) && !found(ZONE_TICKETS, CELL_EXIT, 1));
     }
 
+    /* Entrada: de la puerta del pueblo a la de la reserva, con el guía tras el mostrador. */
+    const LevelMap *entrance = &town.maps[ZONE_ENTRANCE];
+    CHECK(level_beside(entrance, CELL_ENTRANCE, &x, &y, &dir) && dir == DIR_UP);
+    flood(ZONE_ENTRANCE, 1, x, y);
+    CHECK(found(ZONE_ENTRANCE, CELL_ENTRANCE, 1) && found(ZONE_ENTRANCE, CELL_EXIT, 1));
+    CHECK(level_beside(entrance, CELL_EXIT, &x, &y, &dir) && dir == DIR_DOWN && seen[y][x]);
+    for (int i = 0; i < town.num_npcs; i++) {
+        const TownNpc *c = &town.npcs[i];
+        if (c->sprite != NPC_GUIDE) continue;
+        CHECK(c->map == ZONE_ENTRANCE && level_cell(entrance, c->x, c->y + 1) == 'O' && seen[c->y + 2][c->x]);
+    }
+
     /* Cada paso entre zonas tiene vuelta y deja en un sitio desde el que seguir. */
     unsigned char *res = wg_read_file("data/reserva_norte.bin", &n);
     LevelMap reserve;
@@ -126,7 +139,7 @@ int main(void) {
             CHECK_EQ_INT(back, *c);
             CHECK(level_beside(to == ZONE_RESERVE ? &reserve : &town.maps[to], arrive, &x, &y, &dir));
         }
-    CHECK_EQ_INT(links, 6);
+    CHECK_EQ_INT(links, 8);
     CHECK_EQ_INT(town.npcs[town_line(&town, TOWN_DLG_RIVAL, 0)->speaker].sprite, NPC_RIVAL);
     CHECK_EQ_INT(town_line(&town, TOWN_DLG_TURNSTILE, 0)->speaker, TOWN_SPEAKER_TURNSTILE);
     free(res);

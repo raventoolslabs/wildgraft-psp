@@ -1,17 +1,24 @@
-/* test_level.c — Reserva Norte: recorrido posible, rivales ineludibles y verja. */
+/* test_level.c — Reserva Norte: recorrido posible, rivales ineludibles y esquivables, y verja. */
 #include "wg_test.h"
 #include "level_map.h"
 
 static LevelMap map;
 static unsigned char seen[64][64];
 
-/* Recorre el nivel desde el inicio; si avoid >= 0, sin pisar lo que ve ese rival. */
-static void flood(uint16_t beaten, int avoid) {
+/* ¿Ve la casilla alguno de los rivales de la máscara `who`? */
+static int watched(uint16_t beaten, uint16_t who, int x, int y) {
+    for (int i = 0; i < map.num_rivals; i++)
+        if ((who >> i & 1) && level_sees(&map, beaten, i, x, y)) return 1;
+    return 0;
+}
+
+/* Recorre el nivel desde (x0,y0) sin pisar lo que ven los rivales de `avoid`. */
+static void flood_from(int x0, int y0, uint16_t beaten, uint16_t avoid) {
     static int queue[64 * 64][2];
     int head = 0, tail = 0;
     memset(seen, 0, sizeof seen);
-    queue[tail][0] = map.info->start_x; queue[tail++][1] = map.info->start_y;
-    seen[map.info->start_y][map.info->start_x] = 1;
+    queue[tail][0] = x0; queue[tail++][1] = y0;
+    seen[y0][x0] = 1;
     while (head < tail) {
         int x = queue[head][0], y = queue[head++][1];
         for (int d = 0; d < 4; d++) {
@@ -19,11 +26,15 @@ static void flood(uint16_t beaten, int avoid) {
             level_step(d, &dx, &dy);
             int nx = x + dx, ny = y + dy;
             if (level_solid(&map, beaten, nx, ny) || seen[ny][nx]) continue;
-            if (avoid >= 0 && level_sees(&map, beaten, avoid, nx, ny)) continue;
+            if (watched(beaten, avoid, nx, ny)) continue;
             seen[ny][nx] = 1;
             queue[tail][0] = nx; queue[tail++][1] = ny;
         }
     }
+}
+
+static void flood(uint16_t beaten, uint16_t avoid) {
+    flood_from(map.info->start_x, map.info->start_y, beaten, avoid);
 }
 
 static int exit_reached(void) {
@@ -46,17 +57,30 @@ int main(void) {
     CHECK(!level_solid(&map, 0, map.info->start_x, map.info->start_y));
     CHECK(level_solid(&map, 0, -1, 0) && level_solid(&map, 0, 0, map.info->h));
 
-    const uint16_t all = 0x3FF;
-    CHECK(!level_all_beaten(&map, 0x1FF));
-    CHECK(level_all_beaten(&map, all));
-    flood(0x1FF, -1);
+    const uint16_t all = 0x3FF, required = map.info->required, optional = all & ~required;
+    int num_optional = 0;
+    for (int i = 0; i < map.num_rivals; i++) num_optional += optional >> i & 1;
+    CHECK_EQ_INT(num_optional, 4);
+    CHECK_EQ_INT(required & ~all, 0);
+    CHECK(level_exit_open(&map, required) && level_exit_open(&map, all));
+    CHECK(!level_exit_open(&map, 0) && !level_exit_open(&map, optional));
+    flood(0x1FF, 0);
     CHECK(!exit_reached());
-    flood(all, -1);
+    flood(required, 0);
     CHECK(exit_reached());
 
-    /* Cada rival corta el paso, y al pararse ante él ya se ha visto a los anteriores. */
+    /* A los cuatro optativos se les esquiva en la misma ida, y también a la vuelta. */
+    flood(required, optional);
+    CHECK(exit_reached());
+    int bx, by, bdir;
+    CHECK(level_beside(&map, CELL_EXIT, &bx, &by, &bdir));
+    flood_from(bx, by, required, optional);
+    CHECK(seen[map.info->start_y][map.info->start_x]);
+
+    /* Cada obligatorio corta el paso, y al pararse ante él ya se ha visto a los anteriores. */
     for (int i = 0; i < map.num_rivals; i++) {
-        flood(all, i);
+        if (!(required >> i & 1)) continue;
+        flood(all, (uint16_t)(1u << i));
         CHECK(!exit_reached());
         for (int j = i + 1; j < map.num_rivals; j++) {
             int dx, dy;

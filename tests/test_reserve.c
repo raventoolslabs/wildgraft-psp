@@ -6,6 +6,9 @@
 
 #define GAMES 600
 
+/* % de victorias contra el primer doctor y el rival, y paradas a curarse (x10). */
+typedef struct { int first, stops, rival; } Outcome;
+
 static Dataset best, atq, apr, est;
 static TablaTipos types;
 static LevelMap map;
@@ -66,6 +69,51 @@ static void learn_all(Progress *p, const Fusion *f) {
     }
 }
 
+/* Simula GAMES partidas contra los doctores de la máscara `fights`; `level` es el
+ * nivel con el que se llega al rival. */
+static Outcome play(uint16_t fights, int level, Rng *r) {
+    int won[WG_LEVEL_MAX_RIVALS + 1] = { 0 }, tried[WG_LEVEL_MAX_RIVALS + 1] = { 0 };
+    int visits = 0, defeats = 0, learned = 0;
+    for (int game = 0; game < GAMES; game++) {
+        Guardado mine, other;
+        Fusion f, foe;
+        Progress p;
+        save_random(r, &best, 0, WG_NUM_STARTERS - 1, &mine);
+        CHECK(build(&mine, &f));
+        progress_init(&p, HERO_GINA, &mine, &f, &atq, (Place){ ZONE_RESERVE, 2, 15, DIR_UP }, 1);
+        for (int i = 0; i < map.num_rivals; ) {
+            if (!(fights >> i & 1)) { i++; continue; }
+            const LevelRival *doc = &map.rivals[i];
+            if (p.hp * 2 < progress_max_hp(&p, &f)) { progress_heal(&p, &f, &atq); visits++; }
+            progress_draw_foe(&p, doc, r, &best, &atq, &types, &other);
+            build(&other, &foe);
+            tried[i]++;
+            if (!fight(&p, &f, &foe, doc->level, r)) {
+                progress_defeat(&p, &f, &atq, p.at);
+                defeats++;
+                continue;
+            }
+            won[i]++;
+            progress_win(&p, i++, &map, &f);
+            learn_all(&p, &f);
+        }
+        CHECK_EQ_INT(p.level, level);
+        learned += p.learn_next;
+        progress_heal(&p, &f, &atq);
+        save_counter(&f, WG_RIVAL_LEVEL, &best, &apr, &atq, &types, &other);
+        build(&other, &foe);
+        int k = WG_LEVEL_MAX_RIVALS;
+        tried[k]++;
+        won[k] += fight(&p, &f, &foe, WG_RIVAL_LEVEL, r);
+    }
+    for (int i = 0; i <= WG_LEVEL_MAX_RIVALS; i++)
+        if (tried[i]) printf("  %s %2d: %3d%% de victorias\n", i < WG_LEVEL_MAX_RIVALS ? "doctor" : "rival ",
+                             i + 1, won[i] * 100 / tried[i]);
+    printf("  curas a media VIDA: %.1f, derrotas: %.1f por partida; ataques vistos: %.1f\n",
+           (double)visits / GAMES, (double)defeats / GAMES, (double)learned / GAMES);
+    return (Outcome){ won[0] * 100 / tried[0], (visits + defeats) * 10 / GAMES, won[WG_LEVEL_MAX_RIVALS] * 100 / GAMES };
+}
+
 int main(void) {
     long n = 0;
     load("data/bestiario.bin", &best, WG_MAGIC_BESTIARIO, sizeof(Criatura));
@@ -79,47 +127,15 @@ int main(void) {
 
     Rng r;
     rng_seed(&r, 2026);
-    int won[WG_LEVEL_MAX_RIVALS + 1] = { 0 }, tried[WG_LEVEL_MAX_RIVALS + 1] = { 0 };
-    int visits = 0, defeats = 0, learned = 0;
-    for (int game = 0; game < GAMES; game++) {
-        Guardado mine, other;
-        Fusion f, foe;
-        Progress p;
-        save_random(&r, &best, 0, WG_NUM_STARTERS - 1, &mine);
-        CHECK(build(&mine, &f));
-        progress_init(&p, HERO_GINA, &mine, &f, &atq, (Place){ ZONE_RESERVE, 2, 15, DIR_UP }, 1);
-        for (int i = 0; i < map.num_rivals; ) {
-            const LevelRival *doc = &map.rivals[i];
-            if (p.hp * 2 < progress_max_hp(&p, &f)) { progress_heal(&p, &f, &atq); visits++; }
-            progress_draw_foe(&p, doc, &r, &best, &atq, &types, &other);
-            build(&other, &foe);
-            tried[i]++;
-            if (!fight(&p, &f, &foe, doc->level, &r)) {
-                progress_defeat(&p, &f, &atq, p.at);
-                defeats++;
-                continue;
-            }
-            won[i]++;
-            progress_win(&p, i++, &map, &f);
-            learn_all(&p, &f);
-        }
-        CHECK_EQ_INT(p.level, 5);
-        learned += p.learn_next;
-        progress_heal(&p, &f, &atq);
-        save_counter(&f, WG_RIVAL_LEVEL, &best, &apr, &atq, &types, &other);
-        build(&other, &foe);
-        int k = WG_LEVEL_MAX_RIVALS;
-        tried[k]++;
-        won[k] += fight(&p, &f, &foe, WG_RIVAL_LEVEL, &r);
-    }
-    for (int i = 0; i <= WG_LEVEL_MAX_RIVALS; i++)
-        if (tried[i]) printf("  %s %2d: %3d%% de victorias\n", i < WG_LEVEL_MAX_RIVALS ? "doctor" : "rival ",
-                             i + 1, won[i] * 100 / tried[i]);
-    printf("  curas a media VIDA: %.1f, derrotas: %.1f por partida; ataques vistos: %.1f\n",
-           (double)visits / GAMES, (double)defeats / GAMES, (double)learned / GAMES);
-    int stops = (visits + defeats) * 10 / GAMES, rival = won[WG_LEVEL_MAX_RIVALS] * 100 / GAMES;
-    CHECK(won[0] * 100 / tried[0] >= 85);
-    CHECK(stops >= 20 && stops <= 45);
-    CHECK(rival >= 35 && rival <= 60);
+    Outcome all = play(0x3FF, 5, &r);
+    CHECK(all.first >= 85);
+    CHECK(all.stops >= 20 && all.stops <= 45);
+    CHECK(all.rival >= 35 && all.rival <= 60);
+
+    /* Esquivar es más corto, pero el rival cuesta más; aun así se le puede ganar. */
+    printf("  -- esquivando a los optativos\n");
+    Outcome fast = play(map.info->required, 4, &r);
+    CHECK(fast.stops < all.stops);
+    CHECK(fast.rival >= 25 && fast.rival < all.rival);
     WG_TEST_REPORT("reserve");
 }

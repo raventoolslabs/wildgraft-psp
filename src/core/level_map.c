@@ -8,7 +8,7 @@ typedef char assert_level_rival[(sizeof(LevelRival) == 116) ? 1 : -1];
 int level_open(LevelMap *m, const void *buf, size_t size) {
     const BlobHeader *h = (const BlobHeader *)buf;
     if (!buf || size < sizeof(*h) + sizeof(LevelInfo)) return -1;
-    if (h->magic != WG_MAGIC_LEVEL || h->version != 2) return -2;
+    if (h->magic != WG_MAGIC_LEVEL || h->version != 3) return -2;
     if (h->record_size != sizeof(LevelRival) || h->count > WG_LEVEL_MAX_RIVALS) return -3;
     const LevelInfo *info = (const LevelInfo *)(h + 1);
     size_t cells = ((size_t)info->w * info->h + 3) & ~(size_t)3;
@@ -29,9 +29,8 @@ int level_opposite(int dir) {
     return dir ^ 1;
 }
 
-int level_all_beaten(const LevelMap *m, uint16_t beaten) {
-    unsigned int all = (1u << m->num_rivals) - 1u;
-    return (beaten & all) == all;
+int level_exit_open(const LevelMap *m, uint16_t beaten) {
+    return (beaten & m->info->required) == m->info->required;
 }
 
 char level_cell(const LevelMap *m, int x, int y) {
@@ -73,7 +72,7 @@ int level_rival_at(const LevelMap *m, int x, int y) {
 int level_solid(const LevelMap *m, uint16_t beaten, int x, int y) {
     char c = level_cell(m, x, y);
     if (strchr("TPWRBOMH", c)) return 1;
-    if (c == CELL_EXIT && !level_all_beaten(m, beaten)) return 1;
+    if (c == CELL_EXIT && !level_exit_open(m, beaten)) return 1;
     return level_rival_at(m, x, y) >= 0;
 }
 

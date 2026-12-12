@@ -23,3 +23,6 @@ revancha,rival,¿Ya has vuelto? Mi criatura sigue teniendo ventaja.
 vencido,rival,No puede ser... La tenía calculada. La próxima vez no será tan fácil.
 taquillera,taquillera,Taquilla de la Reserva Norte. Con el pase del Telar no pagas entrada.
 taquillera_rival,taquillera,¡Menudo combate! El torno a la zona siguiente abrirá pronto.
+guia,guia,Esta es la entrada de la Reserva Norte. El Telar ya ha pagado tu pase.
+guia,guia,Seis doctores cortan el paso. A los otros cuatro puedes esquivarlos: que no te vean.
+guia,guia,"Cada combate da experiencia. Si los esquivas, llegarás al final con menos nivel."

@@ -74,12 +74,14 @@ const TownLine *town_line(const Town *t, int dialog, int page) {
 
 int zone_link(int zone, char cell, char *arrive) {
     static const struct { uint8_t from, to; char cell, arrive; } LINKS[] = {
-        { ZONE_ISLAND,  ZONE_LAB,     CELL_DOOR,     CELL_DOOR },
-        { ZONE_LAB,     ZONE_ISLAND,  CELL_DOOR,     CELL_DOOR },
-        { ZONE_ISLAND,  ZONE_RESERVE, CELL_EXIT,     CELL_ENTRANCE },
-        { ZONE_RESERVE, ZONE_ISLAND,  CELL_ENTRANCE, CELL_EXIT },
-        { ZONE_RESERVE, ZONE_TICKETS, CELL_EXIT,     CELL_DOOR },
-        { ZONE_TICKETS, ZONE_RESERVE, CELL_DOOR,     CELL_EXIT },
+        { ZONE_ISLAND,   ZONE_LAB,      CELL_DOOR,     CELL_DOOR },
+        { ZONE_LAB,      ZONE_ISLAND,   CELL_DOOR,     CELL_DOOR },
+        { ZONE_ISLAND,   ZONE_ENTRANCE, CELL_EXIT,     CELL_ENTRANCE },
+        { ZONE_ENTRANCE, ZONE_ISLAND,   CELL_ENTRANCE, CELL_EXIT },
+        { ZONE_ENTRANCE, ZONE_RESERVE,  CELL_EXIT,     CELL_ENTRANCE },
+        { ZONE_RESERVE,  ZONE_ENTRANCE, CELL_ENTRANCE, CELL_EXIT },
+        { ZONE_RESERVE,  ZONE_TICKETS,  CELL_EXIT,     CELL_DOOR },
+        { ZONE_TICKETS,  ZONE_RESERVE,  CELL_DOOR,     CELL_EXIT },
     };
     for (size_t i = 0; i < sizeof LINKS / sizeof LINKS[0]; i++)
         if (LINKS[i].from == zone && LINKS[i].cell == cell) {

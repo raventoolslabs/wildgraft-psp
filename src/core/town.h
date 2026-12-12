@@ -1,5 +1,5 @@
-/* town.h — Zonas con personajes y diálogos: Isla Coral, el Telar y la taquilla de
- * la reserva (C99 puro).
+/* town.h — Zonas con personajes y diálogos: Isla Coral, el Telar y la entrada y
+ * la taquilla de la reserva (C99 puro).
  *
  * El blob lo genera tools/convert_data.py desde data/dialogos.csv y
  * data/niveles/<mapa>_personajes.csv: BlobHeader (count = personajes, reserved0 =
@@ -17,9 +17,9 @@
 #define WG_MAGIC_TOWN 0x314E5457u  /* "WTN1" */
 
 /* Estos enum van en el mismo orden que las listas de convert_data.py. */
-enum { ZONE_ISLAND = 0, ZONE_LAB, ZONE_TICKETS, TOWN_NUM_MAPS,
+enum { ZONE_ISLAND = 0, ZONE_LAB, ZONE_TICKETS, ZONE_ENTRANCE, TOWN_NUM_MAPS,
        ZONE_RESERVE = TOWN_NUM_MAPS, WG_NUM_ZONES };   /* la reserva no es un mapa de Town */
-enum { NPC_NAKAYAMA = 0, NPC_LIA, NPC_FISHER, NPC_GUARD, NPC_CLERK, NPC_RIVAL, WG_NUM_NPC_SPRITES };
+enum { NPC_NAKAYAMA = 0, NPC_LIA, NPC_FISHER, NPC_GUARD, NPC_CLERK, NPC_GUIDE, NPC_RIVAL, WG_NUM_NPC_SPRITES };
 enum { TOWN_DLG_ARRIVAL = 0, TOWN_DLG_GATE, TOWN_DLG_WELCOME, TOWN_DLG_FAREWELL,
        TOWN_DLG_LOOM_IDLE, TOWN_DLG_HEALER_IDLE, TOWN_DLG_WAKE, TOWN_DLG_TURNSTILE,
        TOWN_DLG_RIVAL, TOWN_DLG_REMATCH, TOWN_DLG_RIVAL_BEATEN, TOWN_NUM_EVENTS };

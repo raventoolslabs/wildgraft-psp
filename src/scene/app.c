@@ -146,7 +146,7 @@ int app_guardados_guardar(const AppContext *app) {
 const char *const WG_HERO_NAME[WG_NUM_HEROES] = { "Gina", "Brian" };
 
 static void town_load(AppContext *app) {
-    static const char *const MAP_FILE[TOWN_NUM_MAPS] = { "isla_coral", "telar_coral", "taquilla_norte" };
+    static const char *const MAP_FILE[TOWN_NUM_MAPS] = { "isla_coral", "telar_coral", "taquilla_norte", "entrada_norte" };
     char path[128];
     size_t sz = 0;
     void *buf = wg_io_load(WG_BASE "/assets/data/town.bin", &sz);

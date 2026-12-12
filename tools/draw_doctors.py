@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""draw_doctors.py — Los 10 doctores de El Telar (5 diseños x 2 variantes) y la taquillera.
+"""draw_doctors.py — Los 10 doctores de El Telar (5 diseños x 2 variantes) y el personal de la reserva.
 
 Cuerpo: la bata del Dr. Nakayama. Cara de frente: la de Gina o Brian. Cráneo, perfil y
 pelo se dibujan aquí: los sprites de base llevan gorro y no tienen cabeza debajo.
 
-  data/sprites/doctor<n>_<dir>_0.png, taquillera_<dir>_0.png
+  data/sprites/doctor<n>_<dir>_0.png, {taquillera,guia}_<dir>_0.png
 
 Uso: python3 tools/draw_doctors.py   (después, build_level.py)
 """
@@ -239,13 +239,15 @@ def draw_doctors():
             write(SPRITES / f"doctor{n}_{dr}_0.png", w, 50, [(*out[x + a, y], 255) if (x + a, y) in out else (0, 0, 0, 0) for y in range(50) for x in range(w)])
 
 
-def draw_clerk():
-    for dr in ("up", "down", "left", "right"):
-        w, h, px = read(SPRITES / f"gina_{dr}_0.png")
-        write(SPRITES / f"taquillera_{dr}_0.png", w, h, recolor(w, h, px, ("#5c3a14", "#a06a28", "#d89a4c"), ("#2c3a1c", "#54703a", "#80a05a"),
-              ("#5a2a10", "#a0522a", "#d88a50"), ("#4a3c28", "#7a6646", "#a08a62")))
+def draw_staff():
+    """Mismo uniforme sobre las figuras de Gina y Brian."""
+    for who, base, red in (("taquillera", "gina", ("#5a2a10", "#a0522a", "#d88a50")), ("guia", "brian", ("#3a2a1c", "#6a5038", "#987858"))):
+        for dr in ("up", "down", "left", "right"):
+            w, h, px = read(SPRITES / f"{base}_{dr}_0.png")
+            write(SPRITES / f"{who}_{dr}_0.png", w, h, recolor(w, h, px, ("#5c3a14", "#a06a28", "#d89a4c"), ("#2c3a1c", "#54703a", "#80a05a"),
+                  red, ("#4a3c28", "#7a6646", "#a08a62")))
 
 
 if __name__ == "__main__":
     draw_doctors()
-    draw_clerk()
+    draw_staff()
