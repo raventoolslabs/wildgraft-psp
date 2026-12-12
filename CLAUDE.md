@@ -5,7 +5,7 @@ RPG de criaturas por turnos donde se fusionan dos animales reales parte a parte
 (cabeza, torso, patas, cola, extra).
 Nombre provisional del juego: **`wildgraft`** (se usa en el título del EBOOT y en la
 ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
-`CMakeLists.txt` (TITLE), en `WG_BASE` de `src/main.c` y en `tools/*.sh`.
+`CMakeLists.txt` (TITLE), en `WG_BASE` de `src/psp/io.h` y en `tools/*.sh`.
 
 > **Estado actual:** arranca en PPSSPP con **pantalla de título** (logo + menú:
 > Iniciar partida / Laboratorio de ADN / Bestiario / Salir), un **Laboratorio de ADN** donde se
@@ -35,6 +35,9 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
   - Por defecto, **PPSSPP de Windows**: ruta en `PPSSPP_EXE` (defecto `/mnt/c/Program Files/PPSSPP/PPSSPPWindows64.exe`), EBOOT pasado con `wslpath -w`. Memstick en `Documentos/PPSSPP/memstick`.
   - Alternativa `--linux`: **PPSSPPSDL** nativo o el **Flatpak** `org.ppsspp.PPSSPP` (en este entorno se usa el Flatpak, abre vía WSLg). Memstick en `~/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP` (Flatpak) o `~/.config/ppsspp/PSP` (nativo). Config CMake: `-DEMU=linux`.
 - **Captura para verificar el render** sin ventana: `tools/screenshot.sh` (activa el volcado de frames de PPSSPP y extrae un frame con ffmpeg). PPSSPP no mide rendimiento real.
+- **PSP real** (con CFW), conectada por USB a Windows:
+  - **Copiar y probar:** en la PSP, Ajustes > Conexión USB; `tools/run.sh --psp` copia EBOOT y assets a la Memory Stick (la detecta, o `PSP_DRIVE=E:`), y `tools/log.sh --psp` muestra su `log.txt` (build `-DDEBUG=ON`). Es lo único que mide el rendimiento real.
+  - **PSPLink** (`tools/psplink.sh`): `install` (una vez, en modo USB), luego abrir PSPLink en la PSP → `attach` (usbipd-win pasa el USB a WSL y, con `--auto-attach` en segundo plano, lo recupera cuando PSPLink se reinicia al salir del juego) → `host` (build PRX en `build-psplink/` con `WG_BASE_DIR=host0:`; los datos, `saves.bin` y `log.txt` van en `build-psplink/host`) → en otra terminal `shell` y `./WildGraft.prx`. Log en vivo en pspsh (`wg_log` también escribe a stdout); `debug ./WildGraft.prx` + `tools/psplink.sh gdb` para psp-gdb.
 
 ## Comandos del día a día
 
@@ -45,6 +48,8 @@ cmake --build build --target run      # compilar y abrir en PPSSPP (tools/run.sh
 cmake --build build --target test     # tests de lógica en PC (gcc nativo)
 cmake --build build --target data     # regenerar assets desde los CSV
 tools/log.sh                          # ver log.txt del juego (solo builds -DDEBUG=ON)
+tools/run.sh --psp                    # copiar el juego a la PSP real (modo USB)
+tools/psplink.sh host                 # PSPLink: servir el juego por USB a la PSP
 ```
 
 Build de depuración (log a `ms0:.../log.txt`): `psp-cmake -S . -B build -DDEBUG=ON`.
@@ -97,7 +102,7 @@ tools/
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
   build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
-  run.sh  log.sh  test.sh  screenshot.sh
+  run.sh  log.sh  test.sh  screenshot.sh  psplink.sh  psp_lib.sh (PSP real por USB)
 data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
 assets/data/          *.bin generados (no editar a mano)
 assets/models/        modelos .bin generados

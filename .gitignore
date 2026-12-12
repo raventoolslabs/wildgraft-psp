@@ -1,6 +1,7 @@
 # Compilación (se regenera con psp-cmake / cmake --build)
 build/
 build-debug/
+build-psplink/
 
 input/
 dist/
