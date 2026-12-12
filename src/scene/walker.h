@@ -42,7 +42,8 @@ int  walker_row(const Walker *w);
 void walker_camera(const Walker *w, const LevelMap *m, int *cam_x, int *cam_y);
 
 /* Personaje con su sombra; (x,y) = esquina de su casilla en pantalla. */
-void walker_draw_hero(const AppContext *app, int hero, int dir, int frame, int x, int y, int faded);
+void walker_draw_hero(const AppContext *app, int hero, int dir, int frame, int x, int y);
 void walker_draw_npc(const AppContext *app, int sprite, int dir, int x, int y);
+void walker_draw_doctor(const AppContext *app, int sprite, int dir, int x, int y);
 
 #endif /* WG_WALKER_H */

@@ -881,6 +881,30 @@ def desk(cv, x, y, w, h):
     cv.rect(x, y + 4 + h // 2, w, 1, INK)
 
 
+def healer(cv, tx, ty):
+    """Cápsula de curación tumbada, 2x2 casillas, sin salirse de ellas."""
+    x, y = tx * S, ty * S
+    steel = ["#34464c", "#5c7278", "#8ea6aa", "#bccfd0", "#eef6f4"]
+    shadow(cv, x - 2, y + 55, 64, 7)
+    cv.shape(x - 6, y + 28, x + 60, y + 60, lambda a, b: True, lambda a, b: 0.95 - (b - y - 28) / 44, steel)
+    def glass(a, b):
+        return ((a - x - 27) / 30) ** 2 + ((b - y - 28) / 23) ** 2 < 1 and b < y + 36
+    cv.shape(x - 6, y + 2, x + 60, y + 37, glass, lambda a, b: 0.2 + (y + 36 - b) / 60 + (0.2 if a < x + 12 else 0),
+             ["#0f3a30", "#17624a", "#2a8c62", "#5cc08a", "#b6f2c8"])
+    for k in range(5):                                      # burbujas
+        a, b = x + 14 + k * 7, y + 28 - (k * 7) % 16
+        cv.rect(a, b, 2, 2, "#d8fff0")
+    cv.rect(x + 10, y + 12, 3, 12, "#e8fff4", 0.7)
+    cv.rect(x + 21, y + 13, 12, 4, "#ffffff"); cv.rect(x + 25, y + 9, 4, 12, "#ffffff")     # cruz
+    cv.rect(x - 5, y + 36, 64, 2, "#c8f03c")
+    cv.rect(x + 1, y + 42, 26, 12, "#071012"); cv.frame(x, y + 41, 28, 14, INK)
+    pulse = (0, 0, 0, -3, 4, -1, 0, 0, 0, 0, -3, 4, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    for k, v in enumerate(pulse):
+        cv.rect(x + 3 + k, y + 48 + v, 1, 2, "#5ad6a0")
+    for k, c in enumerate(("#c8f03c", "#5fd4c4", "#ff9e45")):
+        cv.rect(x + 34 + k * 8, y + 45, 5, 5, c); cv.frame(x + 33 + k * 8, y + 44, 7, 7, INK)
+
+
 def draw_lab():
     rows = read_grid("telar_coral")
     cv = Canvas(len(rows[0]) * S, len(rows) * S)
@@ -941,6 +965,7 @@ def draw_lab():
         cv.rect(x + 5, y + 12, 16, 16, "#b4624a"); cv.frame(x + 4, y + 11, 18, 18, INK); cv.rect(x + 4, y + 11, 18, 4, "#d08264"); cv.frame(x + 4, y + 11, 18, 5, INK)
         cv.shape(x - 4, y - 24, x + 30, y + 13, lambda a, b: b > y - 16 and any(((a - x - ox) / 8) ** 2 + ((b - y - oy) / 10) ** 2 < 1 for ox, oy in ((6, 0), (19, 0), (13, -10))),
                  lambda a, b: 0.95 - (b - y + 20) / 36, LEAF, "#10301e")
+    healer(cv, rows[6].index("H"), 6)
     cv.save(LEVELS / "telar_coral.png")
 
 

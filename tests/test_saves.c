@@ -1,10 +1,58 @@
 /* test_saves.c — Colección de creaciones guardadas (core/saves). */
+#include "wg_test.h"
 #include "saves.h"
-#include <stdio.h>
-#include <string.h>
 
-static int fallos = 0, checks = 0;
-#define CHECK(c) do { checks++; if (!(c)) { printf("  FALLO linea %d: %s\n", __LINE__, #c); fallos++; } } while (0)
+static void load(const char *path, Dataset *ds, uint32_t magic, size_t rec) {
+    long n = 0;
+    void *buf = wg_read_file(path, &n);
+    CHECK(buf && dataset_open(ds, buf, (size_t)n, magic, (uint16_t)rec) == 0);
+
+}
+
+/* Toda primera fusión posible tiene una antagónica con un ataque x2 ya aprendido. */
+static void counter_test(void) {
+    Dataset best, atq, apr;
+    TablaTipos types;
+    long n = 0;
+    load("data/bestiario.bin", &best, WG_MAGIC_BESTIARIO, sizeof(Criatura));
+    load("data/ataques.bin", &atq, WG_MAGIC_ATAQUES, sizeof(Ataque));
+    load("data/aprendizaje.bin", &apr, WG_MAGIC_APRENDIZAJE, sizeof(Aprendizaje));
+    void *buf = wg_read_file("data/tipos.bin", &n);
+    CHECK(buf && tipos_open(&types, buf, (size_t)n) == 0);
+
+    int missing = 0, weak = 0, total = 0;
+    Guardado mine, counter, again;
+    memset(&mine, 0, sizeof mine);
+    for (int a = 0; a < WG_NUM_STARTERS; a++)
+        for (int b = a + 1; b < WG_NUM_STARTERS; b++)
+            for (int bits = 1; bits < 31; bits++) {
+                const Criatura *d[WG_NUM_PARTES];
+                Fusion f, c;
+                mine.donante_a = (uint16_t)a;
+                mine.donante_b = (uint16_t)b;
+                for (int p = 0; p < WG_NUM_PARTES; p++) mine.pick[p] = (bits >> p) & 1;
+                CHECK(save_donors(&mine, &best, d) == 0 && fusionar(d, &f) == 0);
+                fusion_aprender(&f, d, &apr, &atq);
+                total++;
+                missing += !save_counter(&f, 4, &best, &apr, &atq, &types, &counter);
+                if (bits == 1) {
+                    save_counter(&f, 4, &best, &apr, &atq, &types, &again);
+                    CHECK(memcmp(&counter, &again, sizeof counter) == 0);
+                }
+                CHECK(save_donors(&counter, &best, d) == 0 && fusionar(d, &c) == 0);
+                int worst = 0;                           /* eficacia de los míos contra ella */
+                for (int i = 0; i < f.num_ataques && f.ataque_nivel[i] <= 4; i++) {
+                    const Ataque *at = ataque_por_id(&atq, f.ataque_id[i]);
+                    if (at->categoria == CAT_ESTADO) continue;
+                    int m = tipo_mult10_dual(&types, at->tipo, c.tipo1, c.tipo2);
+                    if (m > worst) worst = m;
+                }
+                weak += worst > 10;
+            }
+    printf("  antagonicas: %d fusiones, %d sin ataque x2, %d reciben x2\n", total, missing, weak);
+    CHECK_EQ_INT(missing, 0);
+    CHECK_EQ_INT(weak, 0);
+}
 
 int main(void) {
     Guardados g;
@@ -67,6 +115,7 @@ int main(void) {
     CHECK(g2.count == g.count);
     CHECK(strcmp(g2.items[0].nombre, "Segundo") == 0);
 
-    printf("[saves] %d checks, %d fallos\n", checks, fallos);
-    return fallos ? 1 : 0;
+    counter_test();
+
+    WG_TEST_REPORT("saves");
 }

@@ -5,11 +5,22 @@ bienvenida,nakayama,¡Te doy la bienvenida al Telar! Soy el doctor Joshua Nakaya
 bienvenida,nakayama,"Esta máquina teje una criatura nueva con el ADN de dos animales, parte a parte."
 bienvenida,nakayama,En las cápsulas tienes cinco especies. Elige dos y teje tu primera fusión.
 despedida,nakayama,"¡Tu primera fusión! Cuídala: lo que el Telar une, también lo puede separar."
-despedida,nakayama,En la Reserva Norte encontrarás rivales para entrenar. Sal por el norte del pueblo.
+despedida,nakayama,En la Reserva Norte te esperan diez doctores del Telar. Sal por el norte del pueblo.
 reposo,telar,El Telar está en reposo. Tu criatura ya está lista.
 lia,lia,"El Telar es el edificio de la cúpula, con el símbolo del ADN encima."
-lia_fusion,lia,¿Esa criatura la has tejido tú? ¡Qué ganas de verla en acción!
+lia_fusion,lia,¿Vuelves de la Reserva? En el Telar hay una cápsula que cura a las criaturas.
 pescador,pescador,Los híbridos salvajes están vaciando el arrecife. Ya casi no salimos a pescar.
 pescador_fusion,pescador,Buena criatura. Ojalá nos ayude a calmar estas aguas.
-salida_fusion,guarda,La Reserva Norte está justo detrás. ¡Mucha suerte!
+salida_fusion,guarda,Los doctores del Telar entrenan en la Reserva. Puedes entrar y salir cuando quieras.
 doctor,nakayama,"Acércate al Telar, elige dos especies y reparte sus partes."
+doctor_fusion,nakayama,La VIDA no vuelve sola tras un combate. Usa la cápsula verde siempre que quieras.
+capsula,capsula,La cápsula cura a las criaturas. Vuelve cuando hayas tejido la tuya.
+despertar,nakayama,"Tu criatura ha caído, pero está a salvo. La cápsula ya la ha curado."
+despertar,nakayama,Los doctores que has vencido no volverán a combatir. Sigue donde lo dejaste.
+torno,torno,El paso a la zona siguiente aún está cerrado.
+reto,rival,¿Tú también llevas una fusión del Telar? Te he visto cruzar la Reserva.
+reto,rival,La mía está tejida para ganar a la tuya. Vamos a comprobarlo.
+revancha,rival,¿Ya has vuelto? Mi criatura sigue teniendo ventaja.
+vencido,rival,No puede ser... La tenía calculada. La próxima vez no será tan fácil.
+taquillera,taquillera,Taquilla de la Reserva Norte. Con el pase del Telar no pagas entrada.
+taquillera_rival,taquillera,¡Menudo combate! El torno a la zona siguiente abrirá pronto.

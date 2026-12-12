@@ -110,16 +110,22 @@ static void draw_shadow(int x, int y) {
         wg_ui_rect(x + (TILE - SHADOW[i].w) / 2, y + SHADOW[i].y, SHADOW[i].w, SHADOW[i].h, 0x4d000000u);
 }
 
-void walker_draw_hero(const AppContext *app, int hero, int dir, int frame, int x, int y, int faded) {
+void walker_draw_hero(const AppContext *app, int hero, int dir, int frame, int x, int y) {
     if (!on_screen(x, y)) return;
     draw_shadow(x, y);
     /* El cuerpo sube 1 px en la zancada; la sombra se queda en el suelo. */
     app_draw_hero(app, hero, dir, frame, x + (TILE - WG_SPR_W) / 2,
-                  y + TILE - 3 - WG_SPR_H - (frame != 0), 1, faded);
+                  y + TILE - 3 - WG_SPR_H - (frame != 0), 1, 0);
 }
 
 void walker_draw_npc(const AppContext *app, int sprite, int dir, int x, int y) {
     if (!on_screen(x, y)) return;
     draw_shadow(x, y);
     app_draw_npc(app, sprite, dir, x + (TILE - WG_SPR_W) / 2, y + TILE - 3 - WG_SPR_H);
+}
+
+void walker_draw_doctor(const AppContext *app, int sprite, int dir, int x, int y) {
+    if (!on_screen(x, y)) return;
+    draw_shadow(x, y);
+    app_draw_doctor(app, sprite, dir, x + (TILE - WG_SPR_W) / 2, y + TILE - 3 - WG_SPR_H);
 }

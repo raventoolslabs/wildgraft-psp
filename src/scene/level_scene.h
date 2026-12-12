@@ -1,12 +1,11 @@
-/* level_scene.h — Explorar la reserva por casillas, según
- * input/mock/Nivel Reserva.html: los rivales que te ven te retan. */
+/* level_scene.h — Explorar la reserva por casillas: los doctores que te ven te retan. */
 #ifndef WG_LEVEL_SCENE_H
 #define WG_LEVEL_SCENE_H
 
 #include "walker.h"
 
 typedef enum { LEVEL_WALK = 0, LEVEL_ALERT, LEVEL_DIALOG, LEVEL_MENU } LevelPhase;
-typedef enum { DLG_CHALLENGE = 0, DLG_WON, DLG_TALK, DLG_CLEAR } LevelDialog;
+typedef enum { DLG_CHALLENGE = 0, DLG_TALK } LevelDialog;
 
 typedef struct {
     AppContext *app;

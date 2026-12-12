@@ -1,6 +1,6 @@
-# Reserva Norte: T árbol, W agua, R roca, E salida (verja), . suelo, f flores, g hierba
+# Reserva Norte: T árbol, W agua, R roca, E salida (verja), S paso al pueblo, . suelo, f flores, g hierba
 nombre Reserva Norte
-inicio 2 16 up
+inicio 2 15 up
 TTTTTTTTTTTTTTTTTTTTTTTTTTTTWW
 TTTTTTTTT.TTTTTTTTTTTTTTTTTTWW
 TE.................ggggf....WW
@@ -17,4 +17,4 @@ TTTTTTTTTTTT.TTRRRTTTTTTT...WW
 TTTTTTT.TTTTTTTRRRTTTTTTTT..WW
 T.........gggg.....f........WW
 T....f....gggg..............WW
-TT..TTTTTTTTTTTTTTTTT.TTTTTTWW
+TTSSTTTTTTTTTTTTTTTTT.TTTTTTWW

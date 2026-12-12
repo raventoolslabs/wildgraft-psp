@@ -3,12 +3,12 @@
 #include <string.h>
 
 typedef char assert_level_info[(sizeof(LevelInfo) == 32) ? 1 : -1];
-typedef char assert_level_rival[(sizeof(LevelRival) == 132) ? 1 : -1];
+typedef char assert_level_rival[(sizeof(LevelRival) == 116) ? 1 : -1];
 
 int level_open(LevelMap *m, const void *buf, size_t size) {
     const BlobHeader *h = (const BlobHeader *)buf;
     if (!buf || size < sizeof(*h) + sizeof(LevelInfo)) return -1;
-    if (h->magic != WG_MAGIC_LEVEL || h->version != 1) return -2;
+    if (h->magic != WG_MAGIC_LEVEL || h->version != 2) return -2;
     if (h->record_size != sizeof(LevelRival) || h->count > WG_LEVEL_MAX_RIVALS) return -3;
     const LevelInfo *info = (const LevelInfo *)(h + 1);
     size_t cells = ((size_t)info->w * info->h + 3) & ~(size_t)3;
@@ -34,21 +34,34 @@ int level_all_beaten(const LevelMap *m, uint16_t beaten) {
     return (beaten & all) == all;
 }
 
-static char cell(const LevelMap *m, int x, int y) {
+char level_cell(const LevelMap *m, int x, int y) {
     if (x < 0 || y < 0 || x >= m->info->w || y >= m->info->h) return 'T';
     return m->grid[y * m->info->w + x];
 }
 
 int level_is_exit(const LevelMap *m, int x, int y) {
-    return cell(m, x, y) == 'E';
+    return level_cell(m, x, y) == CELL_EXIT;
 }
 
-int level_is_door(const LevelMap *m, int x, int y) {
-    return cell(m, x, y) == 'D';
+static int is_floor(char c) {
+    return c != '\0' && strchr(".fg:s=", c) != NULL;
 }
 
-int level_is_machine(const LevelMap *m, int x, int y) {
-    return cell(m, x, y) == 'M';
+int level_beside(const LevelMap *m, char symbol, int *x, int *y, int *dir) {
+    for (int cy = 0; cy < m->info->h; cy++)
+        for (int cx = 0; cx < m->info->w; cx++) {
+            if (level_cell(m, cx, cy) != symbol) continue;
+            for (int d = DIR_RIGHT; d >= DIR_UP; d--) {   /* mejor al lado que detrás */
+                int dx, dy;
+                level_step(d, &dx, &dy);
+                if (!is_floor(level_cell(m, cx + dx, cy + dy))) continue;
+                *x = cx + dx;
+                *y = cy + dy;
+                *dir = d;
+                return 1;
+            }
+        }
+    return 0;
 }
 
 int level_rival_at(const LevelMap *m, int x, int y) {
@@ -58,9 +71,9 @@ int level_rival_at(const LevelMap *m, int x, int y) {
 }
 
 int level_solid(const LevelMap *m, uint16_t beaten, int x, int y) {
-    char c = cell(m, x, y);
-    if (strchr("TPWRBOM", c)) return 1;
-    if (c == 'E' && !level_all_beaten(m, beaten)) return 1;
+    char c = level_cell(m, x, y);
+    if (strchr("TPWRBOMH", c)) return 1;
+    if (c == CELL_EXIT && !level_all_beaten(m, beaten)) return 1;
     return level_rival_at(m, x, y) >= 0;
 }
 

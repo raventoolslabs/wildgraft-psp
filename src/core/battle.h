@@ -83,11 +83,15 @@ void fighter_init(Fighter *f, const Fusion *fu, int level, const Dataset *attack
 /* Cambia los ataques por los `ids` (0 = hueco), con los PP al máximo. */
 void fighter_set_moves(Fighter *f, const uint16_t ids[WG_BATTLE_MOVES], const Dataset *attacks);
 
+/* Entra al combate con la VIDA y los PP que le quedaban (`pp` por ataque). */
+void fighter_restore(Fighter *f, int hp, const uint8_t pp[WG_BATTLE_MOVES]);
+
 /* ¿Le queda PP a algún ataque? */
 int  fighter_has_pp(const Fighter *f);
 
 /* Arranca el combate. `statuses` y `types` deben vivir mientras dure. */
-void battle_init(Battle *b, const Fusion *player, const Fusion *rival, int level,
+void battle_init(Battle *b, const Fusion *player, int player_level,
+                 const Fusion *rival, int rival_level,
                  const Dataset *attacks, const Dataset *statuses,
                  const TablaTipos *types, uint32_t seed);
 

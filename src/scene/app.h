@@ -19,10 +19,10 @@ typedef enum {
     SCENE_BESTIARIO,
     SCENE_RESULTADO,
     SCENE_HERO_SELECT,     /* partida nueva: elegir protagonista */
-    SCENE_TOWN,            /* partida nueva: Isla Coral y el interior del Telar */
+    SCENE_TOWN,            /* Isla Coral, el Telar y la taquilla de la reserva */
     SCENE_FIRST_FUSION,    /* partida nueva: tejer la primera creación */
     SCENE_LEVEL,           /* explorar la reserva */
-    SCENE_BATTLE,          /* combate contra el rival `battle_rival` */
+    SCENE_BATTLE,          /* combate contra `battle_foe` */
     SCENE_QUIT
 } SceneId;
 
@@ -32,12 +32,12 @@ typedef enum {
 enum { WG_GUARDADA_NO = 0, WG_GUARDADA_NUEVA, WG_GUARDADA_SOBRESCRITA, WG_GUARDADA_REPETIDA };
 
 /* Paso por Isla Coral de la partida que empieza. No se guarda: la partida se crea
- * al confirmar la primera fusión. */
+ * al confirmar la primera fusión, y desde entonces la posición es la de Progress. */
 typedef struct {
     int      id;                 /* cambia con cada partida nueva */
-    uint8_t  map, x, y, dir;     /* TOWN_MAP_* y casilla */
+    Place    at;
     int      met;                /* ya se ha oído la bienvenida */
-    int      fused;              /* primera fusión confirmada */
+    int      fused;              /* primera fusión confirmada: hay partida en marcha */
     int      pending_dialog;     /* al entrar en la escena; -1 = ninguno */
     Guardado creation;           /* primera fusión, aún sin confirmar */
     int      saved;              /* su índice en `guardados`, o -1 */
@@ -70,9 +70,10 @@ typedef struct {
     int             level_ok;
     const void     *level_tex;         /* para wg_sprite_map */
     const void     *sprites;           /* CLUT + CLUT apagada + atlas 256x256 */
+    const void     *doctors;           /* CLUT + atlas 512x256 */
     const void     *portraits;         /* lo mismo, una vez por protagonista */
 
-    /* Isla Coral: mapas, personajes y diálogos. */
+    /* Isla Coral y taquilla: mapas, personajes y diálogos. */
     Town            town;
     int             town_ok;
     const void     *town_tex[TOWN_NUM_MAPS];
@@ -88,8 +89,7 @@ typedef struct {
     /* Combate: fusión del jugador [0] y del rival [1]. */
     Fusion          battle_fusion[2];
     uint32_t        battle_seed;
-    int             battle_rival;
-    int             battle_won;        /* el nivel muestra el diálogo de victoria */
+    int             battle_foe;        /* doctor (0..) o WG_FOE_RIVAL */
 
 } AppContext;
 
@@ -163,9 +163,23 @@ void app_first_fusion_store(AppContext *app, const Guardado *g);
 /* La da por buena: crea la partida (sobre la anterior) y vuelve junto al doctor. */
 void app_first_fusion_confirm(AppContext *app);
 
-/* Prepara el combate contra `rival` con una fusión al azar, distinta en cada
- * llamada. Devuelve 1 si salió bien. */
-int  app_prepare_battle(AppContext *app, int rival);
+/* Casilla del protagonista: la de la partida o, sin ella, la del paso por la isla. */
+Place *app_place(AppContext *app);
+
+/* Retoma la partida guardada. Devuelve la escena de la zona en la que está. */
+SceneId app_resume(AppContext *app);
+
+/* Cruza a la zona a la que lleva `cell` (CELL_*) y guarda. Devuelve su escena, o
+ * SCENE_STAY si la casilla no lleva a ninguna. */
+SceneId app_travel(AppContext *app, char cell);
+
+/* Cura a la criatura en la cápsula, o tras perder la lleva al Telar; y guarda. */
+void app_heal(AppContext *app);
+void app_defeat(AppContext *app);
+
+/* Prepara el combate contra `foe`: un doctor, con una fusión al azar distinta en
+ * cada llamada, o el rival, con la antagónica. Devuelve 1 si salió bien. */
+int  app_prepare_battle(AppContext *app, int foe);
 
 /* Dibuja un personaje (frame 0 = quieto, 1-2 = andando) en una celda de
  * 40x52 px ampliada `k` veces; `faded` = colores apagados. */
@@ -174,10 +188,11 @@ int  app_prepare_battle(AppContext *app, int rival);
 void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
                    int x, int y, int k, int faded);
 
-/* Vecino quieto (NPC_*) y especie inicial en su cápsula, a tamaño nativo. */
+/* Vecino (NPC_*) o doctor quietos, y especie inicial en su cápsula, a tamaño nativo. */
 #define WG_STARTER_W 88
 #define WG_STARTER_H 52
 void app_draw_npc(const AppContext *app, int sprite, int dir, int x, int y);
+void app_draw_doctor(const AppContext *app, int sprite, int dir, int x, int y);
 void app_draw_starter(const AppContext *app, int i, int x, int y);
 
 /* Dibuja el retrato del protagonista a tamaño nativo. */

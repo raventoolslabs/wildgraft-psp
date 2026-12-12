@@ -13,7 +13,7 @@
  * locked) no se pueden seleccionar. */
 static const struct { const char *num, *label; SceneId target; } MENU[] = {
     { "01", "INICIAR PARTIDA",    SCENE_HERO_SELECT },
-    { "02", "CARGAR PARTIDA",     SCENE_LEVEL },
+    { "02", "CARGAR PARTIDA",     SCENE_STAY },      /* donde estuviera: app_resume */
     { "03", "TELAR",              SCENE_LAB },
     { "04", "BESTIARIO",          SCENE_BESTIARIO },
     { "05", "SALIR",              SCENE_QUIT },
@@ -45,6 +45,7 @@ SceneId title_scene_update(TitleScene *s, const WgInput *in, float dt) {
     if (in->pressed & (PSP_CTRL_DOWN | PSP_CTRL_RIGHT))
         do { s->sel = (s->sel + 1) % MENU_N; } while (locked(s, s->sel));
     if (in->pressed & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
+        if (s->sel == ITEM_LOAD) return app_resume(s->app);
         if (s->sel != ITEM_NEW || !s->app->progress_ok) return MENU[s->sel].target;
         s->confirm = 1;
     }

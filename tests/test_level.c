@@ -75,6 +75,22 @@ int main(void) {
         level_step(level_opposite(r->dir), &dx, &dy);
         CHECK(!level_sees(&map, 0, i, r->x + dx, r->y + dy));
     }
+    /* Se entra por el sur y se vuelve por la verja, siempre sobre suelo. */
+    int x, y, dir;
+    CHECK(level_beside(&map, CELL_ENTRANCE, &x, &y, &dir));
+    CHECK(x == map.info->start_x && y == map.info->start_y && dir == map.info->start_dir);
+    CHECK(level_beside(&map, CELL_EXIT, &x, &y, &dir));
+    CHECK(dir == DIR_RIGHT && level_spotted_by(&map, all, x, y) < 0);
+    CHECK(!level_beside(&map, CELL_HEALER, &x, &y, &dir));
+
+    int xp = 0;
+    for (int i = 0; i < map.num_rivals; i++) {
+        const LevelRival *r = &map.rivals[i];
+        CHECK_EQ_INT(r->sprite, i);
+        CHECK(r->first < r->last && r->level >= 1 && r->xp > 0);
+        xp += r->xp;
+    }
+    CHECK_EQ_INT(xp, 200);
     free(buf);
     WG_TEST_REPORT("level");
 }

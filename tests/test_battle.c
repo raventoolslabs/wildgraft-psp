@@ -83,7 +83,7 @@ int main(void) {
     {
         Fusion p = make_fusion(TIPO_DEPREDADOR, TIPO_NINGUNO, 90, "Mordisco");
         Fusion r = make_fusion(TIPO_CORAZA, TIPO_NINGUNO, 30, "Mordisco");
-        battle_init(&b, &p, &r, 1, &atq, &est, &tipos, 1234);
+        battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, 1234);
         int pp0 = b.side[0].moves[0].pp;
         int k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
         CHECK(k > 0);
@@ -96,7 +96,7 @@ int main(void) {
 
         /* Paralizado: VEL a la mitad -> el rival pasa delante (90/2 < 50). */
         r = make_fusion(TIPO_CORAZA, TIPO_NINGUNO, 50, "Mordisco");
-        battle_init(&b, &p, &r, 1, &atq, &est, &tipos, 99);
+        battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, 99);
         b.side[0].status = EST_PARALIZADO;
         k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
         CHECK_EQ_INT(ev[0].side, WG_SIDE_RIVAL);
@@ -106,7 +106,7 @@ int main(void) {
     {
         Fusion p = make_fusion(TIPO_DEPREDADOR, TIPO_NINGUNO, 90, "Mordisco");
         Fusion r = make_fusion(TIPO_CORAZA, TIPO_NINGUNO, 30, "Mordisco");
-        battle_init(&b, &p, &r, 1, &atq, &est, &tipos, 7);
+        battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, 7);
         b.side[1].hp = 1;
         int k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
         CHECK_EQ_INT(battle_winner(&b), WG_SIDE_PLAYER);
@@ -120,7 +120,7 @@ int main(void) {
     {
         Fusion p = make_fusion(TIPO_DEPREDADOR, TIPO_NINGUNO, 90, "Engaño");
         Fusion r = make_fusion(TIPO_CORAZA, TIPO_NINGUNO, 30, "Engaño");
-        battle_init(&b, &p, &r, 1, &atq, &est, &tipos, 5);
+        battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, 5);
         b.side[1].hp = b.side[1].hp_max = 80;
         b.side[1].status = EST_ENVENENADO;
         int k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
@@ -133,13 +133,13 @@ int main(void) {
     {
         Fusion p = make_fusion(TIPO_DEPREDADOR, TIPO_NINGUNO, 90, "Engaño");
         Fusion r = make_fusion(TIPO_CORAZA, TIPO_INGENIO, 30, "Mordisco");
-        battle_init(&b, &p, &r, 1, &atq, &est, &tipos, 3);
+        battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, 3);
         int k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
         CHECK(find_event(ev, k, EV_STATUS_FAIL, WG_SIDE_RIVAL) >= 0);
         CHECK_EQ_INT(b.side[1].confused_turns, 0);
 
         r = make_fusion(TIPO_CORAZA, TIPO_NINGUNO, 30, "Mordisco");
-        battle_init(&b, &p, &r, 1, &atq, &est, &tipos, 3);
+        battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, 3);
         k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
         int i = find_event(ev, k, EV_STATUS, WG_SIDE_RIVAL);
         CHECK(i >= 0);
@@ -152,7 +152,7 @@ int main(void) {
         Fusion r = make_fusion(TIPO_CORAZA, TIPO_NINGUNO, 30, "Mordisco");
         int lost = 0;
         for (uint32_t seed = 1; seed <= 200; seed++) {
-            battle_init(&b, &p, &r, 1, &atq, &est, &tipos, seed);
+            battle_init(&b, &p, 1, &r, 1, &atq, &est, &tipos, seed);
             b.side[1].hp = b.side[1].hp_max = 200;
             b.side[1].status = EST_CONGELADO;
             int k = battle_turn(&b, 0, 0, ev, WG_BATTLE_EVENTS);
@@ -166,7 +166,7 @@ int main(void) {
     /* --- IA: nunca elige sin PP; sin PP en nada usa el comodín --- */
     {
         Fusion p = make_fusion(TIPO_DEPREDADOR, TIPO_NINGUNO, 90, "Mordisco");
-        battle_init(&b, &p, &p, 1, &atq, &est, &tipos, 11);
+        battle_init(&b, &p, 1, &p, 1, &atq, &est, &tipos, 11);
         b.side[1].num_moves = 2;
         b.side[1].moves[1] = b.side[1].moves[0];
         b.side[1].moves[0].pp = 0;
@@ -188,7 +188,7 @@ int main(void) {
             Guardado g[2];
             Fusion f[2];
             for (int s = 0; s < 2; s++) {
-                save_random(&r, &best, &g[s]);
+                save_random(&r, &best, 0, best.count - 1, &g[s]);
                 const Criatura *d[WG_NUM_PARTES];
                 if (g[s].pick[PARTE_CABEZA] == g[s].pick[PARTE_TORSO] ||
                     g[s].donante_a == g[s].donante_b || g[s].donante_b >= best.count ||
@@ -199,8 +199,8 @@ int main(void) {
             }
             if (!ok) break;
             Battle b2;
-            battle_init(&b, &f[0], &f[1], 1, &atq, &est, &tipos, seed);
-            battle_init(&b2, &f[0], &f[1], 1, &atq, &est, &tipos, seed);
+            battle_init(&b, &f[0], 1, &f[1], 1, &atq, &est, &tipos, seed);
+            battle_init(&b2, &f[0], 1, &f[1], 1, &atq, &est, &tipos, seed);
             int turns = 0;
             while (battle_winner(&b) < 0 && turns < 300) {
                 Rng pick = b.rng;   /* el jugador elige como la IA, sin alterar b.rng */

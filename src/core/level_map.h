@@ -16,6 +16,9 @@
 typedef enum { DIR_UP = 0, DIR_DOWN, DIR_LEFT, DIR_RIGHT } Direction;
 enum { HERO_GINA = 0, HERO_BRIAN, WG_NUM_HEROES };
 
+/* Símbolos de la rejilla que llevan a otro mapa, o que se usan. */
+enum { CELL_EXIT = 'E', CELL_ENTRANCE = 'S', CELL_DOOR = 'D', CELL_MACHINE = 'M', CELL_HEALER = 'H' };
+
 typedef struct {
     uint8_t w, h;
     uint8_t start_x, start_y, start_dir;
@@ -24,10 +27,13 @@ typedef struct {
 } LevelInfo;                       /* 32 bytes */
 
 typedef struct {
-    uint8_t x, y, dir, _pad;
-    char    title[WG_NUM_HEROES][24];  /* según qué personaje haga de rival */
+    uint8_t x, y, dir;
+    uint8_t sprite;                /* columna de assets/doctors.raw */
+    uint8_t level, xp;             /* nivel de su fusión y experiencia que da */
+    uint8_t first, last;           /* tramo del bestiario (índices) del que teje */
+    char    name[28];
     char    line[80];
-} LevelRival;                      /* 132 bytes */
+} LevelRival;                      /* 116 bytes */
 
 typedef struct {
     const LevelInfo  *info;
@@ -45,8 +51,13 @@ int  level_opposite(int dir);
 
 int  level_all_beaten(const LevelMap *m, uint16_t beaten);
 int  level_is_exit(const LevelMap *m, int x, int y);
-int  level_is_door(const LevelMap *m, int x, int y);
-int  level_is_machine(const LevelMap *m, int x, int y);   /* el Telar o una cápsula */
+
+/* Símbolo de la casilla; fuera del mapa, 'T'. */
+char level_cell(const LevelMap *m, int x, int y);
+
+/* Casilla de suelo junto al primer `symbol` de la rejilla, y la dirección que lo
+ * deja a la espalda: ahí se aparece al cruzar una puerta. 0 si no hay. */
+int  level_beside(const LevelMap *m, char symbol, int *x, int *y, int *dir);
 
 /* Índice del rival en esa casilla, o -1 (los vencidos siguen ahí). */
 int  level_rival_at(const LevelMap *m, int x, int y);
