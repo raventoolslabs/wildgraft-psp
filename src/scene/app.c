@@ -125,6 +125,7 @@ void app_level_load(AppContext *app) {
     app->level_ok = buf && level_open(&app->level, buf, sz) == 0;
     app->level_tex = wg_io_load(WG_BASE "/assets/levels/reserva_norte.raw", NULL);
     app->sprites = wg_io_load(WG_BASE "/assets/sprites.raw", NULL);
+    app->portraits = wg_io_load(WG_BASE "/assets/portraits.raw", NULL);
     app->progress_ok = app->level_ok &&
         wg_io_load_into(WG_PROGRESS_PATH, &app->progress, sizeof(Progress), &sz) == 0 &&
         progress_validate(&app->progress, sz, &app->bestiario, &app->ataques, &app->level) == 0;
@@ -169,4 +170,12 @@ void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
     if (!raw) return;
     wg_sprite_t8(raw + (faded ? WG_CLUT_BYTES : 0), raw + 2 * WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
                  (hero * 3 + frame) * WG_SPR_W, dir * WG_SPR_H, WG_SPR_W, WG_SPR_H, x, y, k);
+}
+
+void app_draw_portrait(const AppContext *app, int hero, int x, int y, int faded) {
+    const unsigned char *raw = (const unsigned char *)app->portraits;
+    if (!raw) return;
+    raw += hero * (2 * WG_CLUT_BYTES + SPR_ATLAS * SPR_ATLAS);
+    wg_sprite_t8(raw + (faded ? WG_CLUT_BYTES : 0), raw + 2 * WG_CLUT_BYTES, SPR_ATLAS, SPR_ATLAS,
+                 0, 0, WG_PORTRAIT_W, WG_PORTRAIT_H, x, y, 1);
 }

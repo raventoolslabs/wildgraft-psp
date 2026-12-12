@@ -9,18 +9,17 @@
 #define HDR_H 22
 #define BAR_Y 246
 #define CARD_W 180
-#define CARD_H 200
-#define CARD_Y 34
+#define CARD_H 208
+#define CARD_Y 31
+#define NAME_H 34     /* franja del nombre, sobre el retrato */
 #define CARD_GAP 24
-#define ZOOM 3
 
 void hero_select_scene_init(HeroSelectScene *s, AppContext *app) {
     s->app = app;
-    s->t = 0.0f;
 }
 
 SceneId hero_select_scene_update(HeroSelectScene *s, const WgInput *in, float dt) {
-    s->t += dt;
+    (void)dt;
     if (in->pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) s->app->hero ^= 1;
     if (in->pressed & PSP_CTRL_CIRCLE) return SCENE_TITLE;
     if (in->pressed & PSP_CTRL_CROSS) return SCENE_BATTLE_SELECT;
@@ -29,7 +28,6 @@ SceneId hero_select_scene_update(HeroSelectScene *s, const WgInput *in, float dt
 
 void hero_select_scene_render(HeroSelectScene *s, float fps) {
     (void)fps;
-    static const int WALK[4] = { 0, 1, 0, 2 };
     wg_gfx_begin();
     wg_text_begin();
     wg_ui_rect(0, 0, 480, 272, WG_COL_FONDO2);
@@ -48,11 +46,12 @@ void hero_select_scene_render(HeroSelectScene *s, float fps) {
         int x = (480 - 2 * CARD_W - CARD_GAP) / 2 + h * (CARD_W + CARD_GAP);
         wg_ui_rect(x, CARD_Y, CARD_W, CARD_H, 0xff0c1218);
         if (on) wg_ui_rect(x, CARD_Y, CARD_W, CARD_H, 0x1a3cf0c8);
+        app_draw_portrait(s->app, h, x + (CARD_W - WG_PORTRAIT_W) / 2,
+                          CARD_Y + CARD_H - WG_PORTRAIT_H, !on);
+        wg_ui_rect(x, CARD_Y + CARD_H - NAME_H, CARD_W, NAME_H, 0xff060b0fu);
         wg_ui_border(x, CARD_Y, CARD_W, CARD_H, on ? 2 : 1, on ? WG_COL_LIMA : 0x40b4b89f);
-        app_draw_hero(s->app, h, DIR_DOWN, on ? WALK[(int)(s->t * 5.0f) & 3] : 0,
-                      x + (CARD_W - WG_SPR_W * ZOOM) / 2, CARD_Y + 8, ZOOM, !on);
         const char *name = WG_HERO_NAME[h];
-        wg_text_draw_scaled(x + (CARD_W - wg_text_width(name, 2.0f)) / 2, CARD_Y + CARD_H - 33,
+        wg_text_draw_scaled(x + (CARD_W - wg_text_width(name, 2.0f)) / 2, CARD_Y + CARD_H - NAME_H + 2,
                             on ? 0xffffffffu : WG_COL_APAGADO, name, 2.0f);
     }
 

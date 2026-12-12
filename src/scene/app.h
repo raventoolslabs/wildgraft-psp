@@ -55,6 +55,7 @@ typedef struct {
     int             level_ok;
     const void     *level_tex;         /* para wg_sprite_map */
     const void     *sprites;           /* CLUT + CLUT apagada + atlas 256x256 */
+    const void     *portraits;         /* lo mismo, una vez por protagonista */
 
     /* Partida en curso (o la guardada, si `progress_ok`). */
     Progress        progress;
@@ -135,5 +136,10 @@ int  app_prepare_battle(AppContext *app, int rival);
 #define WG_SPR_H 52
 void app_draw_hero(const AppContext *app, int hero, int dir, int frame,
                    int x, int y, int k, int faded);
+
+/* Dibuja el retrato del protagonista a tamaño nativo. */
+#define WG_PORTRAIT_W 168
+#define WG_PORTRAIT_H 204
+void app_draw_portrait(const AppContext *app, int hero, int x, int y, int faded);
 
 #endif /* WG_APP_H */

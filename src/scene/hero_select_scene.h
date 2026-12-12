@@ -7,7 +7,6 @@
 
 typedef struct {
     AppContext *app;
-    float t;
 } HeroSelectScene;
 
 void    hero_select_scene_init(HeroSelectScene *s, AppContext *app);

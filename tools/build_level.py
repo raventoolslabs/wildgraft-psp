@@ -5,6 +5,8 @@
       CLUT (1024 B) + dos franjas verticales de 512x544 (ver src/psp/sprite.h)
   data/sprites/<quien>_<dir>_<frame>.png -> assets/sprites.raw
       CLUT normal + CLUT apagada (rivales vencidos) + atlas 256x256
+  data/portraits/<quien>.png     -> assets/portraits.raw
+      por personaje: CLUT normal + CLUT apagada + textura 256x256
 
 Uso: python3 tools/build_level.py   (necesita ffmpeg para leer los PNG)
 """
@@ -26,6 +28,12 @@ MAP_W, MAP_H, STRIP_W = 960, 544, 512
 ATLAS, CELL_W, CELL_H, FIG_H = 256, 40, 52, 50
 WHO = ["gina", "brian"]
 DIRS = ["up", "down", "left", "right"]
+
+# Deben coincidir con WG_PORTRAIT_* de src/scene/app.h.
+PORTRAIT_W, PORTRAIT_H, PORTRAIT_SRC = 168, 204, 20 / 3
+EDGE_LEVELS = 15      # entradas de la paleta para el borde negro suavizado
+# Huecos de fondo encerrados por la figura (píxel del original).
+PORTRAIT_HOLES = {"gina": [(402, 480)], "brian": [(546, 570)]}
 
 
 def read_png(path):
@@ -124,14 +132,83 @@ def build_sprites():
     colors, idx = cuantizar([p for p in atlas if p], 255)
     it = iter(idx)
     data = bytes(next(it) + 1 if p else 0 for p in atlas)      # índice 0 = transparente
-    gray = []
-    for p in colors:
-        lum = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]
-        gray.append(tuple(int((lum + (v - lum) * 0.35) * 0.85) for v in p))
     dest = ROOT / "assets/sprites.raw"
-    dest.write_bytes(clut(colors, (0,)) + clut(gray, (0,)) + swizzle(data, ATLAS, ATLAS))
+    dest.write_bytes(clut(colors, (0,)) + clut(faded(colors), (0,)) + swizzle(data, ATLAS, ATLAS))
     print(f"  {dest.name}: {len(colors)} colores, {dest.stat().st_size} B")
     return atlas
+
+
+def cut_background(w, h, px, holes):
+    """Máscara de la figura: todo lo claro conectado con el borde (o un hueco) es fondo."""
+    light = [min(px[i:i + 3]) > 128 for i in range(0, len(px), 4)]
+    mask = bytearray(b"\1" * (w * h))
+    border = [x for x in range(w)] + [y * w + c for y in range(h) for c in (0, w - 1)]
+    stack = [i for i in border if light[i]]
+    for x, y in holes:
+        if not light[y * w + x]:
+            sys.exit(f"ERROR: el hueco ({x},{y}) del retrato no es fondo")
+        stack.append(y * w + x)
+    while stack:
+        i = stack.pop()
+        if not mask[i] or not light[i]:
+            continue
+        mask[i] = 0
+        x = i % w
+        if x:
+            stack.append(i - 1)
+        if x < w - 1:
+            stack.append(i + 1)
+        if i >= w:
+            stack.append(i - w)
+        if i < w * (h - 1):
+            stack.append(i + w)
+    return mask
+
+
+def faded(colors):
+    out = []
+    for p in colors:
+        lum = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]
+        out.append(tuple(int((lum + (v - lum) * 0.35) * 0.85) for v in p))
+    return out
+
+
+def build_portraits():
+    sheets, blob = [], b""
+    for who in WHO:
+        w, h, px = read_png(ROOT / "data/portraits" / f"{who}.png")
+        mask = cut_background(w, h, px, PORTRAIT_HOLES[who])
+        cols = [x for x in range(w) if any(mask[x::w])]
+        left = (cols[0] + cols[-1]) / 2 - PORTRAIT_W * PORTRAIT_SRC / 2     # figura centrada
+        tex = [None] * (ATLAS * ATLAS)
+        for oy in range(PORTRAIT_H):
+            for ox in range(PORTRAIT_W):
+                acc, inside, total = [0, 0, 0], 0, 0
+                for y in range(int(oy * PORTRAIT_SRC), int((oy + 1) * PORTRAIT_SRC)):
+                    for x in range(int(left + ox * PORTRAIT_SRC), int(left + (ox + 1) * PORTRAIT_SRC)):
+                        total += 1
+                        i = y * w + x
+                        if 0 <= x < w and y < h and mask[i]:
+                            inside += 1
+                            for c in range(3):
+                                acc[c] += px[i * 4 + c]
+                if inside == total:
+                    tex[oy * ATLAS + ox] = tuple(v // total for v in acc)
+                elif inside:
+                    tex[oy * ATLAS + ox] = max(1, round(inside / total * EDGE_LEVELS))
+        colors, idx = cuantizar([p for p in tex if isinstance(p, tuple)], 255 - EDGE_LEVELS)
+        it = iter(idx)
+        data = bytes(next(it) + 1 + EDGE_LEVELS if isinstance(p, tuple) else p or 0 for p in tex)
+        # 0 = transparente; 1..EDGE_LEVELS = contorno negro semitransparente.
+        edge = [(k * 255 // EDGE_LEVELS) << 24 for k in range(EDGE_LEVELS + 1)]
+        blob += clut(colors, edge) + clut(faded(colors), edge) + swizzle(data, ATLAS, ATLAS)
+        bg = (45, 38, 20)
+        sheets.append([p if isinstance(p, tuple) else
+                       tuple(int(c * (1 - (p or 0) / EDGE_LEVELS)) for c in bg) for p in tex])
+    dest = ROOT / "assets/portraits.raw"
+    dest.write_bytes(blob)
+    print(f"  {dest.name}: {len(blob)} B")
+    return sheets
 
 
 def preview(atlas, path):
@@ -148,6 +225,7 @@ if __name__ == "__main__":
                  if not (ROOT / "assets/sprites.raw").exists() else 0)
     for level in LEVELS:
         build_map(level)
-    sheet = build_sprites()
-    if len(sys.argv) > 2 and sys.argv[1] == "--ver":
-        preview(sheet, sys.argv[2])
+    sheets = [build_sprites()] + build_portraits()
+    if len(sys.argv) > 2 and sys.argv[1] == "--ver":       # <salida>_0.png, _1.png...
+        for n, sheet in enumerate(sheets):
+            preview(sheet, f"{sys.argv[2]}_{n}.png")

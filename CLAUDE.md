@@ -101,13 +101,13 @@ tools/
   convert_data.py     CSV -> assets/data/*.bin (bestiario, ataques, tipos, estados, aprendizaje)
   build_model.py      modelos por partes -> assets/models/<id>.bin (a mano en MODELOS + maniquí procedural)
   descartados/        modelos a mano de animales apartados del bestiario (no se generan)
-  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw + assets/sprites.raw (T8)
+  build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw y portraits.raw (T8)
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
   build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
   run.sh  log.sh  test.sh  screenshot.sh  psplink.sh  psp_lib.sh (PSP real por USB)
 data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
-  niveles/  sprites/  mapa, rejilla y rivales de cada nivel; frames de los personajes
+  niveles/  sprites/  portraits/  mapa, rejilla y rivales de cada nivel; frames y retratos de los personajes
 assets/data/          *.bin generados (no editar a mano)
 assets/models/        modelos .bin generados
 assets/font.raw       textura de fuente 256x128 RGBA8888 (texto por GU)
