@@ -4,6 +4,7 @@
  *   2*(512*272*4) + (512*272*2) = 1.11 MB + 0.28 MB = ~1.39 MB  -> cabe de sobra.
  */
 #include "gfx.h"
+#include "watchdog.h"
 #include <pspgu.h>
 #include <pspgum.h>
 #include <pspdisplay.h>
@@ -89,7 +90,9 @@ static void estado_luz(void) {
 /* Los vértices GU_VERTEX_16BIT los normaliza el hardware a [-1,1) (valor/32768).
  * Por eso la escala a mundo es directamente `scale` (sin volver a dividir). */
 
-static unsigned int __attribute__((aligned(16))) s_list[262144];
+/* A 64 bytes (línea de caché) y con su tamaño múltiplo de 64: la CPU la escribe sin
+ * caché, y si compartiera línea con otra variable, al volcarse esa línea la pisaría. */
+static unsigned int __attribute__((aligned(64))) s_list[262144];
 static void *s_draw = (void *)0;              /* offset del buffer de dibujo actual */
 
 void wg_gfx_init(void) {
@@ -142,6 +145,11 @@ void wg_gfx_init(void) {
     /* El suelo es dato estático que lee la GPU: writeback de la dcache una vez. */
     sceKernelDcacheWritebackRange(s_floor, sizeof(s_floor));
     sceKernelDcacheWritebackRange(s_floor_idx, sizeof(s_floor_idx));
+}
+
+const void *wg_gfx_list(int *size) {
+    *size = (int)sizeof s_list;
+    return s_list;
 }
 
 void wg_gfx_term(void) {
@@ -395,11 +403,13 @@ void wg_gfx_draw_floor(float scale) {
 
 int wg_gfx_finish(void) {
     sceGuFinish();
+    wg_watchdog_step(WG_STEP_GE_WAIT);
     sceGuSync(GU_SYNC_FINISH, GU_SYNC_WHAT_DONE);
     return (int)s_draw; /* buffer recién dibujado: aquí va el overlay de texto */
 }
 
 void wg_gfx_present(void) {
+    wg_watchdog_step(WG_STEP_VBLANK);
     sceDisplayWaitVblankStart();
     s_draw = sceGuSwapBuffers(); /* muestra el buffer dibujado, devuelve el siguiente */
 }

@@ -11,6 +11,9 @@
 void wg_gfx_init(void);
 void wg_gfx_term(void);
 
+/* Display list, para el vigilante de cuelgues. */
+const void *wg_gfx_list(int *size);
+
 /* Inicio de frame: arranca la display list, fija el buffer de dibujo y limpia. */
 void wg_gfx_begin(void);
 

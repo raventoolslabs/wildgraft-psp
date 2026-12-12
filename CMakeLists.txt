@@ -34,6 +34,7 @@ add_executable(WildGraft
     src/psp/input.c
     src/psp/io.c
     src/psp/log.c
+    src/psp/watchdog.c
     src/psp/text.c
     src/psp/sprite.c
     src/psp/ui.c
