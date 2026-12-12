@@ -5,6 +5,10 @@ description: Diseña, crea o retoca pantallas y elementos de interfaz 2D de Wild
 
 # Interfaz de WildGraft (PSP)
 
+**Pantalla nueva o rediseño:** antes de escribir C hace falta un mockup aprobado en
+Claude Design (skill `disenar-mockup`). Esta skill cubre el paso siguiente, programarlo,
+y los arreglos menores.
+
 La UI se dibuja entera con el GU en modo 2D (`GU_TRANSFORM_2D`): sprites de
 fuente (`src/psp/text.c`) y rellenos de color (`src/psp/ui.c`). No hay motor
 de UI ni fuentes TTF: todo son primitivas a coordenadas de pantalla

@@ -48,6 +48,10 @@ en mirar. Lo que más alarga el trabajo es dar vueltas a ciegas, así que:
 
 ## Flujo de trabajo
 
+**Bestia diseñada de cero** (sin animal real ni referencia que seguir): antes, su ficha de
+concepto aprobada en Claude Design (skill `disenar-mockup`). Con referencia, o para
+retocar una que existe, se empieza aquí.
+
 ### 0. ¿Hay referencia 3D o fotos? (opcional)
 Si el usuario aporta un modelo 3D (`input/3d/<nombre>/`, OBJ + texturas) o fotos,
 mídelo antes de diseñar: `python3 tools/referencia.py input/3d/<nombre> --silueta
