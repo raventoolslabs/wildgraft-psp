@@ -6,8 +6,9 @@
 #
 #   tools/psplink.sh install   Copia PSPLink a la Memory Stick (PSP en modo USB). Una vez.
 #   tools/psplink.sh attach    Pasa la PSP (con PSPLink abierto) a WSL y la reconecta sola tras cada reinicio.
-#   tools/psplink.sh host      Compila la build PRX, prepara host0: y lanza usbhostfs_pc.
-#   tools/psplink.sh shell     Abre pspsh (en otra terminal, con host corriendo).
+#   tools/psplink.sh host      Sincroniza el juego y lanza usbhostfs_pc.
+#   tools/psplink.sh shell     Sincroniza el juego y abre pspsh (en otra terminal, con host corriendo).
+#   tools/psplink.sh sync      Compila la build PRX y la copia con los assets a host0:, sin cerrar nada.
 #   tools/psplink.sh gdb       Abre psp-gdb contra el juego lanzado con `debug`.
 #
 # Variables: PSPLINK_VERSION (por defecto v3.2.1), PSP_DRIVE (unidad de la Memory Stick).
@@ -21,7 +22,7 @@ PSPLINK_VERSION="${PSPLINK_VERSION:-v3.2.1}"
 PSP_VID="054c"
 PSP_PID="01c9"   # identificador USB de la PSP con PSPLink (distinto del modo USB)
 
-usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd_install() {
     source "$ROOT/tools/psp_lib.sh"
@@ -102,7 +103,7 @@ psp_usb_node() {
     done
 }
 
-cmd_host() {
+cmd_sync() {
     if [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
         echo ">> Configurando la build de PSPLink (PRX + DEBUG, datos en host0:)"
         psp-cmake -S . -B "$BUILD_DIR" -DBUILD_PRX=ON -DDEBUG=ON -DWG_BASE_DIR=host0:
@@ -111,9 +112,14 @@ cmd_host() {
     cmake --build "$BUILD_DIR" -j
     [ -f assets/data/bestiario.bin ] || cmake --build build --target data
     mkdir -p "$HOST_DIR/assets"
-    cp -u "$BUILD_DIR/WildGraft.prx" "$HOST_DIR/"
-    cp -ru assets/. "$HOST_DIR/assets/"
+    # Sin -u: al cambiar de rama, la versión buena puede tener fecha anterior.
+    cp "$BUILD_DIR/WildGraft.prx" "$HOST_DIR/"
+    cp -r assets/. "$HOST_DIR/assets/"
+    echo ">> Sincronizado con $HOST_DIR (rama $(git branch --show-current))"
+}
 
+cmd_host() {
+    cmd_sync
     local node
     node="$(psp_usb_node)"
     if [ -z "$node" ]; then
@@ -143,8 +149,10 @@ cmd_shell() {
         echo "ERROR: usbhostfs_pc no está corriendo. Ábrelo en otra terminal: tools/psplink.sh host" >&2
         exit 1
     fi
+    cmd_sync
     echo ">> pspsh: './WildGraft.prx' lanza el juego; 'debug ./WildGraft.prx' lo deja"
     echo "   esperando a gdb (tools/psplink.sh gdb); 'reset' reinicia PSPLink; 'exit' sale."
+    echo "   Si cambias el código con pspsh abierto: tools/psplink.sh sync (otra terminal) y relanza."
     exec pspsh
 }
 
@@ -156,6 +164,7 @@ case "${1:-}" in
     install) cmd_install ;;
     attach)  cmd_attach ;;
     host)    cmd_host ;;
+    sync)    cmd_sync ;;
     shell)   cmd_shell ;;
     gdb)     cmd_gdb ;;
     *) usage; exit 2 ;;
