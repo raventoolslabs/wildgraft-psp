@@ -47,6 +47,7 @@ MAGIC_ATAQUES = 0x31514257
 MAGIC_ESTADOS = 0x31534557
 MAGIC_TIPOS = 0x31505957
 MAGIC_APRENDIZAJE = 0x31504157
+MAGIC_LEVEL = 0x31564C57
 HEADER = struct.Struct("<IHHHHI")  # magic, version, count, record_size, res0, res1
 VERSION = 1
 
@@ -214,6 +215,55 @@ def check_learnset_parts():
         sys.exit("ERROR en aprendizaje.csv:\n  " + "\n  ".join(errors))
 
 
+LEVELS = ["reserva_norte"]
+DIRECTIONS = {"up": 0, "down": 1, "left": 2, "right": 3}
+LEVEL_SYMBOLS = "TWRE.fg"
+LEVEL_FLOOR = ".fg"
+
+
+def conv_level(name):
+    """Nivel: cabecera + LevelInfo + rejilla (a múltiplo de 4) + rivales en orden.
+    Structs en src/core/level_map.h."""
+    info, rows = {}, []
+    for line in (DATA / "niveles" / f"{name}.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        key, _, rest = line.partition(" ")
+        if rest:
+            info[key] = rest
+        else:
+            rows.append(line)
+    w, h = len(rows[0]), len(rows)
+    if any(len(r) != w for r in rows) or set("".join(rows)) - set(LEVEL_SYMBOLS):
+        sys.exit(f"ERROR: rejilla de {name}.txt con filas desiguales o símbolos desconocidos")
+    sx, sy, sdir = info["inicio"].split()
+    sx, sy = int(sx), int(sy)
+    if rows[sy][sx] not in LEVEL_FLOOR:
+        sys.exit(f"ERROR: el inicio de {name} no está sobre suelo")
+
+    rec = struct.Struct("<BBBB24s24s80s")  # 132 bytes
+    rivals, taken = [], {(sx, sy)}
+    for i, r in enumerate(read_csv(f"niveles/{name}_rivales.csv")):
+        x, y = int(r["x"]), int(r["y"])
+        if int(r["orden"]) != i + 1:
+            sys.exit(f"ERROR: {name}: rival {r['orden']} fuera de orden")
+        if not (0 <= x < w and 0 <= y < h) or rows[y][x] not in LEVEL_FLOOR or (x, y) in taken:
+            sys.exit(f"ERROR: {name}: rival {i + 1} en casilla no válida ({x},{y})")
+        taken.add((x, y))
+        rivals.append(rec.pack(x, y, DIRECTIONS[r["direccion"]], 0,
+                               fit("titulo_gina", r["titulo_gina"], 24),
+                               fit("titulo_brian", r["titulo_brian"], 24),
+                               fit("frase", r["frase"], 80)))
+    if len(rivals) > 16:
+        sys.exit(f"ERROR: {name}: máximo 16 rivales (máscara de vencidos)")
+    grid = "".join(rows).encode("ascii")
+    body = struct.pack("<BBBBB3x24s", w, h, sx, sy, DIRECTIONS[sdir], fit("nombre", info["nombre"], 24))
+    body += grid + b"\0" * (-len(grid) % 4) + b"".join(rivals)
+    hdr = HEADER.pack(MAGIC_LEVEL, VERSION, len(rivals), rec.size, 0, 0)
+    (OUT / f"{name}.bin").write_bytes(hdr + body)
+    print(f"  {name}.bin: {w}x{h}, {len(rivals)} rivales = {len(hdr) + len(body)} B")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"Convirtiendo CSV -> {OUT.relative_to(ROOT)}")
@@ -223,6 +273,8 @@ def main():
     conv_estados()
     conv_aprendizaje(animal_ids, ataque_ids)
     check_learnset_parts()
+    for level in LEVELS:
+        conv_level(level)
     print("OK")
 
 

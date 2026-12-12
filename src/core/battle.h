@@ -80,6 +80,9 @@ typedef struct {
  * 4 ataques que ya conoce a ese nivel, con sus PP. */
 void fighter_init(Fighter *f, const Fusion *fu, int level, const Dataset *attacks);
 
+/* Cambia los ataques por los `ids` (0 = hueco), con los PP al máximo. */
+void fighter_set_moves(Fighter *f, const uint16_t ids[WG_BATTLE_MOVES], const Dataset *attacks);
+
 /* ¿Le queda PP a algún ataque? */
 int  fighter_has_pp(const Fighter *f);
 
