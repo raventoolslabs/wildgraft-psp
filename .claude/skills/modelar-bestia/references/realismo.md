@@ -45,7 +45,9 @@ Un solo elipsoide = salchicha. Construye el cuerpo como lo haría un escultor:
   dentarlo.
 - **Moteado** sutil para romper el color plano:
   `Moteado(escala=0.06..0.15, fuerza=0.08..0.18)` al final de la lista de capas.
-  Pieles lisas (cetáceos) fuerza ~0,06; pelaje, escamas o quitina ~0,12–0,18.
+  Es para pieles lisas (cetáceos, anfibios; fuerza ~0,06) o como complemento.
+- **Textura de la piel**: `Pelaje`, `Escamas` o `Plumas` según el animal (`dsl.md` §6).
+  Es lo que más acerca al animal real a tamaño de PSP. El pelo corto debe ser sutil.
 - **Extremos más oscuros**: puntas de aletas, de orejas, de dedos y de cola, y
   articulaciones de artrópodos (bandas oscuras en las juntas de segmentos).
 - **Envés distinto**: aletas, patas y colas se pintan en el atlas igual que el
@@ -63,6 +65,22 @@ Un solo elipsoide = salchicha. Construye el cuerpo como lo haría un escultor:
   depredadores algo hacia delante).
 - Narinas, boca, branquias, dientes: mejor **pintados** (capas finas oscuras,
   ahora el atlas resuelve ~0,02 de ancho) que como geometría diminuta.
+
+### La cara
+Es lo primero que se mira y lo que más delata: si no convence, **suele fallar la forma,
+no la textura**. Compruébala con `tools/visor.sh -p -g 400 -c 3 <id>@0 <id>@-0.75 <id>@-1.45`.
+- **Hocico con la sección del animal**, no un cono en punta: los felinos lo tienen ancho,
+  corto y cuadrado (caña + dos belfos + mentón); los cánidos, largo y estrecho.
+- **Trufa** oscura y con forma (en felinos, ancha arriba y en punta abajo), más la línea
+  que baja a la boca. Labios y mentón claros si la especie los tiene.
+- **Ojos con contorno oscuro** (`borde_ojo`) y una zona clara encima o debajo: sin eso la
+  mirada desaparece a tamaño de PSP.
+- **Orejas** por delante de la melena o la nuca, gruesas (≥ 0,05) y fundidas con
+  `suave` ~0,05: finas y con unión seca, el contorno las rompe.
+- **Boca abierta**: mandíbula inferior como `Lamina` inclinada, separada del maxilar
+  (`suave` ≤ 0,02, hueco ≥ 0,1 en la punta). Al ser lámina tiene carta propia y se puede
+  pintar el interior (fauces oscuras, lengua) sin manchar la coronilla. Ver `tortuga_caiman()`.
+- Si la malla sale torcida o asimétrica, faltan triángulos en la cara: `foco` (`dsl.md` §9).
 
 ## 5. Realismo sin perder la lectura
 Los **rasgos firma** (los que hacen decir "es un escorpión": aguijón, pinzas;

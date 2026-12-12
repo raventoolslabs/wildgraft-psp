@@ -356,6 +356,11 @@ def ruido(p, escala):
     return y0 + (y1 - y0) * fz
 
 
+def _simetrico(p):
+    """Los costados ±Z comparten carta: un ruido distinto en cada uno deja parches."""
+    return (p[0], p[1], abs(p[2]))
+
+
 class Moteado:
     """Variación de color con ruido 3D (piel, pelaje, escamas): rompe el color
     plano. `col` = color hacia el que tiende en las zonas "altas" del ruido;
@@ -368,6 +373,7 @@ class Moteado:
     def aplicar(self, p, rgb):
         if self.region is not None and self.region.d(p) > 0:
             return rgb
+        p = _simetrico(p)
         n, amp, tot, esc = 0.0, 1.0, 0.0, self.escala
         for _ in range(self.octavas):
             n += ruido(p, esc) * amp
@@ -379,6 +385,119 @@ class Moteado:
             f = 1.0 + (n - 0.5) * 2 * self.fuerza    # aclara/oscurece
             return tuple(max(0, min(255, int(c * f))) for c in rgb)
         return mezclar(rgb, self.col, max(0.0, n - 0.35) / 0.65 * self.fuerza)
+
+
+def _tono(rgb, f):
+    """Aclara (f > 0) u oscurece (f < 0) en proporción al color."""
+    return tuple(max(0, min(255, int(c * (1.0 + f)))) for c in rgb)
+
+
+def _base_perp(d):
+    """Dos ejes unitarios perpendiculares a `d`."""
+    u = norm(cross(d, (0, 0, 1) if abs(d[2]) < 0.9 else (1, 0, 0)))
+    return u, cross(d, u)
+
+
+class Pelaje:
+    """Mechones claros y oscuros alargados según `dir` (hacia donde cae el pelo).
+    Con `centro`, el pelo sale radial desde ese punto (melenas) y `dir` se ignora.
+    `ancho` por debajo de ~0,03 parpadea: el atlas no tiene mipmaps."""
+    def __init__(self, dir=(-1, 0, 0), largo=0.16, ancho=0.035, fuerza=0.2, centro=None, region=None):
+        self.dir, self.largo, self.ancho, self.fuerza = norm(dir), largo, ancho, fuerza
+        self.centro, self.region = centro, region
+
+    def aplicar(self, p, rgb):
+        if self.region is not None and self.region.d(p) > 0:
+            return rgb
+        p = _simetrico(p)
+        # ondula los mechones para que no queden como rayas rectas
+        w = (ruido(p, self.largo) - 0.5) * self.ancho * 2.5
+        p = (p[0] + w, p[1] + w, p[2])
+        if self.centro is not None:
+            v = sub(p, self.centro)
+            r = longitud(v)
+            q = add(mul(norm(v), 0.3 / self.ancho), mul((1, 1, 1), r / self.largo))
+        else:
+            a = dot(p, self.dir)
+            q = add(mul(sub(p, mul(self.dir, a)), 1.0 / self.ancho), mul(self.dir, a / self.largo))
+        n = 0.7 * ruido(q, 1.0) + 0.3 * ruido(q, 2.3)
+        return _tono(rgb, max(-1.0, min(1.0, (n - 0.5) * 3.2)) * self.fuerza)
+
+
+class Escamas:
+    """Placas celulares: junta oscura (`junta`, o el color oscurecido) y centro
+    algo más claro. `tam` = tamaño de placa, número o (x, y, z)."""
+    def __init__(self, tam=0.06, fuerza=0.5, junta=None, region=None, irregular=0.5):
+        self.tam = tam if isinstance(tam, tuple) else (tam, tam, tam)
+        self.fuerza, self.junta, self.region, self.irregular = fuerza, junta and color(junta), region, irregular
+
+    def aplicar(self, p, rgb):
+        if self.region is not None and self.region.d(p) > 0:
+            return rgb
+        p = _simetrico(p)
+        q = tuple(p[k] / self.tam[k] for k in range(3))
+        i0 = tuple(math.floor(c) for c in q)
+        f1 = f2 = 9.0
+        cel = None
+        for i in range(i0[0] - 1, i0[0] + 2):
+            for j in range(i0[1] - 1, i0[1] + 2):
+                for k in range(i0[2] - 1, i0[2] + 2):
+                    m = self.irregular
+                    # filas alternas desplazadas: empaquetado de escama, no rejilla
+                    dx = i + 0.5 + 0.5 * (j & 1) + (_hash3(i, j, k) - 0.5) * m - q[0]
+                    dy = j + 0.5 + (_hash3(i + 57, j, k) - 0.5) * m - q[1]
+                    dz = k + 0.5 + (_hash3(i, j + 91, k) - 0.5) * m - q[2]
+                    d = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    if d < f1:
+                        f1, f2, cel = d, f1, (i, j, k)
+                    elif d < f2:
+                        f2 = d
+        borde = max(0.0, 1.0 - (f2 - f1) / 0.32)
+        variacion = (_hash3(cel[0] + 13, cel[1], cel[2]) - 0.5) * 0.5
+        rgb = _tono(rgb, (0.35 * (1.0 - borde) * max(0.0, 1.0 - f1) + variacion * 0.5) * self.fuerza)
+        return mezclar(rgb, self.junta or oscurecer(rgb, 0.45), borde * self.fuerza)
+
+
+class Plumas:
+    """Filas solapadas de plumas que apuntan hacia `dir`, con la punta marcada en
+    `borde`. `tam` = (largo, ancho). En cuerpos, las filas rodean el eje que pasa
+    por `centro` (`radio` = radio medio); en alas y colas planas, `lat` es el eje
+    transversal de la lámina."""
+    def __init__(self, dir=(-1, 0, 0), tam=(0.09, 0.07), fuerza=0.4, borde=None, centro=(0, 0, 0),
+                 radio=0.25, lat=None, region=None):
+        self.dir, self.tam, self.fuerza, self.borde = norm(dir), tam, fuerza, borde and color(borde)
+        self.centro, self.radio, self.lat, self.region = centro, radio, lat and norm(lat), region
+        self.u, self.v = _base_perp(self.dir)
+
+    def aplicar(self, p, rgb):
+        if self.region is not None and self.region.d(p) > 0:
+            return rgb
+        p = _simetrico(p)
+        v = sub(p, self.centro)
+        if self.lat:
+            b = dot(v, self.lat)
+        else:
+            b = math.atan2(dot(v, self.u), abs(dot(v, self.v))) * self.radio
+        a, b = dot(v, self.dir) / self.tam[0], b / self.tam[1]
+
+        def punta(c):
+            return 0.5 * (1.0 - (2.0 * c - 1.0) ** 2)      # perfil redondeado de la punta
+
+        # fila más externa cuya punta todavía cubre este punto
+        fila = math.floor(a) + 1
+        for f in (fila - 2, fila - 1, fila):
+            bb = b + 0.5 * (f & 1)
+            c = bb - math.floor(bb)
+            if a < f + punta(c):
+                fila = f
+                break
+        bb = b + 0.5 * (fila & 1)
+        j = math.floor(bb)
+        c = bb - j
+        resto = fila + punta(c) - a                        # 0 = en la punta
+        t = max(0.0, 1.0 - resto / 0.4)
+        rgb = _tono(rgb, ((_hash3(fila, j, 7) - 0.5) * 0.5 - 0.3 * min(1.0, max(0.0, resto - 0.5))) * self.fuerza)
+        return mezclar(rgb, self.borde or oscurecer(rgb, 0.45), t * self.fuerza)
 
 
 def pintar(capas, p, rgb):
@@ -707,10 +826,12 @@ def _q_error(q, p):
 
 class Simplificador:
     """Malla cerrada que se simplifica por colapsos; cada vértice nuevo se
-    reproyecta a la superficie SDF (si se da `formas`)."""
+    reproyecta a la superficie SDF (si se da `formas`). `foco` = (región, peso):
+    dentro, el error pesa más y quedan más triángulos."""
 
-    def __init__(self, verts, tris, formas=None, umbral_volteo=0.3):
+    def __init__(self, verts, tris, formas=None, umbral_volteo=0.3, foco=None):
         self.umbral = umbral_volteo
+        self.foco = foco
         self.p = list(verts)
         self.formas = formas
         self.f = [list(t) for t in tris]
@@ -725,7 +846,7 @@ class Simplificador:
         for fi, t in enumerate(self.f):
             r = _plano(self.p[t[0]], self.p[t[1]], self.p[t[2]])
             if r:
-                qq = _q_plano(r[0], r[1])
+                qq = _q_plano(r[0], r[1] * self._peso(self.p[t[0]]))
                 for v in t:
                     self.q[v] = _q_mas(self.q[v], qq)
         self.nf = len(self.f)
@@ -736,6 +857,9 @@ class Simplificador:
                 aristas.add((min(a, b), max(a, b)))
         for a, b in aristas:
             self._empujar(a, b)
+
+    def _peso(self, p):
+        return self.foco[1] if self.foco and self.foco[0].d(p) < 0 else 1.0
 
     def _vecinos(self, v):
         s = set()
@@ -753,7 +877,7 @@ class Simplificador:
                 mejor = (e, cand)
         # penaliza aristas largas un poco: ayuda a repartir triángulos
         l2 = dot(sub(self.p[a], self.p[b]), sub(self.p[a], self.p[b]))
-        heapq.heappush(self.heap, (mejor[0] + 1e-4 * l2, a, b, self.ver[a], self.ver[b], mejor[1]))
+        heapq.heappush(self.heap, (mejor[0] + 1e-4 * l2 * self._peso(mejor[1]), a, b, self.ver[a], self.ver[b], mejor[1]))
 
     def _volteo(self, v, otro, nueva):
         """¿Colapsar `v` a `nueva` voltea algún triángulo que no comparte `otro`?"""
@@ -827,7 +951,8 @@ def contar(mallas):
 DENSIDAD = 0.00075   # área por triángulo, en (largo del torso)^2: densidad de malla uniforme
 
 
-def mallar_formas(formas, presupuesto, presupuesto_casco, celdas=30, area_tri=None, fraccion_casco=0.35):
+def mallar_formas(formas, presupuesto, presupuesto_casco, celdas=30, area_tri=None, fraccion_casco=0.35,
+                  foco=None):
     """Malla SDF de una pieza: (malla principal, malla del casco), ambas como
     listas de posiciones + triángulos. La del casco sale de seguir simplificando.
     Con `area_tri`, el nº de triángulos se adapta al área (densidad uniforme en
@@ -840,6 +965,8 @@ def mallar_formas(formas, presupuesto, presupuesto_casco, celdas=30, area_tri=No
     for f in formas:                      # láminas finas: rejilla más fina...
         if hasattr(f, "celda_max"):
             celda = min(celda, f.celda_max())
+    if foco:                              # rasgos pequeños (cara): rejilla más fina
+        celda = min(celda, ext / 60)
     celda = max(celda, ext / 160)         # ...con tope (banda estrecha: el coste crece con el área)
     verts, tris = surface_nets(formas, celda)
     if area_tri:
@@ -847,14 +974,14 @@ def mallar_formas(formas, presupuesto, presupuesto_casco, celdas=30, area_tri=No
         objetivo = max(min(48, presupuesto), int(area / area_tri))
         presupuesto = min(presupuesto, objetivo)
         presupuesto_casco = min(presupuesto_casco, max(24, int(objetivo * fraccion_casco)))
-    s = Simplificador(verts, tris, formas)
+    s = Simplificador(verts, tris, formas, foco=foco)
     s.reducir(presupuesto)
     if s.nf > presupuesto * 1.05:
         # Láminas finas e inclinadas: los colapsos con reproyección voltean la
         # cara opuesta y se atasca. Segundo intento sin reproyectar y con una
         # tolerancia de volteo más laxa; al final se reproyecta todo.
         v2, t2 = s.malla()
-        s = Simplificador(v2, t2, None, umbral_volteo=-0.2)
+        s = Simplificador(v2, t2, None, umbral_volteo=-0.2, foco=foco)
         s.reducir(presupuesto)
         s.p = [proyectar(formas, p, 3) for p in s.p]
         s.formas = formas
@@ -889,7 +1016,7 @@ def _extension(malla):
 
 
 def pieza(elementos, pintura, presupuesto, presupuesto_casco, elementos_casco, ocluyentes=(),
-          area_tri=None):
+          area_tri=None, foco=None):
     """Une las formas SDF (malladas juntas), los ojos y las mallas explícitas de
     una pieza. `ocluyentes` = funciones SDF (p -> d) del resto del animal, en
     las mismas coordenadas, para la oclusión ambiental. Devuelve un dict con:
@@ -924,7 +1051,7 @@ def pieza(elementos, pintura, presupuesto, presupuesto_casco, elementos_casco, o
         # nunca por encima del presupuesto de la pieza (mínimo práctico 24)
         pres = max(min(24, presupuesto), presupuesto - gastado)
         pres_c = max(min(16, presupuesto_casco), presupuesto_casco - contar(explicitas_casco))
-        (mv, mt), (hv, ht) = mallar_formas(formas, pres, pres_c, area_tri=area_tri)
+        (mv, mt), (hv, ht) = mallar_formas(formas, pres, pres_c, area_tri=area_tri, foco=foco)
         v = []
         for p in mv:
             n = gradiente(formas, p)

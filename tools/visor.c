@@ -18,9 +18,11 @@
 
 static int CW = 240, CH = 200;  /* tamaño de cada celda (VISOR_CELDA=ancho) */
 static float s_zoom = 1.0f;     /* VISOR_ZOOM: >1 acerca (recorta lo que no cabe) */
+static int s_head_view = 0;     /* VISOR_CABEZA=1: primer plano de la cabeza */
 #define MAX_ID 256
 
 static int W, H;
+static int s_clip[4];           /* celda actual: nada pinta fuera de ella */
 static unsigned char *img;
 static float *zb;
 static Mesh s_mesh[MAX_ID];
@@ -66,10 +68,10 @@ typedef struct { float x, y, z; float r, g, b; float u, v; } Vp;  /* vértice pr
 static void triangulo(const Vp *p, const Mesh *tex, int negro) {
     float d = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[2].x - p[0].x) * (p[1].y - p[0].y);
     if (fabsf(d) < 1e-9f) return;
-    int x0 = (int)fmaxf(0, floorf(fminf(p[0].x, fminf(p[1].x, p[2].x))));
-    int x1 = (int)fminf(W - 1, ceilf(fmaxf(p[0].x, fmaxf(p[1].x, p[2].x))));
-    int y0 = (int)fmaxf(0, floorf(fminf(p[0].y, fminf(p[1].y, p[2].y))));
-    int y1 = (int)fminf(H - 1, ceilf(fmaxf(p[0].y, fmaxf(p[1].y, p[2].y))));
+    int x0 = (int)fmaxf(s_clip[0], floorf(fminf(p[0].x, fminf(p[1].x, p[2].x))));
+    int x1 = (int)fminf(s_clip[1], ceilf(fmaxf(p[0].x, fmaxf(p[1].x, p[2].x))));
+    int y0 = (int)fmaxf(s_clip[2], floorf(fminf(p[0].y, fminf(p[1].y, p[2].y))));
+    int y1 = (int)fminf(s_clip[3], ceilf(fmaxf(p[0].y, fmaxf(p[1].y, p[2].y))));
     int tw = tex ? 1 << tex->hdr->tex_log2w : 1, th = tex ? 1 << tex->hdr->tex_log2h : 1;
     for (int y = y0; y <= y1; y++) {
         for (int x = x0; x <= x1; x++) {
@@ -143,6 +145,25 @@ static void dibujar(const Montaje *m, int cx0, int cy0, float rot, float tpose) 
     Cam c = { cosf(rot), sinf(rot), cosf(0.35f), sinf(0.35f),
               montaje_escala_lado(m, 1.0f) * 0.62f * (float)CW * s_zoom, (float)cx0, (float)cy0,
               0.5f * (m->max[1] - m->min[1]) };
+    if (s_head_view) {
+        for (int i = 0; i < m->n; i++) {
+            const PiezaMontada *pz = &m->pieza[i];
+            if (pz->parte != 0) continue;               /* PARTE_CABEZA */
+            const MeshParte *pt = &pz->mesh->hdr->parte[0];
+            float ext = 0.01f, mid[3], w[3];
+            for (int k = 0; k < 3; k++) {
+                mid[k] = 0.5f * (pt->min[k] + pt->max[k]);
+                ext = fmaxf(ext, pt->max[k] - pt->min[k]);
+            }
+            for (int r = 0; r < 3; r++)
+                w[r] = pose[i].m[r][0] * mid[0] + pose[i].m[r][1] * mid[1] + pose[i].m[r][2] * mid[2] + pose[i].m[r][3];
+            c.esc = 0.62f * (float)CW * s_zoom / ext;
+            Vp o;
+            proyectar(&c, w, &o);
+            c.cx0 += (float)cx0 - o.x;
+            c.cy0 += (float)cy0 - o.y;
+        }
+    }
     float L[3], R[3];
     float ln = sqrtf(LUZ[0] * LUZ[0] + LUZ[1] * LUZ[1] + LUZ[2] * LUZ[2]);
     float rn = sqrtf(RELL[0] * RELL[0] + RELL[1] * RELL[1] + RELL[2] * RELL[2]);
@@ -203,6 +224,7 @@ int main(int argc, char **argv) {
     }
     const char *zoom = getenv("VISOR_ZOOM");
     if (zoom && atof(zoom) > 0) s_zoom = (float)atof(zoom);
+    s_head_view = getenv("VISOR_CABEZA") != NULL;
     const char *celda = getenv("VISOR_CELDA");
     if (celda && atoi(celda) >= 64) { CW = atoi(celda); CH = CW * 5 / 6; }
     const char *salida = argv[1];
@@ -232,6 +254,8 @@ int main(int argc, char **argv) {
                montaje_triangulos(&m), montaje_triangulos_casco(&m));
         const char *arroba = strchr(argv[i + 4], '@');
         float giro = arroba ? (float)atof(arroba + 1) : rot;
+        s_clip[0] = (i % cols) * CW; s_clip[1] = s_clip[0] + CW - 1;
+        s_clip[2] = (i / cols) * CH; s_clip[3] = s_clip[2] + CH - 1;
         dibujar(&m, (i % cols) * CW + CW / 2, (i / cols) * CH + CH / 2, giro, tpose);
     }
     FILE *o = fopen(salida, "wb");

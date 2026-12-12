@@ -2,7 +2,7 @@
 # visor.sh — Hoja de contactos de modelos en PC (sin PSP), con el mismo montaje
 # y una imitación del render de la PSP (luz, textura T8, culling, contorno).
 #
-#   tools/visor.sh [-o salida.png] [-c columnas] [-r giro_rad] [-t pose_s] [-g celda_px] [-z zoom] criatura...
+#   tools/visor.sh [-o salida.png] [-c columnas] [-r giro_rad] [-t pose_s] [-g celda_px] [-z zoom] [-p] criatura...
 #   criatura = id (animal completo) o "cab,tor,pat,col,ext" (ids por ranura, 0 = vacía)
 #
 # Ejemplos:
@@ -10,6 +10,7 @@
 #   tools/visor.sh -r -0.9 27,1,26,1,1 2,20,7,26,27     # fusiones
 #   tools/visor.sh -g 480 -c 2 45@0 45@-0.7              # perfil + 3/4 en una hoja
 # Giros: 0 = perfil, -0.7 = 3/4 delantero, -1.57 = de frente, 1.57 = por detrás.
+# -p = primer plano de la cabeza (para revisar caras; el león, p. ej., -p 1@0 1@-0.75 1@-1.57).
 # Requiere: cc (gcc del host) y ffmpeg.
 set -euo pipefail
 
@@ -20,7 +21,7 @@ OUT="build/visor.png"
 COLS=5
 ROT=0.75
 TPOSE=0
-while getopts "o:c:r:t:g:z:" opt; do
+while getopts "o:c:r:t:g:z:p" opt; do
     case "$opt" in
         o) OUT="$OPTARG" ;;
         c) COLS="$OPTARG" ;;
@@ -28,6 +29,7 @@ while getopts "o:c:r:t:g:z:" opt; do
         t) TPOSE="$OPTARG" ;;
         g) export VISOR_CELDA="$OPTARG" ;;
         z) export VISOR_ZOOM="$OPTARG" ;;
+        p) export VISOR_CABEZA=1 ;;
         *) exit 1 ;;
     esac
 done
