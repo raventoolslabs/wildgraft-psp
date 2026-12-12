@@ -1,41 +1,73 @@
 /* title_scene.c — Pantalla inicial, variante "cinemática" (mock 1c): fondo
  * teal-negro con panel diagonal de borde lima, logo de la quimera a la derecha y
- * menú vertical con barra de selección diagonal. Lógica de menú con ítems
- * bloqueados (aún no implementados). */
+ * menú vertical con barra de selección diagonal. */
 #include "title_scene.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
 #include "../psp/ui_palette.h"
 #include <pspctrl.h>
+#include <stdio.h>
 
-/* Menú: num + etiqueta (MAYÚSCULAS) + destino + bloqueado. Solo los no
- * bloqueados se pueden seleccionar; el cursor arranca en el primero útil. */
-static const struct { const char *num, *label; SceneId target; int bloqueado; } MENU[] = {
-    { "01", "INICIAR PARTIDA",    SCENE_BATTLE_SELECT, 0 },  /* TODO: combate de prueba, no la partida real */
-    { "02", "CARGAR PARTIDA",     SCENE_STAY,       1 },
-    { "03", "LABORATORIO DE ADN", SCENE_LAB,        0 },
-    { "04", "BESTIARIO",          SCENE_BESTIARIO,  0 },
-    { "05", "SALIR",              SCENE_QUIT,       0 },
+/* Menú: num + etiqueta (MAYÚSCULAS) + destino. Los bloqueados (ver
+ * locked) no se pueden seleccionar. */
+static const struct { const char *num, *label; SceneId target; } MENU[] = {
+    { "01", "INICIAR PARTIDA",    SCENE_HERO_SELECT },
+    { "02", "CARGAR PARTIDA",     SCENE_LEVEL },
+    { "03", "LABORATORIO DE ADN", SCENE_LAB },
+    { "04", "BESTIARIO",          SCENE_BESTIARIO },
+    { "05", "SALIR",              SCENE_QUIT },
 };
 #define MENU_N ((int)(sizeof(MENU) / sizeof(MENU[0])))
+enum { ITEM_NEW = 0, ITEM_LOAD };
+
+static int locked(const TitleScene *s, int i) {
+    if (i == ITEM_NEW) return !s->app->level_ok;
+    return i == ITEM_LOAD && !s->app->progress_ok;
+}
 
 void title_scene_init(TitleScene *s, AppContext *app) {
     s->app = app;
-    s->sel = 0;        /* "Iniciar partida" */
+    s->sel = app->progress_ok ? ITEM_LOAD : ITEM_NEW;
+    while (locked(s, s->sel)) s->sel++;
+    s->confirm = 0;
     s->t = 0.0f;
 }
 
 SceneId title_scene_update(TitleScene *s, const WgInput *in, float dt) {
+    if (s->confirm) {
+        if (in->pressed & PSP_CTRL_CROSS) return MENU[ITEM_NEW].target;
+        if (in->pressed & PSP_CTRL_CIRCLE) s->confirm = 0;
+        return SCENE_STAY;
+    }
     if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_LEFT))
-        do { s->sel = (s->sel + MENU_N - 1) % MENU_N; } while (MENU[s->sel].bloqueado);
+        do { s->sel = (s->sel + MENU_N - 1) % MENU_N; } while (locked(s, s->sel));
     if (in->pressed & (PSP_CTRL_DOWN | PSP_CTRL_RIGHT))
-        do { s->sel = (s->sel + 1) % MENU_N; } while (MENU[s->sel].bloqueado);
-    if ((in->pressed & (PSP_CTRL_CROSS | PSP_CTRL_START)) && !MENU[s->sel].bloqueado)
-        return MENU[s->sel].target;
+        do { s->sel = (s->sel + 1) % MENU_N; } while (locked(s, s->sel));
+    if (in->pressed & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
+        if (s->sel != ITEM_NEW || !s->app->progress_ok) return MENU[s->sel].target;
+        s->confirm = 1;
+    }
 
     s->t += dt;
     return SCENE_STAY;
+}
+
+static void draw_confirm(const TitleScene *s) {
+    const int pw = 320, ph = 104, px = (480 - pw) / 2, py = (272 - ph) / 2;
+    const char *title = "YA HAY UNA PARTIDA GUARDADA", *warn = "Si empiezas otra, se perdera.";
+    char buf[64];
+    wg_ui_rect(0, 0, 480, 272, WG_COL_OVERLAY);
+    wg_ui_rect(px, py, pw, ph, 0xff1d1a0b);
+    wg_ui_border(px, py, pw, ph, 2, WG_COL_NARANJA);
+    wg_text_draw_scaled(px + (pw - wg_text_width(title, 0.7f)) / 2, py + 12, WG_COL_NARANJA, title, 0.7f);
+    snprintf(buf, sizeof buf, "%s - Nivel %d", WG_HERO_NAME[s->app->progress.hero], s->app->progress.level);
+    wg_text_draw_scaled(px + (pw - wg_text_width(buf, 1.0f)) / 2, py + 28, WG_COL_TEXTO, buf, 1.0f);
+    wg_text_draw_scaled(px + (pw - wg_text_width(warn, 0.7f)) / 2, py + 50, WG_COL_APAGADO, warn, 0.7f);
+    int hx = px + (pw - wg_ui_pista_ancho(WG_BOTON_CRUZ, "Empezar otra", 1.0f) - 12
+                   - wg_ui_pista_ancho(WG_BOTON_CIRCULO, "Cancelar", 1.0f)) / 2;
+    wg_ui_pista(&hx, py + 76, WG_BOTON_CRUZ, "Empezar otra", WG_COL_APAGADO, 1.0f);
+    wg_ui_pista(&hx, py + 76, WG_BOTON_CIRCULO, "Cancelar", WG_COL_APAGADO, 1.0f);
 }
 
 /* x de la diagonal divisoria a la altura y (de 216 arriba a 180 abajo). Todo lo
@@ -66,7 +98,7 @@ void title_scene_render(TitleScene *s, float fps) {
     for (int i = 0; i < MENU_N; i++) {
         int y = y0 + i * dy;
         int sel = (i == s->sel);
-        int bloq = MENU[i].bloqueado;
+        int bloq = locked(s, i);
 
         if (sel) {
             /* Barra de selección con el canto derecho PARALELO a la diagonal,
@@ -87,6 +119,8 @@ void title_scene_render(TitleScene *s, float fps) {
     wg_ui_pista(&hx, 250, WG_BOTON_CRUZ, "Seleccionar", WG_COL_APAGADO, 1.0f);
     const char *ver = "V 1.0";
     wg_text_draw(480 - wg_text_width(ver, 1.0f) - 12, 250, WG_COL_TENUE, ver);
+
+    if (s->confirm) draw_confirm(s);
 
     wg_gfx_finish();
     wg_gfx_present();

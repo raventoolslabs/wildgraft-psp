@@ -65,16 +65,12 @@ void save_random(Rng *r, const Dataset *bestiario, Guardado *out) {
     out->donante_b = (uint16_t)(n > 1 ? (out->donante_a + rng_range(r, 1, n - 1)) % n : 0);
     const Criatura *a = (const Criatura *)dataset_record(bestiario, out->donante_a);
     const Criatura *b = (const Criatura *)dataset_record(bestiario, out->donante_b);
-    /* Se repite hasta que aporten los dos: si no, saldría un animal puro. Siempre
-     * es posible: cabeza, torso y patas las tienen todos. */
-    unsigned int used;
-    do {
-        used = 0;
-        for (int p = 0; p < WG_NUM_PARTES; p++) {
-            int opts = fusion_slot_options(a, b, p);
-            out->pick[p] = (uint8_t)(opts == 3 ? rng_range(r, 0, 1)
-                                   : opts == 1 ? 0 : opts == 2 ? 1 : WG_PICK_NONE);
-            used |= 1u << out->pick[p];
-        }
-    } while (n > 1 && (used & 3u) != 3u);
+    for (int p = 0; p < WG_NUM_PARTES; p++) {
+        int opts = fusion_slot_options(a, b, p);
+        out->pick[p] = (uint8_t)(opts == 3 ? rng_range(r, 0, 1)
+                               : opts == 1 ? 0 : opts == 2 ? 1 : WG_PICK_NONE);
+    }
+    /* Cabeza y torso (los tienen todos) de donantes distintos: con los dos del
+     * mismo, la fusión se ve y se llama como un animal puro. */
+    out->pick[PARTE_CABEZA] = (uint8_t)!out->pick[PARTE_TORSO];
 }

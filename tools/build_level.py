@@ -8,6 +8,7 @@
 
 Uso: python3 tools/build_level.py   (necesita ffmpeg para leer los PNG)
 """
+import shutil
 import struct
 import subprocess
 import sys
@@ -21,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LEVELS = ["reserva_norte"]
 MAP_W, MAP_H, STRIP_W = 960, 544, 512
 
-# Deben coincidir con src/scene/level_scene.c y hero_select_scene.c (WG_SPR_*).
+# Deben coincidir con src/scene/app.h (WG_SPR_*).
 ATLAS, CELL_W, CELL_H, FIG_H = 256, 40, 52, 50
 WHO = ["gina", "brian"]
 DIRS = ["up", "down", "left", "right"]
@@ -142,6 +143,9 @@ def preview(atlas, path):
 
 
 if __name__ == "__main__":
+    if not shutil.which("ffmpeg"):
+        sys.exit("AVISO: sin ffmpeg no se regeneran las texturas del nivel (se usan las del repo)"
+                 if not (ROOT / "assets/sprites.raw").exists() else 0)
     for level in LEVELS:
         build_map(level)
     sheet = build_sprites()

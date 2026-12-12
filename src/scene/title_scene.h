@@ -10,6 +10,7 @@
 typedef struct {
     AppContext *app;
     int   sel;        /* opción de menú seleccionada */
+    int   confirm;    /* preguntando si se sobrescribe la partida */
     float t;          /* tiempo (parpadeo del cursor, etc.) */
 } TitleScene;
 

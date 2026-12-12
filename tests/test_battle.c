@@ -189,11 +189,9 @@ int main(void) {
             Fusion f[2];
             for (int s = 0; s < 2; s++) {
                 save_random(&r, &best, &g[s]);
-                unsigned int used = 0;
-                for (int q = 0; q < WG_NUM_PARTES; q++) used |= 1u << g[s].pick[q];
-                if ((used & 3u) != 3u) ok = 0;   /* aportan los dos donantes */
                 const Criatura *d[WG_NUM_PARTES];
-                if (g[s].donante_a == g[s].donante_b || g[s].donante_b >= best.count ||
+                if (g[s].pick[PARTE_CABEZA] == g[s].pick[PARTE_TORSO] ||
+                    g[s].donante_a == g[s].donante_b || g[s].donante_b >= best.count ||
                     g[s].pick[PARTE_TORSO] == WG_PICK_NONE ||
                     g[s].pick[PARTE_CABEZA] == WG_PICK_NONE ||
                     save_donors(&g[s], &best, d) != 0 || fusionar(d, &f[s]) != 0) ok = 0;

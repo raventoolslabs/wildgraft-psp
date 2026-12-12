@@ -57,8 +57,8 @@ int  save_donors(const Guardado *g, const Dataset *bestiario,
                  const Criatura *out[WG_NUM_PARTES]);
 
 /* Reparto al azar: dos donantes distintos y, en cada ranura, uno de los que
- * tienen esa parte (vacía solo si ninguno la tiene). Los dos aportan alguna.
- * Sin nombre. */
+ * tienen esa parte (vacía solo si ninguno la tiene). La cabeza y el
+ * torso son siempre de donantes distintos. Sin nombre. */
 void save_random(Rng *r, const Dataset *bestiario, Guardado *out);
 
 #endif /* WG_SAVES_H */
