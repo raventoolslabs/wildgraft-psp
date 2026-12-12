@@ -170,7 +170,7 @@ Capa(region, col, borde=0.04, fuerza=1.0)
     deban quedar nítidas. Si tapan una marca, sube la fuerza de la marca.
 - **Dibujo propio de una especie**: vale cualquier objeto con `aplicar(p, rgb)`, definido
   dentro de la función de la bestia (p. ej. `Estrias` en `tortuga_caiman()`: estrías y
-  anillos por escudo). Usa `abs(p[2])` para que sea simétrico.
+  anillos por escudo; `Pliegues` en `rata_topo()`: arrugas de piel suelta). Usa `abs(p[2])` para que sea simétrico.
 - `borde_ojo(c, r, col, alto, fuerza)`: contorno oscuro con los mismos `c` y `r` que
   `ojos()`. Ponlo antes del pelaje.
 - El atlas es de 256×256 para todo el modelo: resuelve marcas de ~0,02 de ancho
