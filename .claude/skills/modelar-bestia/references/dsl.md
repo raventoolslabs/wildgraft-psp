@@ -36,7 +36,7 @@ Se registra en `MODELOS = {"Fénec": fenec, ...}` (por el nombre de la columna `
 aleatoriedad sin semilla fija ni estado global.
 
 Imports disponibles en `build_model.py`: `math`, `E, C, B, L, tubo, ojos, Elip,
-Cono, Caja, Lamina, cadena, elip_entre, Capa, Plano, Moteado, add, sub, mul, dot, cross, norm, aclarar,
+Cono, Caja, Lamina, cadena, elip_entre, Capa, Plano, Moteado, Pelaje, Escamas, Plumas, add, sub, mul, dot, cross, norm, aclarar,
 oscurecer, mezclar`, y los helpers `vientre(y, col, borde)` /
 `lomo(y, col, borde, fuerza)`. El resto de `tools/modelado.py`, vía `M.`.
 
@@ -152,13 +152,47 @@ Capa(region, col, borde=0.04, fuerza=1.0)
 - `Moteado(escala=0.08, fuerza=0.15, col=None, region=None)`: ruido 3D que rompe
   el color plano (aclara/oscurece; con `col`, tiende hacia ese color). Ponlo al
   final de la lista. Fuerzas de 0,06 (piel lisa) a 0,18 (pelaje, quitina).
+- **Pelo, escamas y plumas** (sustituyen al `Moteado` final; admiten `region`):
+  - `Pelaje(dir, largo=0.16, ancho=0.035, fuerza=0.2, centro=None)`: mechones hacia
+    `dir`. Con `centro` salen radiales desde ese punto (melena, tórax de abeja); usa
+    entonces `largo` de 0,5–0,9 o quedan manchas. En `patas`, `dir=(0, -1, 0)`.
+  - `Escamas(tam=0.06, fuerza=0.5, junta=None, irregular=0.5)`: placas con junta
+    oscura. `irregular=0.9` da piel verrugosa (pez piedra).
+  - `Plumas(dir, tam=(largo, ancho), fuerza, borde, centro, radio)` en cuerpos; con
+    `lat=` (eje transversal) en alas y colas planas. Un `largo` de 0,5 da plumas de
+    vuelo. `borde` algo más claro que el plumaje si este es oscuro. En `ave()`, las
+    alas ya tienen receta: `g["plumas_ala"](borde, fuerza)`.
+  - Fuerzas: pelo 0,14–0,2 en tonos claros y 0,24–0,36 en oscuros; escamas 0,25
+    (quitina)–0,5; plumas 0,28 en blanco y 0,6–0,8 en oscuro. En la cara, menos que en el cuerpo
+    y con `region` para dejar limpio el hocico.
+  - Detalle mínimo ~0,035: más fino parpadea al girar (no hay mipmaps).
+  - Van **después** de las `Capa` de color, pero **antes** de bandas o juntas que
+    deban quedar nítidas. Si tapan una marca, sube la fuerza de la marca.
+- **Dibujo propio de una especie**: vale cualquier objeto con `aplicar(p, rgb)`, definido
+  dentro de la función de la bestia (p. ej. `Estrias` en `tortuga_caiman()`: estrías y
+  anillos por escudo; `Pliegues` en `rata_topo()`: arrugas de piel suelta). Los que sirven para
+  varias están a nivel de módulo en `build_model.py`: `Barras` (plumaje barrado), `Placas` (escudos
+  ventrales, bandas de coraza), `Radios` (aletas en abanico) y `Pecas`.
+  Dos superficies de una pieza SDF que miran al mismo eje (maxilar y mandíbula) comparten carta y se
+  manchan: haz una de ellas malla explícita (`tubo`), como en `delfin()`. Un animal negro se pierde sobre los fondos
+  oscuros: base gris pizarra y brillo pintado por zonas, como en `escorpion()`. Usa `abs(p[2])` para que sea simétrico.
+- `borde_ojo(c, r, col, alto, fuerza)`: contorno oscuro con los mismos `c` y `r` que
+  `ojos()`. Ponlo antes del pelaje.
 - El atlas es de 256×256 para todo el modelo: resuelve marcas de ~0,02 de ancho
   (branquias, boca, bandas finas).
+- **Cartas compartidas**: las superficies SDF de una pieza que miran hacia el mismo
+  eje comparten carta aunque estén a distinta profundidad, y pinta la primera. Si
+  asoma un color que no toca (la garganta del león en el mentón), pinta esa franja a
+  cualquier profundidad: una `Capa` muy larga en ese eje. Por lo mismo, un ruido
+  nuevo debe ser simétrico en Z (`_simetrico()`), o deja parches en los costados.
 - **Envés de una lámina inclinada** (aleta pectoral, ala): `vientre()` no sirve,
   porque el plano horizontal corta también la cara de arriba. Pinta con un
   `Plano` que pase por la propia lámina y cuya normal sea la de su cara
   superior: `Capa(Plano(punto_de_la_aleta, normal_cara_superior), "f0f0f0", 0.005)`
   colorea solo la cara de abajo (el grosor de la lámina queda a cada lado).
+- **Alas en diagonal**: modélalas casi verticales (inclinadas, la rejilla las escalona y
+  no se simplifican) y añade `giro_extra=(abre, atras)` en grados: se giran en torno a
+  `lado` después de mallar y pintar. `ave()` ya pone (30, 20).
 - La **oclusión ambiental** se calcula sola con el SDF de todo el animal y va en
   el color de vértice: no hace falta pintar sombras en pliegues.
 
@@ -219,6 +253,18 @@ ojos). Es normal que un detalle pequeño no tenga contorno.
 
 El test global: 2 animales ≤ 5.000 tris y la peor fusión posible ≤ 3.000
 (incluido el contorno).
+
+### Más detalle donde importa (opcional)
+
+Claves del dict de la bestia, ejemplo completo en `leon()`:
+
+- `foco=dict(cabeza=(Elip(...), 10.0))`: reparte los triángulos de la pieza a favor de
+  esa región (peso 8–12) y afina su rejilla. Es lo primero que hay que probar si una
+  melena u otra masa grande deja la cara deformada: no gasta triángulos. La región
+  debe abarcar también las orejas.
+- `presupuesto=dict(cabeza=(400, 220))`: tope propio (malla, casco), o solo la malla.
+  Úsalo si el foco no basta. El casco con pocos triángulos asoma como astillas negras
+  en orejas y pliegues. `test_montaje` vigila los topes globales.
 
 ## 10. Ejemplo comentado (fénec)
 

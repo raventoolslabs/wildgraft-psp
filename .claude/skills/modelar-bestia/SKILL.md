@@ -97,7 +97,7 @@ En `tools/build_model.py`, junto a las demás bestias a mano:
    así su caché es independiente. Si creas una plantilla compartida (como
    `ave()`), añádela a la lista `aux` de `_clave()`; una función nueva en el nivel
    superior del fichero cambia el "código común" y obliga a regenerar todos los
-   modelos (unos 25 s; no es grave, pero evítalo si no hace falta). Registrar el
+   modelos (1–2 min; no es grave, pero evítalo si no hace falta). Registrar el
    animal en `MODELOS` no invalida a los demás.
 
 ### 4. Generar
@@ -122,8 +122,9 @@ continúa el cuerpo sobresale, hay escalón (con cuellos que suben puede ser
 normal). La hoja da perfil, 3/4, frente y detrás en una sola imagen: lo que oculta
 un ángulo lo enseña otro (orejas que atraviesan la cabeza, patas que salen del
 vientre, aletas al revés). Usa `Read` sobre el PNG. Una pose animada (`-t 1.3`)
-basta en la última vuelta. Para revisar un detalle (pies, ojos, dientes) acerca
-con `-z 2` (o 3) en vez de recortar imágenes. Ver "Ritmo" arriba: ~3 vueltas.
+basta en la última vuelta. **La cara se revisa siempre aparte**, con `-p` (primer plano de
+la cabeza): `tools/visor.sh -p -g 400 -c 3 <id>@0 <id>@-0.75 <id>@-1.45`. Para otros detalles
+acerca con `-z 2` (o 3) en vez de recortar imágenes. Ver "Ritmo" arriba: ~3 vueltas.
 Si tienes referencia, el visor a `-r 0` (perfil) se superpone con la silueta que
 da `tools/referencia.py --silueta` para cotejar proporciones.
 
@@ -176,6 +177,10 @@ y envía `PSP_CTRL_START` (ver el ejemplo en el propio script). Lee el PNG.
   las capturas (rutas completas). No hagas commit salvo que lo pida.
 
 ## Lo que más falla (y por qué)
+- **La cara no convence**: casi siempre es la forma del hocico o falta de triángulos, no
+  la pintura. Ver "La cara" en `references/realismo.md` y `foco` en `references/dsl.md` §9.
+- **Parches de bordes rectos o un color que no toca**: cartas de textura compartidas; ver
+  "Cartas compartidas" en `references/dsl.md` §6.
 - **La pata no va en coordenadas absolutas.** `pata` es UNA pata en local
   (origen = cadera, +Z hacia fuera, -Y hacia el suelo); el montaje la replica y la
   refleja. Si la modelas en su sitio del cuerpo, aparece desplazada.
