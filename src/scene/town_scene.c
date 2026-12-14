@@ -149,6 +149,16 @@ static SceneId talk_update(TownScene *s, const WgInput *in) {
     return SCENE_STAY;
 }
 
+/* Segundos que tarda el rival en llegar a la salida de su fila al irse hacia
+ * la izquierda (-1 si no hay salida): ahí suena la puerta, como al cruzarla tú. */
+static float rival_exit_time(const TownScene *s) {
+    const TownNpc *n = &s->app->town.npcs[s->rival];
+    const LevelMap *m = &s->app->town.maps[place(s)->zone];
+    for (int x = n->x; x >= 0; x--)
+        if (level_is_exit(m, x, n->y)) return (float)(n->x - x) * LEAVE_STEP;
+    return -1.0f;
+}
+
 static void healer_update(TownScene *s, const WgInput *in) {
     if (in->pressed & PSP_CTRL_CROSS) {
         s->phase = s->healer == HEALER_ASK ? TOWN_GLOW : TOWN_WALK;
@@ -183,10 +193,13 @@ SceneId town_scene_update(TownScene *s, const WgInput *in, float dt) {
             s->healer = HEALER_DONE;
         }
         break;
-    case TOWN_LEAVE:
+    case TOWN_LEAVE: {
+        float door = rival_exit_time(s), prev = s->timer;
         s->timer += dt;
+        if (door >= 0.0f && prev < door && s->timer >= door) wg_sfx_play(WG_SFX_DOOR);
         if (s->timer >= (app->town.npcs[s->rival].x + 2) * LEAVE_STEP) s->phase = TOWN_WALK;
         break;
+    }
     case TOWN_MENU:
         if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN)) { s->menu_sel ^= 1; wg_sfx_play(WG_SFX_CURSOR); }
         if ((in->pressed & PSP_CTRL_CROSS) && s->menu_sel == 1) {
