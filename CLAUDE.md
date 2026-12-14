@@ -115,7 +115,7 @@ tools/
   build_level.py      mapa y sprites PNG -> assets/levels/<nivel>.raw, sprites.raw, portraits.raw, npcs.raw, doctors.raw y starters.raw (T8)
   draw_levels.py      dibuja los PNG de Isla Coral y el Telar, y las 5 especies de las cápsulas
   draw_tickets.py     dibuja los PNG de la entrada y la taquilla de la reserva
-  draw_sceneries.py   dibuja los 8 escenarios de combate (data/escenarios/<id>.png y su capa delantera <id>_delante.png)
+  draw_sceneries.py   dibuja los 8 escenarios de combate (data/escenarios/<id>.png)
   draw_doctors.py     sprites de los 10 doctores (5 diseños x 2), la taquillera y el guía
   draw_npcs.py        sprites de los vecinos a partir de los de los protagonistas
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
@@ -134,7 +134,7 @@ assets/sfx/           efectos en PCM mono (generados, van en el repo)
 assets/font.raw       textura de fuente 256x128 RGBA8888 (texto por GU)
 assets/font_small.raw fuente pequeña 5x7 nativa (generada por tools/build_font.py)
 assets/title.raw      logo del título 256x256 RGBA8888 (desde data/logo.png)
-assets/scenery/       escenarios de combate: CLUT + T8 512x256 y capa delantera T8 256x64, con swizzle (build_level.py)
+assets/scenery/       escenarios de combate: CLUT + T8 512x256 con swizzle (build_level.py)
 assets/ICON0.PNG      icono del EBOOT (generado desde data/logo.png)
 tests/                tests de lógica (gcc nativo)
 ```
@@ -182,7 +182,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
   - **Primera fusión:** dos iniciales distintas con al menos una parte de cada una (`fusion_uses_both`). Rehacerla sustituye la creación guardada en esa visita; si ya existía una idéntica, no se duplica.
 - **Escenario de combate:** lo decide la zona, con la clave `escenario` de `<mapa>.txt` (obligatoria): `bosque`, `sabana`, `costa`, `cumbres`, `cueva`, `glaciar`, `desierto` o `pantano`, en el orden de `SCENERY_*` (`level_map.h`). Contra un doctor se usa el de la reserva y contra el rival, el de la taquilla (`app_prepare_battle`). Hoy la reserva, su entrada y la taquilla son `bosque`.
   - Fondo de 480×256 con el suelo pintado desde ~20°: el rival pisa un claro con los pies en y=120, y la tuya, el primer plano en y=204 (sube hasta que asome el 70 % sobre el panel de ataques). La cámara del combate se inclina lo mismo (`wg_gfx_draw_montaje_en_suelo`, `CAM_PITCH`).
-  - La capa delantera (matas, juncos, nieve; la costa y la cueva no llevan) se dibuja en (224,96) tras el rival y tapa la base de sus patas. Si se mueven esas filas, hay que cambiarlas también en `draw_sceneries.py` (`RIVAL`, `PLAYER`, `FRONT`).
+  - Nada se dibuja encima del rival: las matas, la nieve o la arena de su claro van pintadas en el fondo, por detrás, y tu panel de estado empieza bajo su caja. Si se mueven las filas de los pies, hay que cambiarlas también en `draw_sceneries.py` (`RIVAL`, `PLAYER`).
 - **Rejilla** (`<mapa>.txt`): `T` árbol, `P` palmera, `W` agua, `R` roca, `B` edificio, `O` objeto o mostrador (se habla por encima), `M` máquina, `H` cápsula de curación, `D` puerta, `E` salida, `S` entrada (paso al mapa anterior); suelo `.fg:s=` (`g`, hierba alta, ya no se usa). El PNG va a 32 px por casilla (máx. 960×544, se dibuja 1:1).
 - **Doctores** (`<nivel>_rivales.csv`, en orden de combate): sprite, nivel, experiencia y tramo del bestiario (`animal_min`–`animal_max`) del que tejen. Los de `obligatorio` = `si` (6) cortan el paso y abren la verja al vencerlos (`level_exit_open`); los otros 4 están en el camino mirando a lo largo de su fila y se les esquiva por la otra. `test_level` comprueba ambas cosas. Fusión al azar de dos animales distintos (cabeza y torso nunca del mismo, `save_random`); se repite el sorteo si resiste todos tus ataques de daño (`progress_draw_foe`). No se puede huir del combate. Vencidos, siguen en su sitio y no vuelven a combatir.
 - **Rival** (el otro protagonista, en la taquilla): nivel 4 y fusión antagónica (`save_counter`, determinista): ya sabe un ataque ×2 contra la tuya, no recibe ninguno ×2 y sus stats son las más parecidas. Al vencerlo se va por el torno, que sigue cerrado.

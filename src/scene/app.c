@@ -14,7 +14,7 @@
 /* Buffers de modelo preasignados, alineados a 16 B (la GPU los lee directo). */
 static unsigned char __attribute__((aligned(64))) s_model_buf[WG_MODEL_SLOTS][MODEL_BUF_SZ];
 
-#define SCENERY_BYTES (2 * WG_CLUT_BYTES + WG_SCENERY_W * WG_SCENERY_H + WG_FRONT_W * WG_FRONT_H)
+#define SCENERY_BYTES (WG_CLUT_BYTES + WG_SCENERY_W * WG_SCENERY_H)
 static unsigned char __attribute__((aligned(64))) s_scenery_buf[SCENERY_BYTES];
 
 /* Por SCENERY_*: nombre del fichero en assets/scenery/. */
@@ -312,14 +312,6 @@ void app_draw_scenery(const AppContext *app) {
     if (!raw) return;
     wg_sprite_t8(raw, raw + WG_CLUT_BYTES, WG_SCENERY_W, WG_SCENERY_H,
                  0, 0, WG_SCR_W, WG_SCENERY_H, 0, 0, 1);
-}
-
-void app_draw_scenery_front(const AppContext *app) {
-    const unsigned char *raw = (const unsigned char *)app->battle_scenery;
-    if (!raw) return;
-    raw += WG_CLUT_BYTES + WG_SCENERY_W * WG_SCENERY_H;
-    wg_sprite_t8(raw, raw + WG_CLUT_BYTES, WG_FRONT_W, WG_FRONT_H,
-                 0, 0, WG_FRONT_W, WG_FRONT_ROWS, WG_FRONT_X, WG_FRONT_Y, 1);
 }
 
 int app_prepare_battle(AppContext *app, int foe) {

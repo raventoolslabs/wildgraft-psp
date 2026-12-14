@@ -51,7 +51,7 @@
 #define RPX 8
 #define RPY 30
 #define PPX 302
-#define PPY 134
+#define PPY 136   /* bajo la caja del rival: no le tapa las patas */
 #define PW  170
 #define PH  38
 
@@ -608,19 +608,12 @@ void combat_scene_render(CombatScene *s, float fps) {
         for (int gy = 0; gy < 272; gy += 16) wg_ui_rect(0, gy, 480, 1, 0x0dc4d45f);
     }
 
-    /* PASE B (3D): el rival; luego la capa delantera, que tapa la base de sus patas,
-     * y tu bestia, que baja hasta la zona del menú. */
+    /* PASE B (3D): las dos bestias. La tuya baja hasta la zona del menú, que la tapa. */
     wg_gfx_resume_3d();
     if (s->mont_ok[1] && visible(s, WG_SIDE_RIVAL))
         wg_gfx_draw_montaje_en_suelo(&s->mont[1], R3X, R3Y, R3W, R3H, RIVAL_ROT, s->t + 0.7f,
                                      WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE, CAM_DIST,
                                      CAM_PITCH, RIVAL_FEET_Y, 0);
-    wg_gfx_scissor_full();
-    if (s->app->battle_scenery) {
-        wg_text_begin();
-        app_draw_scenery_front(s->app);
-        wg_gfx_resume_3d();
-    }
     if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
         wg_gfx_draw_montaje_en_suelo(&s->mont[0], P3X, P3Y, P3W, P3H, PLAYER_ROT, s->t,
                                      WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE, CAM_DIST,

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """draw_sceneries.py — Escenarios 2D del combate, pintados por código (480x256).
 
-  -> <salida>/<id>.png          (por defecto data/escenarios/), ya en <= 256 colores
-  -> <salida>/<id>_delante.png  capa delantera con transparencia (no la llevan todos)
+  -> <salida>/<id>.png   (por defecto data/escenarios/), ya en <= 256 colores
 
 Se pinta en color continuo (luz direccional, ruido fractal, perspectiva del
 suelo, bruma y reflejos) y al final se reduce a la paleta de la textura T8 con
@@ -12,8 +11,8 @@ Composición común (píxeles de PSP):
   - la meseta del rival, centrada en (354, 120): ahí pisa;
   - la de tu bestia, en (112, 204), casi toda bajo el panel de ataques;
   - desde y=174 lo tapa el panel: se pinta igual, sin detalle propio;
-  - la capa delantera (matas, juncos, nieve) se dibuja después de la bestia rival
-    y le tapa la base de las patas, para que no parezca que flota.
+  - matas, nieve o arena sobre el claro del rival, por detrás de él: lo asientan
+    en el suelo sin taparle nada.
 
 Después, build_level.py los convierte a assets/scenery/<id>.raw.
 
@@ -35,9 +34,7 @@ from modelado import cuantizar  # noqa: E402
 W, H = 480, 256
 RIVAL = (354, 120, 98, 14)       # centro x, fila de los pies, semiejes
 PLAYER = (112, 204, 196, 40)
-LIGHT = (-0.55, -0.62, 0.56)
-# Capa delantera: se dibuja después de la bestia rival y le tapa la base de las patas.
-FRONT = (224, 96, 256, 40)       # x, y, ancho, alto en pantalla     # luz desde arriba a la izquierda, algo de frente
+LIGHT = (-0.55, -0.62, 0.56)      # desde arriba a la izquierda, algo de frente
 
 
 # ------------------------------------------------------------------ ruido --
@@ -140,19 +137,8 @@ class Img:
             self.px[i] = (p[0] + c[0] * k, p[1] + c[1] * k, p[2] + c[2] * k)
 
 
-class Front:
-    """Capa delantera con transparencia (None = hueco), en coordenadas de pantalla."""
-    def __init__(self):
-        self.px = [None] * (FRONT[2] * FRONT[3])
-
-    def put(self, x, y, c, a=1.0):
-        x, y = int(x) - FRONT[0], int(y) - FRONT[1]
-        if 0 <= x < FRONT[2] and 0 <= y < FRONT[3] and a >= 0.5:
-            self.px[y * FRONT[2] + x] = c
-
-
-def front_tufts(fr, seed, dark, lit, n, h=(4, 9), lean=0.5, spot=None):
-    """Matas delante de los pies: su base, justo por delante de la fila del rival."""
+def patch_tufts(img, seed, dark, lit, n, h=(4, 9), lean=0.5, spot=None):
+    """Matas sobre el claro, con la base en torno a la fila de los pies del rival."""
     cx, cy, rx, ry = spot or RIVAL
     rnd = random.Random(seed)
     for _ in range(n):
@@ -166,12 +152,12 @@ def front_tufts(fr, seed, dark, lit, n, h=(4, 9), lean=0.5, spot=None):
             x0 = x + rnd.uniform(-2.5, 2.5)
             for j in range(int(hh)):
                 t = j / hh
-                fr.put(x0 + bend * j * t, base - j, mix(dark, lit, clamp(0.2 + t * 0.8 + rnd.uniform(-0.1, 0.1))))
+                img.put(int(x0 + bend * j * t), int(base - j), mix(dark, lit, clamp(0.2 + t * 0.8 + rnd.uniform(-0.1, 0.1))))
 
 
-def front_drift(fr, seed, dark, lit, depth=4.0, spot=None):
-    """Nieve o arena suelta justo delante de los pies: un cordón bajo, de cresta
-    irregular y del color del claro, que hunde un poco las patas."""
+def patch_drift(img, seed, dark, lit, depth=4.0, spot=None):
+    """Nieve o arena suelta en la fila de los pies: un cordón bajo, de cresta
+    irregular y del color del claro."""
     cx, cy, rx, ry = spot or RIVAL
     for x in range(int(cx - rx * 0.85), int(cx + rx * 0.85)):
         u = (x - cx) / (rx * 0.85)
@@ -181,7 +167,7 @@ def front_drift(fr, seed, dark, lit, depth=4.0, spot=None):
         for y in range(int(top), int(bottom)):
             t = (y - top) / max(1, bottom - top)
             c = mix(lit, dark, clamp(t * 0.5 + (vnoise(x * 0.9, y * 0.9 + seed) - 0.5) * 0.35))
-            fr.put(x, y, c)
+            img.put(x, y, c)
 
 
 # ------------------------------------------------------------------ capas --
@@ -421,21 +407,6 @@ def quantize(img):
                     for k in range(3):
                         q[k] += e[k] * f / 16
     return out
-
-
-def save_front(path, fr):
-    """PNG RGBA de la capa delantera (alfa 0/255), ya en <= 255 colores."""
-    w, h = FRONT[2], FRONT[3]
-    cols = [tuple(int(clamp(c) * 255 + 0.5) for c in p) for p in fr.px if p is not None]
-    palette, idx = cuantizar(cols, 255) if cols else ([], [])
-    it = iter(idx)
-    rgba = [(*palette[next(it)], 255) if p is not None else (0, 0, 0, 0) for p in fr.px]
-    raw = b"".join(b"\0" + bytes(v for p in rgba[y * w:(y + 1) * w] for v in p) for y in range(h))
-
-    def chunk(tag, data):
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-                     + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
 def save_png(path, px):
@@ -844,25 +815,22 @@ def pantano():
     return img
 
 
-def front_of(name):
-    fr = Front()
+def patch_details(img, name):
+    """Lo que asienta al rival en su claro; la costa y la cueva no llevan."""
     if name == "bosque":
-        front_tufts(fr, 101, hexc("#2c4a1e"), hexc("#9cc466"), 60, h=(4, 9))
+        patch_tufts(img, 101, hexc("#2c4a1e"), hexc("#9cc466"), 60, h=(4, 9))
     elif name == "sabana":
-        front_tufts(fr, 102, hexc("#7a5a28"), hexc("#f4dc90"), 70, h=(5, 12), lean=0.7)
+        patch_tufts(img, 102, hexc("#7a5a28"), hexc("#f4dc90"), 70, h=(5, 12), lean=0.7)
     elif name == "cumbres":
-        front_tufts(fr, 103, hexc("#3a4a2a"), hexc("#a4b46a"), 22, h=(3, 6))
+        patch_tufts(img, 103, hexc("#3a4a2a"), hexc("#a4b46a"), 22, h=(3, 6))
     elif name == "glaciar":
-        front_drift(fr, 104, hexc("#c8d8ea"), hexc("#f2f6fb"), depth=6)
-        front_tufts(fr, 108, hexc("#c4d4e4"), hexc("#ffffff"), 14, h=(2, 4), lean=0.2)
+        patch_drift(img, 104, hexc("#c8d8ea"), hexc("#f2f6fb"), depth=6)
+        patch_tufts(img, 108, hexc("#c4d4e4"), hexc("#ffffff"), 14, h=(2, 4), lean=0.2)
     elif name == "desierto":
-        front_drift(fr, 105, hexc("#b07a4c"), hexc("#f0c890"), depth=2.5)
-        front_tufts(fr, 106, hexc("#5a4a2a"), hexc("#a89a60"), 8, h=(3, 6), lean=0.9)
+        patch_drift(img, 105, hexc("#b07a4c"), hexc("#f0c890"), depth=2.5)
+        patch_tufts(img, 106, hexc("#5a4a2a"), hexc("#a89a60"), 8, h=(3, 6), lean=0.9)
     elif name == "pantano":
-        front_tufts(fr, 107, hexc("#2e3a1a"), hexc("#8a9a50"), 50, h=(4, 10))
-    else:
-        return None
-    return fr
+        patch_tufts(img, 107, hexc("#2e3a1a"), hexc("#8a9a50"), 50, h=(4, 10))
 
 
 DRAW = {"bosque": bosque, "sabana": sabana, "costa": costa, "cumbres": cumbres,
@@ -871,10 +839,9 @@ DRAW = {"bosque": bosque, "sabana": sabana, "costa": costa, "cumbres": cumbres,
 
 def render(job):
     name, out = job
-    save_png(out / f"{name}.png", quantize(DRAW[name]()))
-    fr = front_of(name)
-    if fr:
-        save_front(out / f"{name}_delante.png", fr)
+    img = DRAW[name]()
+    patch_details(img, name)
+    save_png(out / f"{name}.png", quantize(img))
     return name
 
 
