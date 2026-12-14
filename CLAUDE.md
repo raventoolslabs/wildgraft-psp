@@ -29,7 +29,7 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 - **Gráficos:** `sceGu` + `sceGum` (pipeline fijo, sin shaders). Prohibido OpenGL, PSPGL, SDL para render o motores externos.
 - **Entrada:** `sceCtrl`. **Audio:** `sceAudio`, música en streaming (`src/psp/audio.c`). **Ficheros:** `sceIo`/stdio en `ms0:/PSP/GAME/wildgraft/`.
 - **Otras libs del PSPSDK:** pspkernel, pspdisplay, psprtc, psppower, pspdebug (solo depuración).
-- **Herramientas de PC:** Python 3 en `tools/` (conversores de datos y assets), solo con la biblioteca estándar; `build_music.py` es la excepción (numpy y scipy).
+- **Herramientas de PC:** Python 3 en `tools/` (conversores de datos y assets), solo con la biblioteca estándar; la música (`build_music.py` y `music_*.py`) es la excepción (numpy y scipy).
 - **Tests:** gcc nativo, sin PSPSDK. La lógica del juego (`src/core/`) vive separada del código específico de PSP (`src/psp/`).
 
 ## Entorno: Windows + WSL2 (Debian/Ubuntu)
@@ -119,7 +119,7 @@ tools/
   draw_npcs.py        sprites de los vecinos a partir de los de los protagonistas
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
-  build_music.py      partitura y síntesis del tema de combate -> assets/music/battle.bin
+  build_music.py      genera assets/music/<pista>.bin; music_lib.py (síntesis y formato) y un music_<pista>.py por tema
   build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
   run.sh  log.sh  test.sh  screenshot.sh  psplink.sh  psp_lib.sh (PSP real por USB)
 data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
@@ -187,10 +187,18 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 
 ## Música
 
-- `tools/build_music.py` es la fuente de verdad: partitura (acordes, melodía, percusión) e instrumentos sintetizados, sin samples. `--wav f.wav` guarda una copia para escucharla en el PC.
+- **Pedir música o sonidos:** skill `.claude/skills/componer-musica/`. Se proponen **al menos 3 alternativas** en una página para escucharlas, salvo que se pida otra cosa, y se integra la elegida.
+- **Fuente de verdad:** `tools/music_<pista>.py`, con la partitura (acordes, melodía, percusión) e instrumentos sintetizados, sin samples. `tools/build_music.py [pista] [--wav carpeta]` genera los `.bin`; con `--wav`, también copias para escuchar en el PC.
+- **Pistas:**
+  - `battle`: re menor, 150 BPM, con intro.
+  - `explore`: «Vals del bosque», sol mayor, 3/4, 126 BPM, sin intro.
 - **Formato** (`src/core/adpcm.h`): IMA ADPCM estéreo a 44,1 kHz en bloques de 1536 muestras con su propio estado, 44 KB/s. El bucle vuelve del último bloque a `loop_start`, no al principio: el fichero repite los 4 primeros compases del bucle para saltar donde ya no queda cola de la intro. La longitud del bucle debe ser múltiplo del bloque.
 - **Reproductor** (`src/psp/audio.c`): hilo propio más prioritario que el principal, lectura asíncrona y cola de ~2 s (100 KB estáticos). Desde las escenas solo se llama a `wg_music_play(pista)`, que no bloquea y funde la anterior. El hilo no puede usar `wg_log`.
-- El tema de combate empieza al entrar en la escena y se funde cuando se decide el combate. El resto del juego aún no tiene música.
+- **Qué suena dónde:** lo decide `scene_enter` (`src/main.c`).
+  - El vals suena en el pueblo, el Telar (primera fusión) y la reserva.
+  - El combate suena desde que se entra hasta que se decide; al cambiar de pista, la anterior se funde en ~0,15 s.
+  - Al volver del combate, el vals empieza de nuevo.
+  - El título y los menús van en silencio.
 - **Verificar sin oírla:** `DumpAudio = True` en `ppsspp.ini` vuelca un WAV en `PSP/AUDIO/` para compararlo con el de `--wav`.
 
 ## Reglas de diseño ya decididas
@@ -226,7 +234,7 @@ fuentes del juego en TTF). Los arreglos menores van directos al código.
 - Combate (`battle.c`): objetos (WGPSP-6), efectos de ataque que no son estados (subidas/bajadas de stats, prioridad, multigolpe, clima, curación…).
 - Niveles: más zonas tras la taquilla de la Reserva Norte (el torno está cerrado) y equipo de varias criaturas.
 - Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
-- Efectos de sonido y música fuera del combate, texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
+- Efectos de sonido, música del título y los menús, texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
 - Las **creaciones guardadas** (fusiones nombradas) ya están
   hechas: modelo `src/core/saves.{c,h}`, escritura `wg_io_save` (`src/psp/io.c`),
   carga al arrancar (`app_guardados_cargar`) y los modales NOMBRAR/

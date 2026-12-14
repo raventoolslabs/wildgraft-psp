@@ -13,6 +13,7 @@
 #define CHUNKS       8
 #define PREBUFFER    2                  /* tramos leídos antes de empezar a sonar */
 #define FADE_STEP    (32768 / 32 + 1)   /* por bloque de 35 ms: ~1,1 s hasta el silencio */
+#define SWITCH_STEP  (32768 / 4 + 1)    /* al cambiar de pista, que la nueva no llegue tarde */
 #define RETRY_USEC   500000
 #define PRIO_AUDIO   0x12               /* por encima del principal (0x20) y del vigilante */
 
@@ -22,7 +23,9 @@ typedef struct {
 
 typedef char wg_chunk_size[sizeof(Chunk) % 64 == 0 ? 1 : -1];
 
-static const char *const PATH[WG_MUSIC_COUNT] = { NULL, WG_BASE "/assets/music/battle.bin" };
+static const char *const PATH[WG_MUSIC_COUNT] = {
+    NULL, WG_BASE "/assets/music/battle.bin", WG_BASE "/assets/music/explore.bin"
+};
 
 static Chunk s_chunk[CHUNKS] __attribute__((aligned(64)));
 static int   s_count[CHUNKS];           /* bloques válidos de cada tramo */
@@ -114,7 +117,7 @@ static int audio_thread(SceSize args, void *argp) {
             continue;
         }
         started = 1;
-        int to = track == s_want ? gain + FADE_STEP : gain - FADE_STEP;
+        int to = track == s_want ? gain + FADE_STEP : gain - (s_want ? SWITCH_STEP : FADE_STEP);
         to = to < 0 ? 0 : to > 32768 ? 32768 : to;
         music_decode(&s_chunk[s_play].block[block], s_pcm[buf], gain, to);
         gain = to;
