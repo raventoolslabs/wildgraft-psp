@@ -1,5 +1,6 @@
 # Isla Coral: T árbol, P palmera, W agua, R roca, B edificio, O objeto, D puerta, E salida; suelo: . hierba, f flores, : camino, s arena, = muelle
 nombre Isla Coral
+escenario costa
 inicio 14 14 up
 TTTTTTTTTTTTTTEETTTTTTTTTTTTWW
 TTTTTTTTTTTTTT::TTTTTTTTTTT.WW

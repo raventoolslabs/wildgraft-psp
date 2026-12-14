@@ -1,5 +1,6 @@
 # Reserva Norte: T árbol, W agua, R roca, E salida (verja), S paso a la entrada, . suelo, f flores
 nombre Reserva Norte
+escenario bosque
 inicio 2 15 up
 TTTTTTTTTTTTTTTTTTTTTTTTTTTTWW
 TTTTTTTTT.TTTTTTTTTTTTTTTTTTWW

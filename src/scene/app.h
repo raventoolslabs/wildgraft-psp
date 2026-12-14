@@ -90,6 +90,7 @@ typedef struct {
     Fusion          battle_fusion[2];
     uint32_t        battle_seed;
     int             battle_foe;        /* doctor (0..) o WG_FOE_RIVAL */
+    const void     *battle_scenery;    /* escenario de la zona (assets/scenery/), o NULL */
 
 } AppContext;
 
@@ -180,6 +181,11 @@ void app_defeat(AppContext *app);
 /* Prepara el combate contra `foe`: un doctor, con una fusión al azar distinta en
  * cada llamada, o el rival, con la antagónica. Devuelve 1 si salió bien. */
 int  app_prepare_battle(AppContext *app, int foe);
+
+/* Escenario del combate (tools/build_level.py): CLUT + fondo T8 de 512x256. */
+#define WG_SCENERY_W     512
+#define WG_SCENERY_H     256
+void app_draw_scenery(const AppContext *app);
 
 /* Dibuja un personaje (frame 0 = quieto, 1-2 = andando) en una celda de
  * 40x52 px ampliada `k` veces; `faded` = colores apagados. */

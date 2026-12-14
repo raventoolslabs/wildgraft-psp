@@ -61,6 +61,16 @@ void wg_gfx_draw_montaje_en_caja_tam(const Montaje *m, int x, int y, int w, int 
                                      float rot_y, float t, int flags, float size,
                                      float cam_dist);
 
+/* Como la anterior, pero de pie sobre un fondo pintado: la cámara mira desde
+ * `pitch` radianes por encima de la horizontal (la del suelo del fondo) y el suelo
+ * bajo el centro del modelo cae en la fila `feet_y` de la pantalla, sea cual sea
+ * la bestia. Encoge el modelo si no cabe entre esa fila y el borde de arriba.
+ * Si `clip_y` > 0 (fila desde la que algo opaco la tapa), sube los pies lo justo
+ * para que se vea el 70 % de su altura (y al menos 48 px). */
+void wg_gfx_draw_montaje_en_suelo(const Montaje *m, int x, int y, int w, int h,
+                                  float rot_y, float t, int flags, float size,
+                                  float cam_dist, float pitch, int feet_y, int clip_y);
+
 /* Dibuja un array de vértices indexado ya en espacio-mundo (int16), para el
  * suelo u otros elementos estáticos. */
 void wg_gfx_draw_raw(const void *vertices, const unsigned short *indices,

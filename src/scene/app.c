@@ -1,6 +1,7 @@
 /* app.c — Contexto compartido: carga de modelos y utilidades de texto. */
 #include "app.h"
 #include "../psp/audio.h"
+#include "../psp/gfx.h"
 #include "../psp/io.h"
 #include "../psp/sprite.h"
 #include "../core/gametypes.h"
@@ -12,6 +13,14 @@
 
 /* Buffers de modelo preasignados, alineados a 16 B (la GPU los lee directo). */
 static unsigned char __attribute__((aligned(64))) s_model_buf[WG_MODEL_SLOTS][MODEL_BUF_SZ];
+
+#define SCENERY_BYTES (WG_CLUT_BYTES + WG_SCENERY_W * WG_SCENERY_H)
+static unsigned char __attribute__((aligned(64))) s_scenery_buf[SCENERY_BYTES];
+
+/* Por SCENERY_*: nombre del fichero en assets/scenery/. */
+static const char *const SCENERY_FILE[WG_NUM_SCENERIES] = {
+    "bosque", "sabana", "costa", "cumbres", "cueva", "glaciar", "desierto", "pantano"
+};
 
 const Criatura *app_criatura(const AppContext *app, int i) {
     int n = app->bestiario.count;
@@ -287,6 +296,24 @@ void app_first_fusion_confirm(AppContext *app) {
     v->pending_dialog = TOWN_DLG_FAREWELL;
 }
 
+/* Se combate en el escenario de la zona: la reserva o, contra el rival, la taquilla. */
+static void load_scenery(AppContext *app, const LevelMap *zone) {
+    char path[96];
+    size_t sz = 0;
+    app->battle_scenery = NULL;
+    if (!zone->info) return;
+    snprintf(path, sizeof path, WG_BASE "/assets/scenery/%s.raw", SCENERY_FILE[level_scenery(zone)]);
+    if (wg_io_load_into(path, s_scenery_buf, sizeof s_scenery_buf, &sz) == 0 && sz == sizeof s_scenery_buf)
+        app->battle_scenery = s_scenery_buf;
+}
+
+void app_draw_scenery(const AppContext *app) {
+    const unsigned char *raw = (const unsigned char *)app->battle_scenery;
+    if (!raw) return;
+    wg_sprite_t8(raw, raw + WG_CLUT_BYTES, WG_SCENERY_W, WG_SCENERY_H,
+                 0, 0, WG_SCR_W, WG_SCENERY_H, 0, 0, 1);
+}
+
 int app_prepare_battle(AppContext *app, int foe) {
     Progress *p = &app->progress;
     if (!app_fusion_from_save(app, &p->creation, &app->battle_fusion[WG_SIDE_PLAYER])) return 0;
@@ -301,6 +328,7 @@ int app_prepare_battle(AppContext *app, int foe) {
                                  &app->ataques, &app->tipos, &g) != 0) {
         return 0;
     }
+    load_scenery(app, foe == WG_FOE_RIVAL ? &app->town.maps[ZONE_TICKETS] : &app->level);
     app->battle_seed = rng_next(&r);
     p->seed = rng_next(&r);
     app->battle_foe = foe;

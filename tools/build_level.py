@@ -10,6 +10,7 @@
   data/sprites/<vecino>_<dir>_0.png -> assets/npcs.raw      CLUT + atlas 256x256
   data/sprites/doctor<n>_<dir>_0.png -> assets/doctors.raw  CLUT + atlas 512x256
   data/sprites/starters.png      -> assets/starters.raw     CLUT + textura 512x64
+  data/escenarios/<id>.png       -> assets/scenery/<id>.raw  CLUT + fondo 512x256
 
 Uso: python3 tools/build_level.py   (necesita ffmpeg para leer los PNG)
 """
@@ -21,11 +22,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_model import swizzle  # noqa: E402
-from convert_data import DOCTOR_SPRITES, LEVELS, NPC_SPRITES  # noqa: E402
+from convert_data import DOCTOR_SPRITES, LEVELS, NPC_SPRITES, SCENERIES  # noqa: E402
 from modelado import cuantizar  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP_W, MAP_H, STRIP_W = 960, 544, 512
+# Deben coincidir con WG_SCENERY_* de src/scene/app.h.
+SCENERY_W, SCENERY_H = 512, 256
 
 # Deben coincidir con src/scene/app.h (WG_SPR_*).
 ATLAS, CELL_W, CELL_H, FIG_H = 256, 40, 52, 50
@@ -242,6 +245,20 @@ def build_portraits():
     return sheets
 
 
+def build_scenery(name):
+    """Fondo del combate, ya en <= 256 colores."""
+    w, h, px = read_png(ROOT / "data/escenarios" / f"{name}.png")
+    if (w, h) != (480, SCENERY_H):
+        sys.exit(f"ERROR: {name}.png mide {w}x{h}, debe medir 480x{SCENERY_H}")
+    colors, idx = cuantizar([tuple(px[i:i + 3]) for i in range(0, len(px), 4)])
+    data = b"".join(bytes(idx[y * w:(y + 1) * w]) + bytes(SCENERY_W - w) for y in range(h))
+    out = clut(colors) + swizzle(data, SCENERY_W, SCENERY_H)
+    dest = ROOT / "assets/scenery" / f"{name}.raw"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(out)
+    print(f"  {dest.name}: {len(out)} B")
+
+
 def preview(atlas, path):
     """Atlas ampliado x4 sobre verde, para revisarlo a ojo."""
     raw = b"".join(bytes(p or (120, 150, 90)) for p in atlas)
@@ -259,6 +276,8 @@ if __name__ == "__main__":
     build_people("npcs.raw", NPC_SPRITES, ATLAS)
     build_people("doctors.raw", DOCTOR_SPRITES, 2 * ATLAS)
     build_starters()
+    for name in SCENERIES:
+        build_scenery(name)
     sheets = [build_sprites()] + build_portraits()
     if len(sys.argv) > 2 and sys.argv[1] == "--ver":       # <salida>_0.png, _1.png...
         for n, sheet in enumerate(sheets):

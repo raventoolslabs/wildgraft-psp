@@ -52,7 +52,7 @@ MAGIC_LEVEL = 0x31564C57
 MAGIC_TOWN = 0x314E5457
 HEADER = struct.Struct("<IHHHHI")  # magic, version, count, record_size, res0, res1
 VERSION = 1
-VERSION_LEVEL = 3
+VERSION_LEVEL = 4
 
 
 def tipo_id(name):
@@ -219,6 +219,8 @@ def check_learnset_parts():
 
 
 LEVELS = ["reserva_norte", "isla_coral", "telar_coral", "taquilla_norte", "entrada_norte"]
+# Escenarios del combate, en el orden de SCENERY_* (src/core/level_map.h); los dibuja draw_sceneries.py.
+SCENERIES = ["bosque", "sabana", "costa", "cumbres", "cueva", "glaciar", "desierto", "pantano"]
 TOWN_MAPS = ["isla_coral", "telar_coral", "taquilla_norte", "entrada_norte"]    # orden de ZONE_* (src/core/town.h)
 NPC_SPRITES = ["nakayama", "lia", "pescador", "guarda", "taquillera", "guia"]   # orden de NPC_* y de assets/npcs.raw
 RIVAL = "rival"                                     # NPC_RIVAL: se dibuja con el otro protagonista
@@ -286,7 +288,10 @@ def conv_level(name):
     if len(rivals) > 16:
         sys.exit(f"ERROR: {name}: máximo 16 rivales (máscara de vencidos)")
     grid = "".join(rows).encode("ascii")
-    body = struct.pack("<BBBBBxH24s", w, h, sx, sy, DIRECTIONS[sdir], required, fit("nombre", info["nombre"], 24))
+    if info.get("escenario") not in SCENERIES:
+        sys.exit(f"ERROR: {name}.txt: 'escenario' debe ser uno de {', '.join(SCENERIES)}")
+    body = struct.pack("<BBBBBBH24s", w, h, sx, sy, DIRECTIONS[sdir], SCENERIES.index(info["escenario"]),
+                       required, fit("nombre", info["nombre"], 24))
     body += grid + b"\0" * (-len(grid) % 4) + b"".join(rivals)
     hdr = HEADER.pack(MAGIC_LEVEL, VERSION_LEVEL, len(rivals), rec.size, 0, 0)
     (OUT / f"{name}.bin").write_bytes(hdr + body)

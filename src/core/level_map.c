@@ -8,7 +8,7 @@ typedef char assert_level_rival[(sizeof(LevelRival) == 116) ? 1 : -1];
 int level_open(LevelMap *m, const void *buf, size_t size) {
     const BlobHeader *h = (const BlobHeader *)buf;
     if (!buf || size < sizeof(*h) + sizeof(LevelInfo)) return -1;
-    if (h->magic != WG_MAGIC_LEVEL || h->version != 3) return -2;
+    if (h->magic != WG_MAGIC_LEVEL || h->version != 4) return -2;
     if (h->record_size != sizeof(LevelRival) || h->count > WG_LEVEL_MAX_RIVALS) return -3;
     const LevelInfo *info = (const LevelInfo *)(h + 1);
     size_t cells = ((size_t)info->w * info->h + 3) & ~(size_t)3;
@@ -18,6 +18,10 @@ int level_open(LevelMap *m, const void *buf, size_t size) {
     m->rivals = (const LevelRival *)(const void *)(m->grid + cells);
     m->num_rivals = h->count;
     return 0;
+}
+
+int level_scenery(const LevelMap *m) {
+    return m->info->scenery < WG_NUM_SCENERIES ? m->info->scenery : SCENERY_SAVANNA;
 }
 
 void level_step(int dir, int *dx, int *dy) {
