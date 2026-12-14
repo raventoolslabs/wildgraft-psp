@@ -7,7 +7,7 @@ aproximada con el filtro K, sobre la parte que suena) y va en el orden de WgSfx
 import struct
 
 import numpy as np
-from music_lib import FS, highpass, lowpass, saw, spectral, times
+from music_lib import FS, band, highpass, hz, lowpass, rng, saw, spectral, times
 
 MAGIC = 0x46534757                 # "WGSF"
 
@@ -63,6 +63,36 @@ def door():
     return spectral(x, lowpass(12000, 2))
 
 
+# --- Curación: el escáner del Telar --------------------------------------------------
+def bell(f0, decay, r):
+    """Campana de cristal: parciales casi armónicos que se apagan antes cuanto más agudos."""
+    t = times(decay * 1.6)
+    x = sum(a * np.sin(2 * np.pi * f0 * m * t + r.uniform(0, 6)) * np.exp(-t / (decay * d))
+            for m, a, d in ((1, 1, 1), (2.01, .45, .5), (3.0, .2, .35), (4.17, .12, .2)))
+    return x * np.clip(t / .001, 0, 1) * np.clip((len(t) / FS - t) / .05, 0, 1)
+
+
+def heal():
+    """Dos bips, un barrido que sube ~2,5 octavas mientras la máquina escanea y un acorde de
+    sol mayor en campanas que lo confirma."""
+    n = int(2.8 * FS)
+    r = rng("scanner")
+    x = np.zeros(n)
+    for s in (0, .12):
+        t = times(.07)
+        x += at(np.sin(2 * np.pi * 1568 * t) * steps_env(len(t), (10, 10, 8, 4), .018), s, n) * .5
+    t = times(.85)
+    f = 260 * 2 ** (np.linspace(0, 2.5, len(t)) ** 1.3)
+    ph = 2 * np.pi * np.cumsum(f) / FS
+    sweep = (np.sin(ph) + .35 * np.sin(2 * ph) + .15 * np.sin(3 * ph)) * (.55 + .45 * np.sin(2 * np.pi * 14 * t) ** 2)
+    sweep *= np.clip(t / .1, 0, 1) * np.clip((.85 - t) / .08, 0, 1) * (.5 + .5 * t / .85)
+    x += at(sweep, .28, n) * .35
+    x += at(spectral(r.normal(0, 1, len(t)), band(2000, 7000)) * np.clip(t / .85, 0, 1) ** 2 * np.clip((.85 - t) / .05, 0, 1), .28, n) * .05
+    for k, (note, d) in enumerate(((79, 1.0), (83, .9), (86, .8), (91, .7))):   # sol, si, re, sol, casi a la vez
+        x += at(bell(hz(note), d, rng("bell", k)), 1.13 + .03 * k, n) * .35
+    return x
+
+
 # --- Volumen y formato ------------------------------------------------------------
 def kweighted_db(x):
     """Sonoridad aproximada (filtro K) sobre la parte que suena, en ventanas de 50 ms."""
@@ -89,4 +119,4 @@ def write_bin(pcm, path):
         f.write(pcm.tobytes())
 
 
-SFX = {"cursor": (cursor, -22.0), "door": (door, -21.0)}     # mismo orden que WgSfx
+SFX = {"cursor": (cursor, -22.0), "door": (door, -21.0), "heal": (heal, -20.15)}     # mismo orden que WgSfx

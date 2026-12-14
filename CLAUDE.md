@@ -203,10 +203,11 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
   - El combate suena desde que se entra hasta que se decide; al cambiar de pista, la anterior se funde en ~0,15 s.
   - Al volver del combate, el vals empieza de nuevo.
   - El Telar suena en el título y sus menús (Telar libre, bestiario, elegir protagonista). El resultado de la primera fusión sigue con el vals.
-- **Efectos** (`src/core/sfx.h`): PCM mono de 16 bits a 44,1 kHz, cargados en RAM al arrancar (2 s como mucho entre todos, lo comprueba `test_sfx`).
-  - Suenan por un segundo canal, que el hardware mezcla con la música, con su propio hilo. Se piden con `wg_sfx_play(efecto)`; uno nuevo corta el anterior.
+- **Efectos** (`src/core/sfx.h`): PCM mono de 16 bits a 44,1 kHz, cargados en RAM al arrancar (4 s como mucho entre todos, lo comprueba `test_sfx`).
+  - Suenan por un segundo canal, que el hardware mezcla con la música, con su propio hilo. Se piden con `wg_sfx_play(efecto)`; uno nuevo corta el anterior. Bajo los largos (`DUCKS` en `audio.c`), la música baja 9 dB y vuelve en ~0,6 s.
   - `cursor` (dos pitidos cuadrados): en **todo** cambio de opción de cualquier menú. Un menú nuevo debe llamarlo también.
   - `door` (pestillo y «chss» de 8 bits): al entrar o salir de un interior (el Telar, la entrada o la taquilla; `zone_indoor`, en `app_travel`), aunque la casilla sea una salida.
+  - `heal` (escáner del Telar, 2,8 s): al curar en la cápsula, cuyo brillo dura lo mismo (`GLOW_SECS`), y al despertar junto a ella tras perder.
 - **Verificar sin oírla:** `DumpAudio = True` en `ppsspp.ini` vuelca un WAV en `PSP/AUDIO/` para compararlo con el de `--wav`.
 
 ## Reglas de diseño ya decididas

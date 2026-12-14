@@ -7,7 +7,7 @@
 typedef enum { WG_MUSIC_NONE = 0, WG_MUSIC_BATTLE, WG_MUSIC_EXPLORE, WG_MUSIC_TITLE, WG_MUSIC_COUNT } WgMusic;
 
 /* Mismo orden que SFX en tools/sound_effects.py. */
-typedef enum { WG_SFX_CURSOR = 0, WG_SFX_DOOR, WG_SFX_COUNT } WgSfx;
+typedef enum { WG_SFX_CURSOR = 0, WG_SFX_DOOR, WG_SFX_HEAL, WG_SFX_COUNT } WgSfx;
 
 /* Carga los efectos, reserva los canales y arranca los hilos. Si algo falla, el juego
  * sigue sin esa parte del sonido. */
@@ -18,7 +18,8 @@ void wg_audio_init(void);
 void wg_music_play(WgMusic id);
 
 /* Toca un efecto. Uno nuevo corta el que suene: al recorrer un menú deprisa, cada
- * pulsación se oye entera desde el principio. No bloquea. */
+ * pulsación se oye entera desde el principio. Mientras suena la curación, la música
+ * baja. No bloquea. */
 void wg_sfx_play(WgSfx id);
 
 /* Para los hilos y libera los canales. */

@@ -4,7 +4,7 @@
 #include <string.h>
 
 /* El reproductor no tiene límite de duración, pero el búfer de RAM sí (SFX_POOL en audio.c). */
-#define MAX_SAMPLES (2 * WG_SFX_RATE)
+#define MAX_SAMPLES (4 * WG_SFX_RATE)
 
 static long check_sfx(const char *path) {
     long n = 0;
@@ -37,7 +37,7 @@ static long check_sfx(const char *path) {
 }
 
 int main(void) {
-    long total = check_sfx("sfx/cursor.bin") + check_sfx("sfx/door.bin");
+    long total = check_sfx("sfx/cursor.bin") + check_sfx("sfx/door.bin") + check_sfx("sfx/heal.bin");
     CHECK(total <= MAX_SAMPLES);
     WG_TEST_REPORT("sfx");
 }

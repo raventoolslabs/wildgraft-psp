@@ -19,7 +19,10 @@
 #define RETRY_USEC   500000
 #define PRIO_AUDIO   0x12               /* por encima del principal (0x20) y del vigilante */
 #define SFX_GRAIN    512                /* muestras por envío: ~12 ms de latencia */
-#define SFX_POOL     (2 * WG_SFX_RATE)  /* 2 s entre todos los efectos (tests/test_sfx.c) */
+#define SFX_POOL     (4 * WG_SFX_RATE)  /* 4 s entre todos los efectos (tests/test_sfx.c) */
+#define DUCK_LEVEL   11469              /* música a -9 dB bajo un efecto largo */
+#define DUCK_DOWN    7100               /* por bloque de 35 ms: baja en ~0,1 s */
+#define DUCK_UP      1253               /* y vuelve en ~0,6 s */
 
 typedef struct {
     MusicBlock block[CHUNK_BLOCKS];
@@ -32,8 +35,11 @@ static const char *const PATH[WG_MUSIC_COUNT] = {
 };
 
 static const char *const SFX_PATH[WG_SFX_COUNT] = {
-    WG_BASE "/assets/sfx/cursor.bin", WG_BASE "/assets/sfx/door.bin"
+    WG_BASE "/assets/sfx/cursor.bin", WG_BASE "/assets/sfx/door.bin", WG_BASE "/assets/sfx/heal.bin"
 };
+
+/* Efectos bajo los que baja la música: los largos y con tonalidad propia. */
+static const unsigned char DUCKS[WG_SFX_COUNT] = { 0, 0, 1 };
 
 static Chunk s_chunk[CHUNKS] __attribute__((aligned(64)));
 static int   s_count[CHUNKS];           /* bloques válidos de cada tramo */
@@ -52,6 +58,7 @@ static int    s_sfx_len[WG_SFX_COUNT];
 static SceUID s_sfx_thread = -1;
 static int    s_sfx_channel = -1;
 static volatile int s_sfx_want, s_sfx_seq; /* el principal pide; el hilo compara la secuencia */
+static volatile int s_duck;             /* lo pone el hilo de efectos y lo sigue el de música */
 
 /* Estado del hilo. */
 static SceUID s_fd = -1;
@@ -103,7 +110,7 @@ static int pump(void) {
 
 static int audio_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
-    int track = WG_MUSIC_NONE, block = 0, started = 0, gain = 32768, buf = 0;
+    int track = WG_MUSIC_NONE, block = 0, started = 0, gain = 32768, buf = 0, duck = 32768;
     while (!s_quit) {
         int want = s_want;
         if (track != want && (!started || gain == 0)) {
@@ -135,8 +142,11 @@ static int audio_thread(SceSize args, void *argp) {
         started = 1;
         int to = track == s_want ? gain + FADE_STEP : gain - (s_want ? SWITCH_STEP : FADE_STEP);
         to = to < 0 ? 0 : to > 32768 ? 32768 : to;
-        music_decode(&s_chunk[s_play].block[block], s_pcm[buf], gain, to);
+        int duck_to = s_duck ? (duck - DUCK_DOWN > DUCK_LEVEL ? duck - DUCK_DOWN : DUCK_LEVEL)
+                             : (duck + DUCK_UP < 32768 ? duck + DUCK_UP : 32768);
+        music_decode(&s_chunk[s_play].block[block], s_pcm[buf], gain * duck >> 15, to * duck_to >> 15);
         gain = to;
+        duck = duck_to;
         if (++block >= s_count[s_play]) {
             block = 0;
             s_play = (s_play + 1) % CHUNKS;
@@ -159,6 +169,7 @@ static int sfx_thread(SceSize args, void *argp) {
             id = s_sfx_want;
             pos = 0;
         }
+        s_duck = id >= 0 && DUCKS[id];
         if (id < 0) {
             sceKernelSleepThread();
             continue;
