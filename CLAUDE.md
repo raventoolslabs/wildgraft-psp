@@ -206,7 +206,7 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - **Efectos** (`src/core/sfx.h`): PCM mono de 16 bits a 44,1 kHz, cargados en RAM al arrancar (2 s como mucho entre todos, lo comprueba `test_sfx`).
   - Suenan por un segundo canal, que el hardware mezcla con la música, con su propio hilo. Se piden con `wg_sfx_play(efecto)`; uno nuevo corta el anterior.
   - `cursor` (dos pitidos cuadrados): en **todo** cambio de opción de cualquier menú. Un menú nuevo debe llamarlo también.
-  - `door` (picaporte y bisagra): al cruzar una puerta (`CELL_DOOR`, en `app_travel`).
+  - `door` (picaporte y bisagra): al entrar o salir de un interior (el Telar, la entrada o la taquilla; `zone_indoor`, en `app_travel`), aunque la casilla sea una salida.
 - **Verificar sin oírla:** `DumpAudio = True` en `ppsspp.ini` vuelca un WAV en `PSP/AUDIO/` para compararlo con el de `--wav`.
 
 ## Reglas de diseño ya decididas

@@ -129,12 +129,15 @@ int main(void) {
     LevelMap reserve;
     CHECK(res && level_open(&reserve, res, (size_t)n) == 0);
     int links = 0;
+    CHECK(!zone_indoor(ZONE_ISLAND) && !zone_indoor(ZONE_RESERVE));
+    CHECK(zone_indoor(ZONE_LAB) && zone_indoor(ZONE_ENTRANCE) && zone_indoor(ZONE_TICKETS));
     for (int z = 0; z < WG_NUM_ZONES; z++)
         for (const char *c = "EDS"; *c; c++) {
             char arrive, back;
             int to = zone_link(z, *c, &arrive);
             if (to < 0) continue;
             links++;
+            CHECK(zone_indoor(z) || zone_indoor(to));     /* hoy todo paso cruza una puerta */
             CHECK_EQ_INT(zone_link(to, arrive, &back), z);
             CHECK_EQ_INT(back, *c);
             CHECK(level_beside(to == ZONE_RESERVE ? &reserve : &town.maps[to], arrive, &x, &y, &dir));

@@ -234,7 +234,7 @@ SceneId app_travel(AppContext *app, char cell) {
     char arrive;
     int to = zone_link(at->zone, cell, &arrive);
     if (to < 0) return SCENE_STAY;
-    if (cell == CELL_DOOR) wg_sfx_play(WG_SFX_DOOR);
+    if (zone_indoor(at->zone) || zone_indoor(to)) wg_sfx_play(WG_SFX_DOOR);
     *at = place_beside(app, to, arrive);
     if (app->visit.fused) app_progress_save(app);
     return zone_scene(to);
