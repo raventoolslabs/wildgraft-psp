@@ -98,8 +98,16 @@ Los instrumentos se sintetizan en el código.
 
 ## 6. Efectos de sonido
 
-Aún no hay sistema de efectos: `audio.c` tiene un solo canal, el de la música en streaming.
-Si se piden efectos:
-- Avisar de que antes hace falta un segundo canal `sceAudio` (o un mezclador) con sonidos
-  cortos precargados en RAM.
-- Las 3 alternativas se presentan igual, con una página sencilla de un botón por sonido.
+Los efectos suenan por un segundo canal, con sus sonidos cargados en RAM (`src/psp/audio.c`).
+- Las 3 alternativas se presentan con el mismo script: la lista `sfx` del JSON da un botón por sonido
+  (y, con `repeat`, otro que lo toca varias veces seguidas, para los del cursor). Se pueden tocar
+  sobre un tema en marcha. Volumen de referencia: puertas ~-18 LUFS y cursor más bajo, pico ≤ -1 dBFS.
+- **Una bisagra o un roce no es un tono.** Un sonido mecánico hecho con una nota que sube y baja
+  suena a animal. Se hace con chasquidos irregulares (por debajo de ~100 por segundo) que excitan
+  resonancias fijas. Para comprobarlo, la autocorrelación del tramo debe quedar en ~0,5 o menos, no en 0,8.
+- **Integrar el elegido:**
+  1. Su función pasa a `tools/sound_effects.py`, con su volumen en `SFX`. Se comprueba que sale idéntico al aprobado.
+  2. Se añade la entrada en `WgSfx` (`src/psp/audio.h`), en el mismo orden, y su ruta en `SFX_PATH` (`audio.c`).
+  3. Se llama a `wg_sfx_play` donde toque, y `test_sfx` lo comprueba (`tests/test_sfx.c`).
+  4. Para verificarlo en PPSSPP, se inyectan pulsaciones en el bucle de una copia aislada del juego.
+     Se resta la música del volcado y se correlaciona el resto con cada efecto.

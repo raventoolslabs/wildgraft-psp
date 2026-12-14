@@ -104,5 +104,6 @@ static void check_track(const char *path, long loop_samples) {
 int main(void) {
     check_track("music/battle.bin", 48L * 70560);    /* 48 compases de 4/4 a 150 BPM */
     check_track("music/explore.bin", 64L * 63000);   /* 64 compases de 3/4 a 126 BPM */
+    check_track("music/title.bin", 16L * 151200);    /* 16 compases de 4/4 a 70 BPM */
     WG_TEST_REPORT("adpcm");
 }

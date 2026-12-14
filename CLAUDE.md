@@ -27,9 +27,9 @@ ruta `ms0:/PSP/GAME/wildgraft/`). Si se decide otro, hay que cambiarlo en
 - **Toolchain:** PSPDEV (https://github.com/pspdev/pspdev) con psp-gcc y el PSPSDK. Nunca el SDK oficial de Sony.
 - **Compilación:** CMake con `psp-cmake`. Salida: `EBOOT.PBP`.
 - **Gráficos:** `sceGu` + `sceGum` (pipeline fijo, sin shaders). Prohibido OpenGL, PSPGL, SDL para render o motores externos.
-- **Entrada:** `sceCtrl`. **Audio:** `sceAudio`, música en streaming (`src/psp/audio.c`). **Ficheros:** `sceIo`/stdio en `ms0:/PSP/GAME/wildgraft/`.
+- **Entrada:** `sceCtrl`. **Audio:** `sceAudio`, música en streaming y efectos en RAM (`src/psp/audio.c`). **Ficheros:** `sceIo`/stdio en `ms0:/PSP/GAME/wildgraft/`.
 - **Otras libs del PSPSDK:** pspkernel, pspdisplay, psprtc, psppower, pspdebug (solo depuración).
-- **Herramientas de PC:** Python 3 en `tools/` (conversores de datos y assets), solo con la biblioteca estándar; la música (`build_music.py` y `music_*.py`) es la excepción (numpy y scipy).
+- **Herramientas de PC:** Python 3 en `tools/` (conversores de datos y assets), solo con la biblioteca estándar; el sonido (`build_music.py`, `music_*.py` y `sound_effects.py`) es la excepción (numpy y scipy).
 - **Tests:** gcc nativo, sin PSPSDK. La lógica del juego (`src/core/`) vive separada del código específico de PSP (`src/psp/`).
 
 ## Entorno: Windows + WSL2 (Debian/Ubuntu)
@@ -52,7 +52,7 @@ cmake --build build                   # compilar EBOOT.PBP
 cmake --build build --target run      # compilar y abrir en PPSSPP (tools/run.sh)
 cmake --build build --target test     # tests de lógica en PC (gcc nativo)
 cmake --build build --target data     # regenerar assets desde los CSV
-cmake --build build --target music    # regenerar la música (~1 min; numpy y scipy)
+cmake --build build --target music    # regenerar la música y los efectos (~1 min; numpy y scipy)
 tools/log.sh                          # ver log.txt del juego (solo builds -DDEBUG=ON)
 tools/run.sh --psp                    # copiar el juego a la PSP real (modo USB)
 tools/psplink.sh host                 # PSPLink: servir el juego por USB a la PSP
@@ -99,9 +99,9 @@ src/
     gametypes.h  dataset.{c,h}  typechart.{c,h}  combat.{c,h}  creature.{c,h} (fusión)
     level_map.{c,h} (mapa, visión de rivales)  town.{c,h} (zonas con vecinos y diálogos, pasos entre zonas)  progress.{c,h} (partida: experiencia, VIDA, PP, ataques, vencidos)
     battle.{c,h} (turnos, estados, eventos)  rng.{c,h} (xorshift32)  saves.{c,h} (creaciones)
-    adpcm.{c,h} (música: formato y decodificador)
+    adpcm.{c,h} (música: formato y decodificador)  sfx.{c,h} (efectos: formato)
     mesh.{c,h} (modelo por partes WGM2)  montaje.{c,h} (ensambla piezas de varios donantes)
-  psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), audio (música, sceAudio), io, log, text (texto/sprites por GU), sprite (mapas y personajes T8)
+  psp/                SOLO PSP: gfx (sceGu/sceGum + suelo), input (sceCtrl), audio (música y efectos, sceAudio), io, log, text (texto/sprites por GU), sprite (mapas y personajes T8)
   scene/              app (contexto+máquina de estados), title_scene, lab_scene, result_scene, battle_scene (bestiario),
                       hero_select_scene (protagonista), town_scene (Isla Coral, el interior del Telar y la entrada y la taquilla de la reserva),
                       first_fusion_scene (primera fusión), level_scene (mapa explorable), combat_scene (combate y aprender ataques)
@@ -119,7 +119,8 @@ tools/
   draw_npcs.py        sprites de los vecinos a partir de los de los protagonistas
   modelado.py         biblioteca: SDF, Surface Nets, QEM, tubos, láminas, atlas de textura
   visor.c  visor.sh   visor de modelos en PC (hoja de contactos PNG)
-  build_music.py      genera assets/music/<pista>.bin; music_lib.py (síntesis y formato) y un music_<pista>.py por tema
+  build_music.py      genera assets/music/<pista>.bin y assets/sfx/<efecto>.bin; music_lib.py (síntesis y formato),
+                      un music_<pista>.py por tema y sound_effects.py (los efectos)
   build_images.sh     logo.png -> ICON0.PNG + title.raw (ffmpeg)
   run.sh  log.sh  test.sh  screenshot.sh  psplink.sh  psp_lib.sh (PSP real por USB)
 data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
@@ -127,6 +128,7 @@ data/                 CSV de diseño (FUENTE DE VERDAD) + logo.png
 assets/data/          *.bin generados (no editar a mano)
 assets/models/        modelos .bin generados
 assets/music/         música en IMA ADPCM (generada, va en el repo)
+assets/sfx/           efectos en PCM mono (generados, van en el repo)
 assets/font.raw       textura de fuente 256x128 RGBA8888 (texto por GU)
 assets/font_small.raw fuente pequeña 5x7 nativa (generada por tools/build_font.py)
 assets/title.raw      logo del título 256x256 RGBA8888 (desde data/logo.png)
@@ -185,20 +187,26 @@ Los CSV de `data/` son la **fuente de verdad**. Se diseñan en una hoja de cálc
 - **`progress.bin`** (struct `Progress`, una ranura): se guarda al empezar, al cambiar de zona, antes y después de cada combate, al aprender, al curar y desde la pausa. Lleva una copia de la creación. Si cambia el struct o el bestiario, subir `WG_VERSION_PROGRESS`.
 - Texto del juego sin tildes ni `¡¿` (la fuente es ASCII): pasar los datos por `wg_ascii_fold`.
 
-## Música
+## Música y efectos
 
 - **Pedir música o sonidos:** skill `.claude/skills/componer-musica/`. Se proponen **al menos 3 alternativas** en una página para escucharlas, salvo que se pida otra cosa, y se integra la elegida.
 - **Fuente de verdad:** `tools/music_<pista>.py`, con la partitura (acordes, melodía, percusión) e instrumentos sintetizados, sin samples. `tools/build_music.py [pista] [--wav carpeta]` genera los `.bin`; con `--wav`, también copias para escuchar en el PC.
+  Los efectos están en `tools/sound_effects.py`.
 - **Pistas:**
   - `battle`: re menor, 150 BPM, con intro.
   - `explore`: «Vals del bosque», sol mayor, 3/4, 126 BPM, sin intro.
+  - `title`: «El Telar», fa lidio, 4/4, 70 BPM, sin intro.
 - **Formato** (`src/core/adpcm.h`): IMA ADPCM estéreo a 44,1 kHz en bloques de 1536 muestras con su propio estado, 44 KB/s. El bucle vuelve del último bloque a `loop_start`, no al principio: el fichero repite los 4 primeros compases del bucle para saltar donde ya no queda cola de la intro. La longitud del bucle debe ser múltiplo del bloque.
 - **Reproductor** (`src/psp/audio.c`): hilo propio más prioritario que el principal, lectura asíncrona y cola de ~2 s (100 KB estáticos). Desde las escenas solo se llama a `wg_music_play(pista)`, que no bloquea y funde la anterior. El hilo no puede usar `wg_log`.
 - **Qué suena dónde:** lo decide `scene_enter` (`src/main.c`).
   - El vals suena en el pueblo, el Telar (primera fusión) y la reserva.
   - El combate suena desde que se entra hasta que se decide; al cambiar de pista, la anterior se funde en ~0,15 s.
   - Al volver del combate, el vals empieza de nuevo.
-  - El título y los menús van en silencio.
+  - El Telar suena en el título y sus menús (Telar libre, bestiario, elegir protagonista). El resultado de la primera fusión sigue con el vals.
+- **Efectos** (`src/core/sfx.h`): PCM mono de 16 bits a 44,1 kHz, cargados en RAM al arrancar (2 s como mucho entre todos, lo comprueba `test_sfx`).
+  - Suenan por un segundo canal, que el hardware mezcla con la música, con su propio hilo. Se piden con `wg_sfx_play(efecto)`; uno nuevo corta el anterior.
+  - `cursor` (dos pitidos cuadrados): en **todo** cambio de opción de cualquier menú. Un menú nuevo debe llamarlo también.
+  - `door` (picaporte y bisagra): al cruzar una puerta (`CELL_DOOR`, en `app_travel`).
 - **Verificar sin oírla:** `DumpAudio = True` en `ppsspp.ini` vuelca un WAV en `PSP/AUDIO/` para compararlo con el de `--wav`.
 
 ## Reglas de diseño ya decididas
@@ -234,7 +242,7 @@ fuentes del juego en TTF). Los arreglos menores van directos al código.
 - Combate (`battle.c`): objetos (WGPSP-6), efectos de ataque que no son estados (subidas/bajadas de stats, prioridad, multigolpe, clima, curación…).
 - Niveles: más zonas tras la taquilla de la Reserva Norte (el torno está cerrado) y equipo de varias criaturas.
 - Los 20 animales del bestiario activo están modelados a mano en `tools/build_model.py` (`MODELOS` va **por nombre de animal**, no por id). Los que se recuperen de `data/descartados/` sin modelo propio salen como maniquí procedural hasta modelarlos.
-- Efectos de sonido, música del título y los menús, texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
+- Más efectos de sonido (confirmar, cancelar, golpes del combate), texturas con paleta + swizzle, simulador de fusión (presupuesto 3.000 tris).
 - Las **creaciones guardadas** (fusiones nombradas) ya están
   hechas: modelo `src/core/saves.{c,h}`, escritura `wg_io_save` (`src/psp/io.c`),
   carga al arrancar (`app_guardados_cargar`) y los modales NOMBRAR/

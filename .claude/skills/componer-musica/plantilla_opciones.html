@@ -39,6 +39,11 @@ label{display:flex;align-items:center;gap:10px;color:var(--dim);min-height:44px}
 #secs small{font-size:14px;color:var(--dim);display:block;margin:4px 0 10px;font-variant-numeric:tabular-nums}
 #secs span{font-size:15px;display:block}
 #secs [aria-current=true]{background:#2a3a14}#secs [aria-current=true] b{color:var(--lime)}
+#sfx{padding-bottom:56px}#sfx h2{font:500 30px/1.1 "Pixelify Sans",monospace;color:#fff;margin:8px 0 4px}#sfx>p{color:var(--dim);margin:0 0 16px;max-width:62ch}
+.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:32px}
+.fx div{background:#0f2023;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.fx b{font:500 22px/1.1 "Pixelify Sans",monospace;color:var(--teal)}.fx span{font-size:15px;flex:1}
+.fx nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.fx .on{border-color:var(--lime)}
 @media(max-width:860px){#opts,#secs{grid-template-columns:minmax(0,1fr)}#secs button{display:grid;grid-template-columns:110px minmax(0,1fr);gap:0 14px}#secs span{grid-column:2;grid-row:1/3}#secs small{margin:2px 0 0}}
 </style></head><body>
 <header class="in"><h1>__TITLE__</h1>
@@ -50,8 +55,9 @@ label{display:flex;align-items:center;gap:10px;color:var(--dim);min-height:44px}
 <label for="vol">Volumen<input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label><span id="time">0:00</span></div>
 <p id="msg" role="status"></p></div></div>
 <main class="in" id="secs"></main>
+<section class="in" id="sfx"></section>
 <script>{
-const T=__DATA__,$=i=>document.getElementById(i);
+const T=__DATA__,SFX=__SFX__,$=i=>document.getElementById(i);
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('opts').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="false"><b>${esc(t.name)}</b><small>${esc(t.meta)} · ${fmt(t.len)}</small><span>${esc(t.desc)}</span></button>`).join('');
@@ -103,7 +109,22 @@ $('play').onclick=()=>{if(on){stop();draw()}else start(off)};
 $('seam').onclick=()=>{$('msg').textContent='El tema vuelve al principio dentro de 5 segundos.';start(tr().len-Math.min(5,tr().loop/2));clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',6500)};
 $('seek').oninput=e=>{const x=Math.min(+e.target.value,tr().len-.05);if(on)start(x);else{off=x;draw()}};
 $('vol').oninput=e=>{if(gain)gain.gain.value=e.target.value**2};
-const ro=new ResizeObserver(draw);ro.observe(cv);choose(0,false);
+/* Efectos: un botón por sonido y, si se pide, otro que lo repite como al recorrer un menú. */
+$('sfx').innerHTML=SFX.map(g=>`<h2>${esc(g.title)}</h2><p>${esc(g.desc)}</p><div class="fx">${g.items.map(t=>`<div><b>${esc(t.name)}</b><span>${esc(t.desc)}</span><nav><button data-fx="${esc(t.id)}" data-n="1">Escuchar</button>${t.repeat?`<button data-fx="${esc(t.id)}" data-n="${t.repeat}">Oír ${t.repeat} seguidos</button>`:''}</nav></div>`).join('')}</div>`).join('');
+const fxRaw={},fxBuf={};
+async function fx(id,n,btn){
+  try{
+    if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.gain.value=$('vol').value**2;gain.connect(ctx.destination)}
+    await ctx.resume();
+    if(!fxBuf[id]){if(!fxRaw[id])fxRaw[id]=await (await fetch(id+'.wav')).arrayBuffer();fxBuf[id]=await ctx.decodeAudioData(fxRaw[id].slice(0))}
+    btn.classList.add('on');setTimeout(()=>btn.classList.remove('on'),300+n*180);
+    for(let i=0;i<n;i++){const s=ctx.createBufferSource();s.buffer=fxBuf[id];s.connect(gain);s.start(ctx.currentTime+.02+i*.18)}
+  }catch(e){$('msg').textContent='No se ha podido reproducir el sonido: '+e.message}
+}
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>fx(b.dataset.fx,+b.dataset.n,b));
+SFX.forEach(g=>g.items.forEach(t=>fetch(t.id+'.wav').then(r=>r.arrayBuffer()).then(a=>fxRaw[t.id]=a).catch(()=>{})));
+const ro=new ResizeObserver(draw);ro.observe(cv);if(T.length)choose(0,false);else document.querySelector('.stage').hidden=true;
+if(!T.length)document.querySelectorAll('button').forEach(b=>b.disabled=false);
 Promise.all(T.map(t=>fetch(t.file).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(a=>raw[t.id]=a)))
  .then(()=>{document.querySelectorAll('button').forEach(b=>b.disabled=false);$('play').textContent='Reproducir'})
  .catch(()=>{$('play').textContent='Sin audio';$('msg').textContent='No se ha podido cargar el audio. Recarga la página.'});

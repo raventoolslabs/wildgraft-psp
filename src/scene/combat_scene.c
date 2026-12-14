@@ -192,6 +192,7 @@ static SceneId learn_update(CombatScene *s, unsigned int pressed) {
     const Fusion *f = &s->app->battle_fusion[WG_SIDE_PLAYER];
     if (pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) { s->sel ^= 1; s->warn = 0; }
     if (pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN))    { s->sel ^= 2; s->warn = 0; }
+    if (pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT | PSP_CTRL_UP | PSP_CTRL_DOWN)) wg_sfx_play(WG_SFX_CURSOR);
     if (pressed & PSP_CTRL_CROSS) {
         uint16_t old = p->moves[s->sel];
         if (progress_learn(p, f, s->sel, &s->app->ataques) != 0) { s->warn = 1; return SCENE_STAY; }
@@ -222,6 +223,7 @@ SceneId combat_scene_update(CombatScene *s, const WgInput *in, float dt) {
         const Fighter *me = &s->battle.side[WG_SIDE_PLAYER];
         if (p & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) s->sel ^= 1;
         if (p & (PSP_CTRL_UP | PSP_CTRL_DOWN))    s->sel ^= 2;
+        if (p & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT | PSP_CTRL_UP | PSP_CTRL_DOWN)) wg_sfx_play(WG_SFX_CURSOR);
         if (p & PSP_CTRL_CROSS) {
             if (!fighter_has_pp(me)) play_turn(s, -1);   /* solo queda el comodín */
             else if (s->sel < me->num_moves && me->moves[s->sel].pp > 0) play_turn(s, s->sel);

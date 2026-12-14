@@ -1,5 +1,6 @@
 /* first_fusion_scene.c — Primera fusión (ver first_fusion_scene.h). */
 #include "first_fusion_scene.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -116,8 +117,10 @@ static void toggle_capsule(FirstFusionScene *s, int i) {
 
 static void change_part(FirstFusionScene *s) {
     int opts = slot_options(s, s->row);
+    if (!opts) return;
     if (opts == 3) s->pref[s->row] ^= 1;
-    else if (opts) s->part_off ^= 1;             /* único donante: con o sin la parte */
+    else s->part_off ^= 1;                       /* único donante: con o sin la parte */
+    wg_sfx_play(WG_SFX_CURSOR);
     refresh_preview(s);
 }
 
@@ -125,10 +128,11 @@ static void move_row(FirstFusionScene *s, int dir) {
     if (dir < 0 && s->row == 0) {
         s->on_parts = 0;
         s->capsule = s->donor[1];
+        wg_sfx_play(WG_SFX_CURSOR);
         return;
     }
     int next = s->row + dir;
-    if (next < WG_NUM_PARTES && slot_options(s, next)) s->row = next;
+    if (next < WG_NUM_PARTES && slot_options(s, next)) { s->row = next; wg_sfx_play(WG_SFX_CURSOR); }
 }
 
 static SceneId accept_name(FirstFusionScene *s) {
@@ -155,10 +159,12 @@ SceneId first_fusion_scene_update(FirstFusionScene *s, const WgInput *in, float 
     if (!s->on_parts) {
         if (p & PSP_CTRL_LEFT)  s->capsule = (s->capsule + WG_NUM_STARTERS - 1) % WG_NUM_STARTERS;
         if (p & PSP_CTRL_RIGHT) s->capsule = (s->capsule + 1) % WG_NUM_STARTERS;
+        if (p & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) wg_sfx_play(WG_SFX_CURSOR);
         if (p & PSP_CTRL_CROSS) toggle_capsule(s, s->capsule);
         else if ((p & PSP_CTRL_DOWN) && both_chosen(s)) {
             s->on_parts = 1;
             s->row = 0;
+            wg_sfx_play(WG_SFX_CURSOR);
         }
         return SCENE_STAY;
     }

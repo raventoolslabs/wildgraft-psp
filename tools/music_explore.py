@@ -202,7 +202,8 @@ def write_loop(sc, off):
 
 
 # --- Mezcla -------------------------------------------------------------------
-def master(x):
+def master(x, gain_db=None):
+    """Ecualiza, comprime y limita; gain_db = ganancia final (por defecto, la de esta pista)."""
     x = np.stack([spectral(c, lambda f: highpass(40, 3)(f) * peaks((90, -.15, .6), (3500, .12, .8), (10000, .25, .8))(f)) for c in x])
     hop = 64
     rms = np.sqrt((x ** 2).mean(0).reshape(-1, hop).mean(1))
@@ -213,7 +214,7 @@ def master(x):
         env[i] = e
     db = 20 * np.log10(env + 1e-6)
     gain = np.interp(np.arange(x.shape[1]), np.arange(len(db)) * hop + hop, -np.maximum(db + 20, 0) * .3)
-    x = x * 10 ** ((gain + GAIN_DB) / 20)
+    x = x * 10 ** ((gain + (GAIN_DB if gain_db is None else gain_db)) / 20)
     win, ceil = 265, 10 ** (-2.0 / 20)
     need = ndimage.minimum_filter1d(np.minimum(1, ceil / np.maximum(np.abs(x).max(0), 1e-9)), 2 * win + 1)
     return x * ndimage.uniform_filter1d(need, win), need

@@ -1,5 +1,6 @@
 /* name_input.c — Teclado en pantalla (ver name_input.h). */
 #include "name_input.h"
+#include "../psp/audio.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
 #include "../psp/ui_palette.h"
@@ -30,6 +31,7 @@ NameResult name_input_update(NameInput *n, const WgInput *in) {
     if (p & PSP_CTRL_RIGHT) n->cell = (n->cell + 1) % KEY_CELLS;
     if (p & PSP_CTRL_UP)    n->cell = (n->cell + KEY_CELLS - KEY_COLS) % KEY_CELLS;
     if (p & PSP_CTRL_DOWN)  n->cell = (n->cell + KEY_COLS) % KEY_CELLS;
+    if (p & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT | PSP_CTRL_UP | PSP_CTRL_DOWN)) wg_sfx_play(WG_SFX_CURSOR);
     if (p & PSP_CTRL_CROSS) {
         if (n->cell == KEY_OK) return NAME_ACCEPTED;
         if (n->cell == KEY_DEL) erase(n);

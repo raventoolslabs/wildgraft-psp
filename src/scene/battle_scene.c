@@ -2,6 +2,7 @@
  * caja 3D con el animal a la izquierda, datos (nombre, tipos,
  * habilidad, stats, ataques) a la derecha. ←→ cambia de animal. */
 #include "battle_scene.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -71,8 +72,10 @@ SceneId battle_scene_update(BattleScene *s, const WgInput *in, float dt) {
 
     if (in->pressed & PSP_CTRL_CIRCLE)
         return SCENE_TITLE;
+    int old = s->sel;
     if (in->pressed & PSP_CTRL_LEFT)  { s->sel = (s->sel + n - 1) % n; load_sel(s); }
     if (in->pressed & PSP_CTRL_RIGHT) { s->sel = (s->sel + 1) % n;     load_sel(s); }
+    if (s->sel != old) wg_sfx_play(WG_SFX_CURSOR);
 
     int max_scroll = s->sheet.num_ataques - AT_VIS;
     if (max_scroll < 0) max_scroll = 0;
