@@ -1,5 +1,6 @@
 /* app.c — Contexto compartido: carga de modelos y utilidades de texto. */
 #include "app.h"
+#include "../psp/audio.h"
 #include "../psp/io.h"
 #include "../psp/sprite.h"
 #include "../core/gametypes.h"
@@ -233,6 +234,7 @@ SceneId app_travel(AppContext *app, char cell) {
     char arrive;
     int to = zone_link(at->zone, cell, &arrive);
     if (to < 0) return SCENE_STAY;
+    if (zone_indoor(at->zone) || zone_indoor(to)) wg_sfx_play(WG_SFX_DOOR);
     *at = place_beside(app, to, arrive);
     if (app->visit.fused) app_progress_save(app);
     return zone_scene(to);

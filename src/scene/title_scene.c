@@ -2,6 +2,7 @@
  * teal-negro con panel diagonal de borde lima, logo de la quimera a la derecha y
  * menú vertical con barra de selección diagonal. */
 #include "title_scene.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -40,10 +41,12 @@ SceneId title_scene_update(TitleScene *s, const WgInput *in, float dt) {
         if (in->pressed & PSP_CTRL_CIRCLE) s->confirm = 0;
         return SCENE_STAY;
     }
+    int old = s->sel;
     if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_LEFT))
         do { s->sel = (s->sel + MENU_N - 1) % MENU_N; } while (locked(s, s->sel));
     if (in->pressed & (PSP_CTRL_DOWN | PSP_CTRL_RIGHT))
         do { s->sel = (s->sel + 1) % MENU_N; } while (locked(s, s->sel));
+    if (s->sel != old) wg_sfx_play(WG_SFX_CURSOR);
     if (in->pressed & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
         if (s->sel == ITEM_LOAD) return app_resume(s->app);
         if (s->sel != ITEM_NEW || !s->app->progress_ok) return MENU[s->sel].target;

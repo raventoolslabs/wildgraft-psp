@@ -8,7 +8,7 @@ cd "$ROOT"
 
 CC="${CC:-cc}"
 OUT="build/tests"
-CORE="src/core/dataset.c src/core/typechart.c src/core/combat.c src/core/mesh.c src/core/creature.c src/core/montaje.c src/core/saves.c src/core/rng.c src/core/battle.c src/core/level_map.c src/core/progress.c src/core/town.c src/core/adpcm.c"
+CORE="src/core/dataset.c src/core/typechart.c src/core/combat.c src/core/mesh.c src/core/creature.c src/core/montaje.c src/core/saves.c src/core/rng.c src/core/battle.c src/core/level_map.c src/core/progress.c src/core/town.c src/core/adpcm.c src/core/sfx.c"
 FLAGS="-std=c99 -Wall -Wextra -Isrc/core -g -O1"
 LIBS="-lm"
 
@@ -25,7 +25,7 @@ if [ ! -f assets/models/1.bin ]; then
 fi
 
 fail=0
-for t in typechart dataset combat fusion montaje saves battle level progress town reserve adpcm; do
+for t in typechart dataset combat fusion montaje saves battle level progress town reserve adpcm sfx; do
     echo ">> test_$t"
     # shellcheck disable=SC2086
     "$CC" $FLAGS "tests/test_$t.c" $CORE -o "$OUT/test_$t" $LIBS

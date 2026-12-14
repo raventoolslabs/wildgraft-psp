@@ -1,5 +1,6 @@
 /* hero_select_scene.c — Elegir protagonista; el otro personaje hará de rival. */
 #include "hero_select_scene.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -20,7 +21,7 @@ void hero_select_scene_init(HeroSelectScene *s, AppContext *app) {
 
 SceneId hero_select_scene_update(HeroSelectScene *s, const WgInput *in, float dt) {
     (void)dt;
-    if (in->pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) s->app->hero ^= 1;
+    if (in->pressed & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) { s->app->hero ^= 1; wg_sfx_play(WG_SFX_CURSOR); }
     if (in->pressed & PSP_CTRL_CIRCLE) return SCENE_TITLE;
     if (in->pressed & PSP_CTRL_CROSS) {
         app_visit_start(s->app);

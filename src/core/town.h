@@ -76,4 +76,8 @@ const TownLine *town_line(const Town *t, int dialog, int page);
  * en ella (level_beside). -1 si no lleva a ninguna. */
 int zone_link(int zone, char cell, char *arrive);
 
+/* 1 si la zona es un interior (el Telar, la entrada o la taquilla): entrar o salir de
+ * ella es cruzar una puerta, aunque la casilla del mapa sea una salida. */
+int zone_indoor(int zone);
+
 #endif /* WG_TOWN_H */

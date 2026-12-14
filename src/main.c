@@ -73,6 +73,13 @@ static void scene_enter(SceneId id) {
     }
     current = id;
     wg_log("escena -> %d", (int)id);
+    /* Tras el init: lo que cargue la escena no retrasa el arranque de su pista. */
+    switch (id) {
+        case SCENE_TOWN: case SCENE_FIRST_FUSION: case SCENE_LEVEL: wg_music_play(WG_MUSIC_EXPLORE); break;
+        case SCENE_BATTLE: wg_music_play(WG_MUSIC_BATTLE); break;
+        case SCENE_RESULTADO: wg_music_play(app.fusion_first ? WG_MUSIC_EXPLORE : WG_MUSIC_TITLE); break;
+        default: wg_music_play(WG_MUSIC_TITLE); break;   /* el título y sus menús */
+    }
 }
 
 static SceneId scene_update(const WgInput *in, float dt) {

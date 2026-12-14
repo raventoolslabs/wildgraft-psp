@@ -3,6 +3,7 @@
  * de las 5 partes en botones A/B) y panel derecho de stats/habilidad/ataques.
  * La lógica de fusión vive en core/creature.c; esto es presentación + navegación. */
 #include "lab_scene.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -78,6 +79,7 @@ static int fila_activa(const LabScene *s, int fila) {
 static void mover_fila(LabScene *s, int dir) {
     int f = s->fila;
     do f = (f + LAB_NUM_FILAS + dir) % LAB_NUM_FILAS; while (!fila_activa(s, f));
+    if (f != s->fila) wg_sfx_play(WG_SFX_CURSOR);
     s->fila = f;
 }
 
@@ -188,8 +190,10 @@ static SceneId modal_update(LabScene *s, const WgInput *in) {
     /* GUARDADOS */
     Guardados *G = &s->app->guardados;
     if (G->count > 0) {
+        int old = s->guard_sel;
         if (p & PSP_CTRL_UP)   s->guard_sel = (s->guard_sel + G->count - 1) % G->count;
         if (p & PSP_CTRL_DOWN) s->guard_sel = (s->guard_sel + 1) % G->count;
+        if (s->guard_sel != old) wg_sfx_play(WG_SFX_CURSOR);
         if ((p & PSP_CTRL_CROSS) && s->guard_sel < (int)G->count) cargar_guardado(s, s->guard_sel);
         if ((p & PSP_CTRL_SQUARE) && s->guard_sel < (int)G->count) {
             guardados_remove(G, s->guard_sel);
@@ -221,6 +225,7 @@ SceneId lab_scene_update(LabScene *s, const WgInput *in, float dt) {
         if (dir) {
             int slot = s->fila - LAB_FILA_DONANTE_A;
             s->sel[slot] = (s->sel[slot] + n + dir) % n;
+            wg_sfx_play(WG_SFX_CURSOR);
             memset(s->part_off, 0, sizeof(s->part_off));   /* lo disponible entra por defecto */
             reload(s, slot);
             recalcular_previa(s);
@@ -230,9 +235,11 @@ SceneId lab_scene_update(LabScene *s, const WgInput *in, float dt) {
         int opts = slot_options(s, p);
         if (dir && opts == 3) {
             s->asign[p] ^= 1;                           /* A <-> B */
+            wg_sfx_play(WG_SFX_CURSOR);
             recalcular_previa(s);
         } else if (dir && opts) {
             s->part_off[p] ^= 1;                        /* único donante: con o sin la parte */
+            wg_sfx_play(WG_SFX_CURSOR);
             recalcular_previa(s);
         }
     }

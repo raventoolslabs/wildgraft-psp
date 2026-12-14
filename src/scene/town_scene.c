@@ -2,6 +2,7 @@
  * Los mapas, personajes y diálogos son datos (core/town.h). */
 #include "town_scene.h"
 #include "explore_ui.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/sprite.h"
 #include "../psp/text.h"
@@ -12,7 +13,7 @@
 #include <stdio.h>
 
 #define TILE WALKER_TILE
-#define GLOW_SECS  0.9f
+#define GLOW_SECS  2.2f    /* lo que dura el escáner hasta que se apagan sus campanas */
 #define LEAVE_STEP 0.15f    /* segundos por casilla, como walker.c */
 
 static const Place *place(const TownScene *s) {
@@ -57,6 +58,7 @@ void town_scene_init(TownScene *s, AppContext *app) {
     walker_init(&s->walker, &at->x, &at->y, &at->dir);
     if (v->pending_dialog < 0 && at->zone == ZONE_LAB && !v->met) v->pending_dialog = TOWN_DLG_WELCOME;
     if (at->zone == ZONE_LAB) v->met = 1;
+    if (v->pending_dialog == TOWN_DLG_WAKE) wg_sfx_play(WG_SFX_HEAL);   /* despierta ya curado */
     if (v->pending_dialog >= 0) talk(s, v->pending_dialog);
     else check_rival(s);
     v->pending_dialog = -1;
@@ -151,7 +153,10 @@ static void healer_update(TownScene *s, const WgInput *in) {
     if (in->pressed & PSP_CTRL_CROSS) {
         s->phase = s->healer == HEALER_ASK ? TOWN_GLOW : TOWN_WALK;
         s->timer = GLOW_SECS;
-        if (s->phase == TOWN_GLOW) app_heal(s->app);
+        if (s->phase == TOWN_GLOW) {
+            app_heal(s->app);
+            wg_sfx_play(WG_SFX_HEAL);
+        }
     } else if ((in->pressed & PSP_CTRL_CIRCLE) && s->healer == HEALER_ASK) {
         s->phase = TOWN_WALK;
     }
@@ -183,7 +188,7 @@ SceneId town_scene_update(TownScene *s, const WgInput *in, float dt) {
         if (s->timer >= (app->town.npcs[s->rival].x + 2) * LEAVE_STEP) s->phase = TOWN_WALK;
         break;
     case TOWN_MENU:
-        if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN)) s->menu_sel ^= 1;
+        if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN)) { s->menu_sel ^= 1; wg_sfx_play(WG_SFX_CURSOR); }
         if ((in->pressed & PSP_CTRL_CROSS) && s->menu_sel == 1) {
             if (app->visit.fused) app_progress_save(app);
             return SCENE_TITLE;

@@ -72,6 +72,10 @@ const TownLine *town_line(const Town *t, int dialog, int page) {
     return &t->lines[t->dialogs[dialog].first + page];
 }
 
+int zone_indoor(int zone) {
+    return zone == ZONE_LAB || zone == ZONE_ENTRANCE || zone == ZONE_TICKETS;
+}
+
 int zone_link(int zone, char cell, char *arrive) {
     static const struct { uint8_t from, to; char cell, arrive; } LINKS[] = {
         { ZONE_ISLAND,   ZONE_LAB,      CELL_DOOR,     CELL_DOOR },

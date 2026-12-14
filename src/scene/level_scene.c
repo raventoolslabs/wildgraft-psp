@@ -2,6 +2,7 @@
  * visión están en core/level_map.c; la posición vive en app->progress. */
 #include "level_scene.h"
 #include "explore_ui.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/sprite.h"
 #include "../psp/text.h"
@@ -85,7 +86,7 @@ SceneId level_scene_update(LevelScene *s, const WgInput *in, float dt) {
         check_tile(s);
         break;
     case LEVEL_MENU:
-        if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN)) s->menu_sel ^= 1;
+        if (in->pressed & (PSP_CTRL_UP | PSP_CTRL_DOWN)) { s->menu_sel ^= 1; wg_sfx_play(WG_SFX_CURSOR); }
         if ((in->pressed & PSP_CTRL_CROSS) && s->menu_sel == 1) {
             app_progress_save(app);
             return SCENE_TITLE;

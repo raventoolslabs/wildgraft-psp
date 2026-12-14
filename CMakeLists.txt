@@ -31,6 +31,7 @@ add_executable(WildGraft
     src/core/progress.c
     src/core/town.c
     src/core/adpcm.c
+    src/core/sfx.c
     src/psp/gfx.c
     src/psp/input.c
     src/psp/audio.c
@@ -94,11 +95,11 @@ add_custom_target(data
     COMMENT "Generando assets desde data/*.csv"
 )
 
-# --- Target: regenerar la música (necesita numpy y scipy; fuera de `data` por eso) ---
+# --- Target: regenerar la música y los efectos (necesita numpy y scipy; fuera de `data` por eso) ---
 add_custom_target(music
     COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/build_music.py
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "Sintetizando assets/music"
+    COMMENT "Sintetizando assets/music y assets/sfx"
 )
 
 # --- Target: compilar+desplegar+lanzar en PPSSPP (usa tools/run.sh) ---
