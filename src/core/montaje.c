@@ -19,6 +19,7 @@ static void poner(Montaje *o, const Mesh *m, int parte, int espejo,
     p->off[0] = x; p->off[1] = y; p->off[2] = z;
     p->padre = -1;
     p->indice = 0;
+    p->scale = 1.0f;
 }
 
 /* Añade la pieza en (x,y,z) y su reflejo en (x,y,-z). */
@@ -67,11 +68,25 @@ static void patas(Montaje *o, const Mesh *torso, const Mesh *fuente) {
     }
 }
 
-static void extra(Montaje *o, const Mesh *torso, const Mesh *cabeza, const Mesh *fuente) {
+/* Holgura de la junta: una cabeza puede ser algo más gruesa que el cuello que
+ * la recibe sin parecer pegada (la base de casi todas ensancha hacia atrás). */
+#define HEAD_NECK_SLACK 1.4f
+
+float montaje_head_scale(const Mesh *torso, const Mesh *cabeza) {
+    if (!torso || !cabeza || torso == cabeza || torso->hdr == cabeza->hdr) return 1.0f;
+    float neck = torso->hdr->neck_radius, base = cabeza->hdr->head_base_radius;
+    if (neck <= 0.0f || base <= 0.0f) return 1.0f;
+    float e = HEAD_NECK_SLACK * neck / base;
+    if (e > 1.0f) return 1.0f;
+    return e < WG_HEAD_SCALE_MIN ? WG_HEAD_SCALE_MIN : e;
+}
+
+static void extra(Montaje *o, const Mesh *torso, const Mesh *cabeza, const Mesh *fuente,
+                  float head_scale) {
     if (!pieza_valida(fuente, PARTE_EXTRA)) return;
     const MeshHeader *t = torso->hdr;
     int modo = fuente->hdr->extra_modo;
-    float a[3];
+    float a[3], e = 1.0f;
     switch (modo & 0x0F) {
         case EXTRA_LADO:  memcpy(a, t->ancla[ANCLA_LADO], sizeof(a));  break;
         case EXTRA_PECHO: memcpy(a, t->ancla[ANCLA_PECHO], sizeof(a)); break;
@@ -79,13 +94,16 @@ static void extra(Montaje *o, const Mesh *torso, const Mesh *cabeza, const Mesh 
             memcpy(a, t->ancla[ANCLA_CABEZA], sizeof(a));
             if (pieza_valida(cabeza, PARTE_CABEZA)) {
                 const float *top = cabeza->hdr->ancla[ANCLA_CABEZA_TOP];
-                a[0] += top[0]; a[1] += top[1]; a[2] += top[2];
+                e = head_scale;
+                for (int k = 0; k < 3; k++) a[k] += e * top[k];
             }
             break;
         default:          memcpy(a, t->ancla[ANCLA_DORSO], sizeof(a)); break;
     }
+    int n0 = o->n;
     if (modo & EXTRA_PAR) poner_par(o, fuente, PARTE_EXTRA, a);
     else                  poner(o, fuente, PARTE_EXTRA, 0, a[0], a[1], a[2]);
+    for (int i = n0; i < o->n; i++) o->pieza[i].scale = e;
 }
 
 int montar(const Mesh *const fuente[WG_MESH_PARTES], Montaje *out) {
@@ -97,11 +115,14 @@ int montar(const Mesh *const fuente[WG_MESH_PARTES], Montaje *out) {
 
     poner(out, torso, PARTE_TORSO, 0, 0.0f, 0.0f, 0.0f);
     const float *ac = t->ancla[ANCLA_CABEZA];
+    float head_scale = montaje_head_scale(torso, fuente[PARTE_CABEZA]);
+    int n0 = out->n;
     poner(out, fuente[PARTE_CABEZA], PARTE_CABEZA, 0, ac[0], ac[1], ac[2]);
+    if (out->n > n0) out->pieza[n0].scale = head_scale;
     const float *az = t->ancla[ANCLA_COLA];
     poner(out, fuente[PARTE_COLA], PARTE_COLA, 0, az[0], az[1], az[2]);
     patas(out, torso, fuente[PARTE_PATAS]);
-    extra(out, torso, fuente[PARTE_CABEZA], fuente[PARTE_EXTRA]);
+    extra(out, torso, fuente[PARTE_CABEZA], fuente[PARTE_EXTRA], head_scale);
 
     /* Jerarquía para la animación (el torso es siempre la pieza 0). */
     int cabeza = -1, npatas = 0;
@@ -124,8 +145,9 @@ int montar(const Mesh *const fuente[WG_MESH_PARTES], Montaje *out) {
     for (int i = 0; i < out->n; i++) {
         const PiezaMontada *p = &out->pieza[i];
         const MeshParte *b = &p->mesh->hdr->parte[p->parte];
-        float lo[3] = { b->min[0], b->min[1], b->min[2] };
-        float hi[3] = { b->max[0], b->max[1], b->max[2] };
+        float e = p->scale;
+        float lo[3] = { e * b->min[0], e * b->min[1], e * b->min[2] };
+        float hi[3] = { e * b->max[0], e * b->max[1], e * b->max[2] };
         if (p->espejo) { lo[2] = -b->max[2]; hi[2] = -b->min[2]; }
         for (int k = 0; k < 3; k++) {
             if (p->off[k] + lo[k] < out->min[k]) out->min[k] = p->off[k] + lo[k];
@@ -206,12 +228,12 @@ static void componer(const PoseMat *a, const PoseMat *b, PoseMat *out) {
     *out = r;
 }
 
-/* Matriz local de una pieza: T(d)·R·Espejo. */
-static void local(const float d[3], const Rot *r, int espejo, PoseMat *o) {
+/* Matriz local de una pieza: T(d)·R·S(e)·Espejo. */
+static void local(const float d[3], const Rot *r, float e, int espejo, PoseMat *o) {
     for (int i = 0; i < 3; i++) {
-        o->m[i][0] = r->r[i][0];
-        o->m[i][1] = r->r[i][1];
-        o->m[i][2] = espejo ? -r->r[i][2] : r->r[i][2];
+        o->m[i][0] = e * r->r[i][0];
+        o->m[i][1] = e * r->r[i][1];
+        o->m[i][2] = e * (espejo ? -r->r[i][2] : r->r[i][2]);
         o->m[i][3] = d[i];
     }
 }
@@ -271,16 +293,19 @@ void montaje_pose(const Montaje *m, float t, PoseMat out[WG_MONTAJE_MAX]) {
 
         Rot r = rot_xyz(rx, ry, rz);
         if (p->padre >= 0 && p->padre < i) {
-            /* Hija: relativa a su padre (que nunca va reflejado). */
+            /* Hija: relativa a su padre (que nunca va reflejado), en su espacio
+             * local: la escala del padre ya la aplica `componer`. */
             const PiezaMontada *pp = &m->pieza[p->padre];
-            float d[3] = { p->off[0] - pp->off[0], p->off[1] - pp->off[1], p->off[2] - pp->off[2] };
+            float ip = 1.0f / pp->scale;
+            float d[3] = { (p->off[0] - pp->off[0]) * ip, (p->off[1] - pp->off[1]) * ip,
+                           (p->off[2] - pp->off[2]) * ip };
             PoseMat l;
-            local(d, &r, p->espejo, &l);
+            local(d, &r, p->scale * ip, p->espejo, &l);
             componer(&out[p->padre], &l, &out[i]);
         } else {
             float d[3] = { p->off[0], p->off[1], p->off[2] };
             if (p->parte == PARTE_TORSO) d[1] += bote;
-            local(d, &r, p->espejo, &out[i]);
+            local(d, &r, p->scale, p->espejo, &out[i]);
         }
     }
 }

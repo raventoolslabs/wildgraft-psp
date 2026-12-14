@@ -222,6 +222,12 @@ Consejos:
   para el lado -Z.
 - La cabeza se modela en su sitio absoluto y su origen pasa a ser `cabeza`;
   solápala un poco con el torso para que no se vea hueco en la junta.
+- El ancla `cabeza` va donde el cuello del torso **ya apunta hacia delante**: las
+  cabezas ajenas están hechas para un cuerpo horizontal que les tapa la nuca. Si
+  el cuerpo se yergue (cobra), la curva del cuello va en el torso y el ancla en su
+  punta. El generador mide la sección del torso en el ancla y la de la base de la
+  cabeza: una cabeza ajena más gruesa que ese cuello se encoge en el montaje
+  (hasta ×0,6), así que no engordes el cuello para que quepa.
 
 ## 8. `extra_modo`
 

@@ -153,7 +153,7 @@ static void dibujar(const Montaje *m, int cx0, int cy0, float rot, float tpose) 
             float ext = 0.01f, mid[3], w[3];
             for (int k = 0; k < 3; k++) {
                 mid[k] = 0.5f * (pt->min[k] + pt->max[k]);
-                ext = fmaxf(ext, pt->max[k] - pt->min[k]);
+                ext = fmaxf(ext, pz->scale * (pt->max[k] - pt->min[k]));
             }
             for (int r = 0; r < 3; r++)
                 w[r] = pose[i].m[r][0] * mid[0] + pose[i].m[r][1] * mid[1] + pose[i].m[r][2] * mid[2] + pose[i].m[r][3];
@@ -250,8 +250,11 @@ int main(int argc, char **argv) {
             f[p] = (k == 5) ? (id[p] ? cargar(id[p]) : NULL) : cargar(id[0]);
         Montaje m;
         if (montar(f, &m) != 0) { fprintf(stderr, "no se pudo montar %s\n", argv[i + 4]); continue; }
-        printf("%-18s %2d piezas, %4d tris + %4d contorno\n", argv[i + 4], m.n,
-               montaje_triangulos(&m), montaje_triangulos_casco(&m));
+        float head_scale = 1.0f;
+        for (int k = 0; k < m.n; k++)
+            if (m.pieza[k].parte == PARTE_CABEZA) head_scale = m.pieza[k].scale;
+        printf("%-18s %2d piezas, %4d tris + %4d contorno, cabeza x%.2f\n", argv[i + 4], m.n,
+               montaje_triangulos(&m), montaje_triangulos_casco(&m), head_scale);
         const char *arroba = strchr(argv[i + 4], '@');
         float giro = arroba ? (float)atof(arroba + 1) : rot;
         s_clip[0] = (i % cols) * CW; s_clip[1] = s_clip[0] + CW - 1;

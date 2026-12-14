@@ -8,6 +8,8 @@
  * que apoye en y=0 y quede centrado en X/Z.
  *
  * Un animal normal es el caso en que las 5 ranuras usan el mismo modelo.
+ * Una cabeza de otro donante más gruesa que el cuello del torso se encoge
+ * (montaje_head_scale), y con ella lo que lleva encima (orejas, cuernos).
  */
 #ifndef WG_MONTAJE_H
 #define WG_MONTAJE_H
@@ -26,6 +28,8 @@ typedef struct {
                                cabeza (orejas, cuernos) sigue a la cabeza */
     uint8_t     indice;     /* nº de copia (patas), para desfasar la animación */
     float       off[3];     /* posición del origen de la pieza, unidades de modelo */
+    float       scale;      /* escala uniforme absoluta (1 salvo cabeza ajena
+                               sobre un cuello fino; su extra la hereda) */
 } PiezaMontada;
 
 typedef struct {
@@ -37,6 +41,11 @@ typedef struct {
 /* `fuente` se indexa por Parte; NULL = ranura vacía. El TORSO es obligatorio.
  * Devuelve 0 en éxito, <0 si falta el torso. */
 int montar(const Mesh *const fuente[WG_MESH_PARTES], Montaje *out);
+
+/* Escala de la cabeza `cabeza` sobre el torso `torso`: 1 si son del mismo
+ * modelo; si no, entre WG_HEAD_SCALE_MIN y 1 según el grosor de la junta. */
+#define WG_HEAD_SCALE_MIN 0.6f
+float montaje_head_scale(const Mesh *torso, const Mesh *cabeza);
 
 /* Atajo: todas las ranuras del mismo modelo. */
 int montar_animal(const Mesh *m, Montaje *out);
