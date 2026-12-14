@@ -12,7 +12,7 @@
  * Unidades normalizadas al tamaño del torso de su animal, así que las piezas
  * de donantes distintos encajan en proporción.
  *
- * Fichero: MeshHeader (320 B) + secciones (todas alineadas a 16 B, offsets
+ * Fichero: MeshHeader (336 B) + secciones (todas alineadas a 16 B, offsets
  * desde el inicio del fichero):
  *   - vértices  MeshVertex (20 B): UV16 + color + normal8 + posición16
  *   - índices   uint16, absolutos sobre los vértices
@@ -30,7 +30,7 @@
 #include <stddef.h>
 
 #define WG_MESH_MAGIC   0x334D4757u /* "WGM3" */
-#define WG_MESH_VERSION 3
+#define WG_MESH_VERSION 4
 #define WG_MESH_PARTES  5           /* = WG_NUM_PARTES, indexado por Parte */
 #define WG_MESH_CLUT_N  256
 
@@ -110,7 +110,12 @@ typedef struct {
     float       ancla[WG_NUM_ANCLAS][3];
     MeshSeccion sec[WG_NUM_SECCIONES];
     MeshParte   parte[WG_MESH_PARTES];
-} MeshHeader;                   /* 320 bytes */
+    /* Radios de la junta torso-cabeza: con ellos el montaje encoge una cabeza
+     * ajena más gruesa que el cuello que la recibe. */
+    float       neck_radius;       /* sección del torso en ANCLA_CABEZA */
+    float       head_base_radius;  /* sección de la cabeza en su origen */
+    float       _reserved[2];
+} MeshHeader;                   /* 336 bytes */
 
 /* Vista sobre un modelo cargado en memoria (buffer propiedad del llamante,
  * alineado a 16 B para que la GPU lea las secciones directamente). */
@@ -133,6 +138,6 @@ typedef char wg_sa_mv_normal[(offsetof(MeshVertex, nx) == 8) ? 1 : -1];
 typedef char wg_sa_mv_pos[(offsetof(MeshVertex, x) == 12) ? 1 : -1];
 typedef char wg_sa_hullvertex[(sizeof(HullVertex) == 6) ? 1 : -1];
 typedef char wg_sa_meshparte[(sizeof(MeshParte) == 32) ? 1 : -1];
-typedef char wg_sa_meshheader[(sizeof(MeshHeader) == 320) ? 1 : -1];
+typedef char wg_sa_meshheader[(sizeof(MeshHeader) == 336) ? 1 : -1];
 
 #endif /* WG_MESH_H */

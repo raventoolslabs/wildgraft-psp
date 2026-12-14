@@ -3,7 +3,8 @@
 No se generan: build_model.py solo lee data/bestiario.csv. Para recuperar uno,
 se devuelve su fila desde data/descartados/bestiario.csv y su función a
 build_model.py, registrándola en MODELOS. Sus .bin de referencia están en
-assets/models/descartados/<id original>.bin.
+assets/models/descartados/<id original>.bin, en el formato v3 (el juego ya lee
+la v4): al recuperar uno, se regenera.
 """
 import sys
 from pathlib import Path

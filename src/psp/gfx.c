@@ -246,26 +246,28 @@ void wg_gfx_camera(const float eye[3], const float center[3]) {
     sceGumStoreMatrix(&s_view);
 }
 
-/* Matrices de una pieza con su pose `P` (unidades de modelo: p' = A·p + b).
- * Para que la luz no dependa de que el GE renormalice las normales, la escala
- * (σ = escala_mundo * quant) va en la VISTA y la matriz de MODELO queda rígida
- * (traslación + giros + reflejo), trabajando en unidades normalizadas (/quant):
- *   V·T(pos)·Ry·S(s)·[A|b]·S(q)  ==  [V·S(σ)] · [T(pos/σ)·Ry·[A | b/q]]  */
+/* Matrices de una pieza con su pose `P` (unidades de modelo: p' = e·A·p + b,
+ * con e la escala de la pieza). Para que la luz no dependa de que el GE
+ * renormalice las normales, toda escala (σ = escala_mundo * quant * e) va en la
+ * VISTA y la matriz de MODELO queda rígida (traslación + giros + reflejo):
+ *   V·T(pos)·Ry·S(s)·[e·A|b]·S(q)  ==  [V·S(σ)] · [T(pos/σ)·Ry·[A | b/(q·e)]]  */
 static void matrices_pieza(const PiezaMontada *p, const PoseMat *P,
                            const float pos[3], float rot_y, float s) {
     float q = p->mesh->hdr->quant;
-    float sg = s * q;
+    float e = p->scale;
+    float sg = s * q * e;
     ScePspFVector3 vs = {sg, sg, sg};
     sceGumMatrixMode(GU_VIEW);
     sceGumLoadMatrix(&s_view);
     sceGumScale(&vs);
 
     ScePspFVector3 t = {pos[0] / sg, pos[1] / sg, pos[2] / sg};
+    float ie = 1.0f / e, iqe = 1.0f / (q * e);
     ScePspFMatrix4 a;                      /* columnas x, y, z (base) y w (traslación) */
-    a.x.x = P->m[0][0]; a.x.y = P->m[1][0]; a.x.z = P->m[2][0]; a.x.w = 0.0f;
-    a.y.x = P->m[0][1]; a.y.y = P->m[1][1]; a.y.z = P->m[2][1]; a.y.w = 0.0f;
-    a.z.x = P->m[0][2]; a.z.y = P->m[1][2]; a.z.z = P->m[2][2]; a.z.w = 0.0f;
-    a.w.x = P->m[0][3] / q; a.w.y = P->m[1][3] / q; a.w.z = P->m[2][3] / q; a.w.w = 1.0f;
+    a.x.x = P->m[0][0] * ie; a.x.y = P->m[1][0] * ie; a.x.z = P->m[2][0] * ie; a.x.w = 0.0f;
+    a.y.x = P->m[0][1] * ie; a.y.y = P->m[1][1] * ie; a.y.z = P->m[2][1] * ie; a.y.w = 0.0f;
+    a.z.x = P->m[0][2] * ie; a.z.y = P->m[1][2] * ie; a.z.z = P->m[2][2] * ie; a.z.w = 0.0f;
+    a.w.x = P->m[0][3] * iqe; a.w.y = P->m[1][3] * iqe; a.w.z = P->m[2][3] * iqe; a.w.w = 1.0f;
     sceGumMatrixMode(GU_MODEL);
     sceGumLoadIdentity();
     sceGumTranslate(&t);

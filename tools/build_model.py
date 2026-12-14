@@ -51,16 +51,17 @@ OUT = ROOT / "assets" / "models"
 CACHE = ROOT / "build" / "modelos_cache"
 
 MESH_MAGIC = 0x334D4757  # "WGM3"
-VERSION = 3
+VERSION = 4
 STRIDE = 20
 HDR = struct.Struct("<IHHBBBBf")          # 16 B
 ANCHORS = struct.Struct("<24f")           # 8 anclajes x 3 = 96 B
 SECCIONES = struct.Struct("<12I")         # 6 x (off, count) = 48 B
 PART = struct.Struct("<HHHH6f")           # 32 B
+NECK = struct.Struct("<4f")               # radios de la junta torso-cabeza + 2 reservados = 16 B
 VTX = struct.Struct("<HHIbbbxhhhxx")      # u, v, color(ABGR), normal int8, pos int16 = 20 B
 HVTX = struct.Struct("<hhh")              # casco: solo posición = 6 B (stride que deduce el GE)
-HEADER_SIZE = HDR.size + ANCHORS.size + SECCIONES.size + 5 * PART.size
-assert HEADER_SIZE == 320 and VTX.size == STRIDE
+HEADER_SIZE = HDR.size + ANCHORS.size + SECCIONES.size + 5 * PART.size + NECK.size
+assert HEADER_SIZE == 336 and VTX.size == STRIDE
 
 TEX_LOG2 = 8                              # atlas 256x256 T8
 GROSOR_CONTORNO = 0.012                   # unidades de modelo (torso = 1): trazo fino
@@ -1250,15 +1251,19 @@ def cobra_real():
 
     xs = [x0 + (x1 - x0) * i / 8 for i in range(9)]
     suelo = [(x, -0.012 * (1 - i / 8), z_s(x)) for i, x in enumerate(xs)]
-    subida = [(0.39, 0.06, 0), (0.465, 0.23, 0), (0.48, 0.43, 0), (0.465, 0.65, 0), (0.455, 0.86, 0)]
-    cuerpo = cadena(suelo + subida, [0.082, 0.088, 0.094, 0.098, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.096, 0.088, 0.074, 0.062],
-                    pardo, suave=0.05)
+    # El cuello se dobla hacia delante dentro del torso: cualquier cabeza se
+    # engancha así a un cuello ya horizontal, como en los demás animales.
+    subida = [(0.39, 0.06, 0), (0.465, 0.23, 0), (0.48, 0.43, 0), (0.465, 0.65, 0), (0.455, 0.86, 0),
+              (0.468, 0.93, 0), (0.52, 0.968, 0)]
+    cuerpo = cadena(suelo + subida, [0.082, 0.088, 0.094, 0.098, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.096, 0.088, 0.074, 0.062,
+                                     0.062, 0.06], pardo, suave=0.05)
 
-    # Capucha: dos mitades ahuecadas hacia delante.
+    # Capucha: dos mitades ahuecadas hacia delante. Acaba bajo la curva del
+    # cuello para enmarcar la cabeza por detrás sin atravesarla.
     def hx(y, z):
-        return 0.462 + 0.3 * abs(z) + 0.05 * max(0.0, 0.65 - y)
+        return 0.452 + 0.3 * abs(z) + 0.05 * max(0.0, 0.65 - y)
 
-    contorno = [(0.985, 0.0), (0.975, 0.085), (0.92, 0.17), (0.82, 0.228), (0.71, 0.232), (0.58, 0.2),
+    contorno = [(0.925, 0.0), (0.915, 0.085), (0.87, 0.17), (0.79, 0.228), (0.69, 0.232), (0.57, 0.2),
                 (0.45, 0.145), (0.33, 0.09), (0.28, 0.0)]
 
     def lam_capucha(s, dx=0.0, grosor=0.055):
@@ -1278,7 +1283,7 @@ def cobra_real():
     ojo = (0.685, 1.0, 0.079)
     return dict(
         torso=[*cuerpo, lam_capucha(1), lam_capucha(-1)],
-        cabeza=[*cadena([(0.455, 0.82, 0), (0.465, 0.92, 0), (0.52, 0.972, 0)], [0.064, 0.064, 0.064], placa, suave=0.05),
+        cabeza=[*cadena([(0.5, 0.962, 0), (0.56, 0.976, 0)], [0.062, 0.064], placa, suave=0.05),
                 Elip((0.6, 0.99, 0), (0.135, 0.06, 0.094), placa, suave=0.05),                     # cráneo plano
                 *[Elip((0.565, 0.965, 0.055 * s), (0.09, 0.05, 0.058), placa, suave=0.04) for s in (1, -1)],  # quijadas
                 Elip((0.72, 0.977, 0), (0.092, 0.05, 0.074), placa, rot=(0, 0, -6), suave=0.04),   # hocico romo
@@ -1313,7 +1318,7 @@ def cobra_real():
                   Escamas(tam=0.054, fuerza=0.62, junta=junta, irregular=0.25),
                   vientre(-0.07, oro, 0.025),
                   Capa(Plano((-0.82, 0, 0), (1, 0, 0)), oscuro, 0.2, 0.6)]),
-        anclas=dict(cabeza=(0.455, 0.86, 0), cola=(-0.46, -0.012, 0), dorso=(-0.12, 0.09, 0),
+        anclas=dict(cabeza=(0.52, 0.968, 0), cola=(-0.46, -0.012, 0), dorso=(-0.12, 0.09, 0),
                     lado=(0.28, 0.05, 0.09), pecho=(0.43, 0.2, 0.07),
                     cadera=(0.28, -0.03, 0.12), cadera2=(-0.12, -0.03, 0.1),
                     cabeza_top=(0.6, 1.045, 0)),
@@ -2469,6 +2474,22 @@ def bbox(ps):
     return lo, hi
 
 
+def section_radius(ps, punto, slab=0.03, alcance=0.3):
+    """Radio de la sección de una pieza en `punto`: corta en X y en Y y se queda
+    con el corte más pequeño (un cuello vertical se corta en Y). Solo cuenta lo
+    que queda a menos de `alcance` del punto, para no medir capuchas o alas."""
+    mejor = None
+    for k in (0, 1):
+        o = 1 - k
+        sec = [p for p in ps if abs(p[k] - punto[k]) < slab
+               and math.hypot(p[o] - punto[o], p[2] - punto[2]) < alcance]
+        if not sec:
+            continue
+        r = max((max(p[o] for p in sec) - min(p[o] for p in sec)) / 2, max(abs(p[2]) for p in sec))
+        mejor = r if mejor is None else min(mejor, r)
+    return mejor or 0.0
+
+
 def orientar(ps, ns, ts):
     """Orienta cada triángulo antihorario visto desde fuera (normal geométrica
     en el sentido de las normales de vértice). El GU usa esto para el culling."""
@@ -2599,6 +2620,10 @@ def construir(spec, spec_casco, locomocion):
         cts = orientar(cps, cns, cts)
         cascos[nombre] = ([add(p, mul(n, GROSOR_CONTORNO)) for p, n in zip(cps, cns)], cts)
 
+    # Radios de la junta torso-cabeza, para encoger cabezas ajenas (montaje.c).
+    cuello = section_radius(locales[PARTES.index("torso")]["ps"], mul(a["cabeza"], esc))
+    base_cabeza = section_radius(locales[PARTES.index("cabeza")]["ps"], (0.0, 0.0, 0.0))
+
     # 5) Atlas: UV por vértice (duplicando en bordes de carta) y textura pintada.
     tw = th = 1 << TEX_LOG2
     piezas, img = M.texturizar(locales, tw)
@@ -2667,7 +2692,8 @@ def construir(spec, spec_casco, locomocion):
         off += len(dd)
 
     cab = (HDR.pack(MESH_MAGIC, VERSION, STRIDE, locomocion, extra_modo, TEX_LOG2, TEX_LOG2, quant)
-           + ANCHORS.pack(*anclas_norm) + SECCIONES.pack(*secs) + b"".join(partes))
+           + ANCHORS.pack(*anclas_norm) + SECCIONES.pack(*secs) + b"".join(partes)
+           + NECK.pack(cuello, base_cabeza, 0.0, 0.0))
     assert len(cab) == HEADER_SIZE
     return cab + cuerpo, tris
 
