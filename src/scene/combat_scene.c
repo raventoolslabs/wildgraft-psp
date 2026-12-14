@@ -3,6 +3,7 @@
  * y se dibuja la escena del mockup: rival arriba a la derecha, tu creación abajo
  * a la izquierda de espaldas, rejilla de ataques + descripción abajo. */
 #include "combat_scene.h"
+#include "../psp/audio.h"
 #include "../psp/gfx.h"
 #include "../psp/text.h"
 #include "../psp/ui.h"
@@ -120,6 +121,7 @@ void combat_scene_init(CombatScene *s, AppContext *app) {
     int used = 0;
     s->mont_ok[0] = app_montar_fusion(0, &app->battle_fusion[0], s->mesh, &s->mont[0], &used);
     s->mont_ok[1] = app_montar_fusion(used, &app->battle_fusion[1], s->mesh, &s->mont[1], NULL);
+    wg_music_play(WG_MUSIC_BATTLE);   /* ya cargado todo: el golpe inicial cae con la escena */
 }
 
 /* Al mostrar un evento: la barra va hacia la VIDA que deja y el modelo parpadea. */
@@ -147,6 +149,7 @@ static void next_event(CombatScene *s) {
     int w = battle_winner(&s->battle);
     if (w >= 0) {
         s->phase = COMBAT_END;
+        wg_music_play(WG_MUSIC_NONE);
         s->outcome = (w == WG_SIDE_PLAYER) ? COMBAT_WIN : COMBAT_LOSE;
         if (s->outcome == COMBAT_WIN) win(s);
         else app_defeat(s->app);

@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "core/dataset.h"
+#include "psp/audio.h"
 #include "psp/gfx.h"
 #include "psp/input.h"
 #include "psp/io.h"
@@ -112,6 +113,7 @@ int main(void) {
 
     wg_input_init();
     wg_gfx_init();
+    wg_audio_init();
 
     /* --- Recursos globales (una vez) --- */
     size_t sz = 0;
@@ -198,6 +200,7 @@ int main(void) {
         scene_render(fps);
     }
 
+    wg_audio_term();
     wg_log("saliendo");
     wg_log_close();
     wg_gfx_term();
