@@ -70,7 +70,8 @@ que empieza por `eyJ`.
 | Para… | Llamada |
 |---|---|
 | Ver los proyectos | `GET /projects` |
-| Ver un proyecto y sus miembros (`members[].userId`, para asignar) | `GET /projects/$KEY` |
+| Ver un proyecto, sus miembros (`members[].userId`, para asignar) y sus sprints (`sprints[]`: `id`, `status`, `startsOn`, `endsOn`) | `GET /projects/$KEY` |
+| Meter una incidencia en un sprint o sacarla | `PATCH /issues/WGPSP-12 {"sprintId": "…"}` (o `null`) |
 | Listar incidencias | `GET /projects/$KEY/issues?status=pending,in_progress&q=texto` (también `type`, `assignee`, `label`, `sprint`, `client`) |
 | Ver mi trabajo (asignado o creado por mí) | `GET /my-work` |
 | Ver una incidencia con sus comentarios, horas y ramas o PR (`gitRefs`) | `GET /issues/WGPSP-12` |
@@ -102,6 +103,15 @@ Sin `clientId` (un `id` de `GET /clients`), la incidencia hereda el cliente de s
 propia organización.
 
 Con `CRACOA_PROYECT_USER` definida, la incidencia se asigna a esa persona salvo que el cuerpo traiga `assigneeId`. Con `"assigneeId": null` queda sin asignar. Si el correo no es de un miembro, el alta falla antes de crear nada.
+
+**Sprint:** toda incidencia nueva entra en el sprint activo del proyecto, el de `status` `active` cuyas fechas
+incluyen hoy. Lo pone `proyects.sh` salvo en estos casos:
+- El cuerpo ya trae `sprintId`. Con `"sprintId": null` queda fuera de todo sprint.
+- La incidencia es un `epic`, que abarca varios sprints.
+- No hay ningún sprint activo.
+
+Si el servidor no aplica el sprint, el script lo avisa; entonces se asigna con `PATCH`. Al registrar una incidencia
+que ya existe, se comprueba que esté en el sprint activo, si lo hay.
 
 Ejemplo:
 
