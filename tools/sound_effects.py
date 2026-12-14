@@ -7,9 +7,7 @@ aproximada con el filtro K, sobre la parte que suena) y va en el orden de WgSfx
 import struct
 
 import numpy as np
-from scipy.signal import fftconvolve
-
-from music_lib import FS, band, highpass, lowpass, rng, spectral, times
+from music_lib import FS, highpass, lowpass, saw, spectral, times
 
 MAGIC = 0x46534757                 # "WGSF"
 
@@ -32,75 +30,37 @@ def cursor():
     return x * env * .8
 
 
-# --- Puerta: picaporte de latón y bisagra -----------------------------------------
-def metal_tick(r, modes, decay=.03, bright=1.0, secs=.12):
-    """Golpe metálico corto: ruido de impacto que excita modos inarmónicos de una pieza de latón."""
-    t = times(secs)
-    hit = spectral(r.normal(0, 1, len(t)), band(1500, 9000)) * np.exp(-t / .0015) * bright
-    ring = sum(a * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t / (decay * d)) for f, a, d in modes)
-    return (hit * .5 + ring) * np.clip(t / .0003, 0, 1)
+# --- Puerta: pestillo y «chss», al estilo de las consolas portátiles de 8 bits ---------
+def pulse(freq, n, duty=.5):
+    """Onda de pulso sin aliasing: diferencia de dos sierras desfasadas."""
+    return (saw(freq, n, 0) - saw(freq, n, duty)) * .5
 
 
-def wood_knock(r, f0=240, decay=.035, secs=.15):
-    """La hoja que vibra con el golpe: da peso en altavoces pequeños."""
-    t = times(secs)
-    x = np.sin(2 * np.pi * f0 * t) * np.exp(-t / decay) + .5 * np.sin(2 * np.pi * f0 * 2.3 * t) * np.exp(-t / (decay * .6))
-    x += spectral(r.normal(0, 1, len(t)), band(200, 1500)) * np.exp(-t / .006) * .7
-    return x * np.clip(t / .0005, 0, 1)
+def lfsr_noise(clock, n):
+    """Ruido de registro de desplazamiento de 15 bits, con su reloj en Hz."""
+    steps = np.floor(np.cumsum(np.full(n, clock / FS))).astype(int)
+    reg, out = 0x7FFF, np.empty(steps[-1] + 1)
+    for i in range(len(out)):
+        out[i] = 1 - 2 * (reg & 1)
+        reg = (reg >> 1) | (((reg ^ (reg >> 1)) & 1) << 14)
+    return out[steps]
 
 
-def slide(r, secs, lo, hi):
-    """Roce del pestillo al salir del cerradero."""
-    t = times(secs)
-    return spectral(r.normal(0, 1, len(t)), band(lo, hi)) * np.sin(np.pi * t / secs) ** 2
-
-
-def resonator(modes, secs=.08):
-    """Respuesta de un cuerpo con resonancias fijas (frecuencia, amplitud, caída en s)."""
-    t = times(secs)
-    return sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, a, d in modes)
-
-
-# Resonancias fijas: no siguen la velocidad del roce, así que la bisagra no «canta» como un animal.
-WOOD_DOOR = ((175, .45, .02), (330, .8, .02), (610, .8, .014), (1040, .6, .01), (1730, .4, .007))
-HINGE_PIN = ((2350, .5, .006), (3870, .35, .004), (5600, .2, .003))
-
-
-def hinge(r, secs, rates, body=WOOD_DOOR, pin=HINGE_PIN, jitter=.3, pin_level=1.0):
-    """Crujido por agarre y deslizamiento: chasquidos sueltos e irregulares, unas decenas por
-    segundo (por debajo de donde el oído oye un tono), que hacen sonar la madera y el pernio."""
-    n = int(secs * FS)
-    pulses = np.zeros(n)
-    knots = np.linspace(0, 1, len(rates))
-    pos = 0.0
-    while True:
-        u = pos / n
-        pos += FS / np.interp(u, knots, rates) * max(.3, 1 + jitter * r.normal())
-        if pos >= n:
-            break
-        if r.random() < .12:                                    # a veces el roce se salta un agarre
-            continue
-        pulses[int(pos)] += np.sin(np.pi * u) ** .5 * r.uniform(.4, 1) * r.choice((-1, 1))
-    x = fftconvolve(pulses, resonator(body), "full")[:n] + pin_level * fftconvolve(pulses, resonator(pin, .02), "full")[:n]
-    rasp = spectral(r.normal(0, 1, n), band(1500, 6000)) * np.sin(np.pi * np.arange(n) / n) * .04
-    return x + rasp * pin_level
-
-
-def swing(r, secs):
-    """Aire que mueve la hoja al abrirse."""
-    t = times(secs)
-    return spectral(r.normal(0, 1, len(t)), band(120, 700)) * np.sin(np.pi * t / secs) ** 2
+def steps_env(n, levels, step_secs):
+    """Envolvente a escalones, como un volumen de 4 bits (0..15)."""
+    idx = np.minimum(np.arange(n) // int(step_secs * FS), len(levels) - 1)
+    return np.asarray(levels, float)[idx] / 15
 
 
 def door():
-    r, n = rng("door_latch"), int(.8 * FS)
-    brass = ((2150, 1, 1), (3420, .6, .7), (5070, .35, .45), (6630, .2, .3))
-    x = at(metal_tick(r, brass, .025) * .7 + wood_knock(r, 260, .02)[:int(.12 * FS)] * .5, 0, n)          # baja la manilla
-    x += at(slide(r, .05, 1200, 5000) * .25, .03, n)                                                     # sale el pestillo
-    x += at(metal_tick(r, ((1650, 1, 1), (2780, .5, .6), (4300, .3, .4)), .02) * .6, .08, n)          # suelta del cerradero
-    x += at(hinge(r, .4, (30, 65, 45, 25)), .14, n) * .9
-    x += at(swing(r, .5), .14, n) * .12
-    return x
+    n = int(.34 * FS)
+    x = np.zeros(n)
+    for s, f in ((0, 196.0), (.045, 147.0)):                                    # clac-clac del pestillo
+        m = int(.035 * FS)
+        x += at(pulse(f, m, .25) * steps_env(m, (13, 10, 6, 3), .008), s, n) * .8
+    m = int(.24 * FS)
+    x += at(lfsr_noise(9000, m) * steps_env(m, (11, 9, 8, 6, 5, 4, 3, 2, 1, 0), .024), .09, n) * .55
+    return spectral(x, lowpass(12000, 2))
 
 
 # --- Volumen y formato ------------------------------------------------------------
@@ -129,4 +89,4 @@ def write_bin(pcm, path):
         f.write(pcm.tobytes())
 
 
-SFX = {"cursor": (cursor, -22.0), "door": (door, -21.1)}     # mismo orden que WgSfx
+SFX = {"cursor": (cursor, -22.0), "door": (door, -21.0)}     # mismo orden que WgSfx
