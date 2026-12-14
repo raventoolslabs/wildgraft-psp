@@ -1,5 +1,6 @@
 # Interior del Telar: B pared, M máquina o cápsula, H cápsula de curación, O mueble, D puerta; suelo .
 nombre El Telar
+escenario costa
 inicio 7 7 up
 BBBBBBBBBBBBBBB
 BBBBBBBBBBBBBBB

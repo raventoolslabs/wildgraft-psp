@@ -21,8 +21,8 @@
 #define BAR_Y  246
 #define LOW_Y  174           /* zona inferior: ataques / mensajes */
 
-/* Cajas 3D (sin marco: el modelo flota sobre el fondo). La tuya, más cerca de la
- * cámara: grande y bajando hasta el menú de ataques, que la tapa. */
+/* Cajas 3D, sin marco. La tuya, más cerca de la cámara: grande y bajando hasta el
+ * menú de ataques, que la tapa. */
 #define R3X 232
 #define R3Y 24
 #define R3W 244
@@ -38,6 +38,12 @@
 /* Cámara alejada con perspectiva plana: lo que apunta a la cámara no se agranda
  * ni se sale de su caja. */
 #define CAM_DIST    2.5f
+/* Pies sobre el suelo del escenario: la cámara lo mira desde su misma inclinación
+ * y cada bestia apoya en su fila (la meseta del rival y el primer plano tuyo; la
+ * tuya sube si el panel de ataques la taparía demasiado). */
+#define CAM_PITCH     0.35f
+#define RIVAL_FEET_Y  120
+#define PLAYER_FEET_Y 204
 #define RIVAL_ROT  -2.3f     /* de frente, mirando a la izquierda */
 #define PLAYER_ROT  0.9f     /* de espaldas, mirando a la derecha */
 
@@ -342,7 +348,7 @@ static void status_panel(const CombatScene *s, int side, int x, int y) {
     int player = (side == WG_SIDE_PLAYER);
     char buf[48], name[40];
 
-    wg_ui_rect(x, y, PW, PH, 0x73000000);
+    wg_ui_rect(x, y, PW, PH, 0x99000000u);
     wg_ui_rect(player ? x + PW - 2 : x, y, 2, PH, player ? WG_COL_LIMA : WG_COL_NARANJA);
     int x0 = x + 7, x1 = x + PW - 7;
 
@@ -590,26 +596,40 @@ void combat_scene_render(CombatScene *s, float fps) {
     (void)fps;
     wg_gfx_begin();
 
-    /* PASE A (2D): fondo con brillo teal y rejilla. */
+    /* PASE A (2D): el escenario de la zona o, si no cargó, fondo con rejilla. */
     wg_text_begin();
-    wg_ui_rect(0, 0, 480, 272, WG_COL_FONDO);
-    wg_ui_vgrad(0, 0, 480, 150, 0x262f3012u, 0x00000000u);
-    for (int gx = 0; gx < 480; gx += 16) wg_ui_rect(gx, 0, 1, 272, 0x0dc4d45f);
-    for (int gy = 0; gy < 272; gy += 16) wg_ui_rect(0, gy, 480, 1, 0x0dc4d45f);
+    if (s->app->battle_scenery) {
+        app_draw_scenery(s->app);
+        wg_ui_rect(0, WG_SCENERY_H, 480, 272 - WG_SCENERY_H, 0xff0b0903u);
+    } else {
+        wg_ui_rect(0, 0, 480, 272, WG_COL_FONDO);
+        wg_ui_vgrad(0, 0, 480, 150, 0x262f3012u, 0x00000000u);
+        for (int gx = 0; gx < 480; gx += 16) wg_ui_rect(gx, 0, 1, 272, 0x0dc4d45f);
+        for (int gy = 0; gy < 272; gy += 16) wg_ui_rect(0, gy, 480, 1, 0x0dc4d45f);
+    }
 
-    /* PASE B (3D): las dos bestias. La tuya baja hasta la zona del menú, que la tapa. */
+    /* PASE B (3D): el rival; luego la capa delantera, que tapa la base de sus patas,
+     * y tu bestia, que baja hasta la zona del menú. */
     wg_gfx_resume_3d();
     if (s->mont_ok[1] && visible(s, WG_SIDE_RIVAL))
-        wg_gfx_draw_montaje_en_caja_tam(&s->mont[1], R3X, R3Y, R3W, R3H, RIVAL_ROT, s->t + 0.7f,
-                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE, CAM_DIST);
+        wg_gfx_draw_montaje_en_suelo(&s->mont[1], R3X, R3Y, R3W, R3H, RIVAL_ROT, s->t + 0.7f,
+                                     WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, RIVAL_SIZE, CAM_DIST,
+                                     CAM_PITCH, RIVAL_FEET_Y, 0);
+    wg_gfx_scissor_full();
+    if (s->app->battle_scenery) {
+        wg_text_begin();
+        app_draw_scenery_front(s->app);
+        wg_gfx_resume_3d();
+    }
     if (s->mont_ok[0] && visible(s, WG_SIDE_PLAYER))
-        wg_gfx_draw_montaje_en_caja_tam(&s->mont[0], P3X, P3Y, P3W, P3H, PLAYER_ROT, s->t,
-                                        WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE, CAM_DIST);
+        wg_gfx_draw_montaje_en_suelo(&s->mont[0], P3X, P3Y, P3W, P3H, PLAYER_ROT, s->t,
+                                     WG_DIBUJO_SOMBRA | WG_DIBUJO_CONTORNO, PLAYER_SIZE, CAM_DIST,
+                                     CAM_PITCH, PLAYER_FEET_Y, LOW_Y);
     wg_gfx_scissor_full();
 
     /* PASE C (2D): toda la interfaz encima. */
     wg_text_begin();
-    wg_ui_rect(0, 0, 480, HDR_H, 0x59000000u);
+    wg_ui_rect(0, 0, 480, HDR_H, 0x99000000u);
     wg_ui_rect(0, HDR_H, 480, 1, 0x333cf0c8u);
     wg_ui_rombo(12, HDR_H / 2, 4, WG_COL_LIMA);
     wg_text_draw_track(24, 3, WG_COL_LIMA, "COMBATE", 1.0f, 1);

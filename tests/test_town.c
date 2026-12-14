@@ -51,6 +51,7 @@ int main(void) {
         maps[i] = wg_read_file(FILES[i], &n);
         CHECK(maps[i] && level_open(&town.maps[i], maps[i], (size_t)n) == 0);
         CHECK_EQ_INT(town.maps[i].num_rivals, 0);
+        CHECK(town.maps[i].info->scenery < WG_NUM_SCENERIES);
         /* La cámara no puede salirse de la textura de 960x544 ni del mapa. */
         CHECK(town.maps[i].info->w >= 15 && town.maps[i].info->w <= 30);
         CHECK(town.maps[i].info->h >= 9 && town.maps[i].info->h <= 17);
@@ -60,6 +61,7 @@ int main(void) {
     CHECK(town_open(&town, buf, (size_t)n - 1) < 0);
 
     const LevelInfo *island = town.maps[ZONE_ISLAND].info, *lab = town.maps[ZONE_LAB].info;
+    CHECK_EQ_INT(level_scenery(&town.maps[ZONE_TICKETS]), SCENERY_FOREST);  /* duelo con el rival */
     int x, y, dir;
     for (int fused = 0; fused < 2; fused++) {
         flood(ZONE_ISLAND, fused, island->start_x, island->start_y);

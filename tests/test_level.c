@@ -54,6 +54,13 @@ int main(void) {
     CHECK_EQ_INT(map.info->w, 30);
     CHECK_EQ_INT(map.info->h, 17);
     CHECK_EQ_INT(map.num_rivals, 10);
+    /* Se combate en el bosque; un valor fuera de rango cae en la sabana neutra. */
+    CHECK_EQ_INT(level_scenery(&map), SCENERY_FOREST);
+    LevelInfo bad = *map.info;
+    LevelMap odd = map;
+    bad.scenery = WG_NUM_SCENERIES;
+    odd.info = &bad;
+    CHECK_EQ_INT(level_scenery(&odd), SCENERY_SAVANNA);
     CHECK(!level_solid(&map, 0, map.info->start_x, map.info->start_y));
     CHECK(level_solid(&map, 0, -1, 0) && level_solid(&map, 0, 0, map.info->h));
 

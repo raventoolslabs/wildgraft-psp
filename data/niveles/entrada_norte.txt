@@ -1,5 +1,6 @@
 # Entrada de la Reserva Norte: B pared, O mostrador o banco, E puerta a la reserva, S puerta al pueblo; suelo .
 nombre Entrada Norte
+escenario bosque
 inicio 7 7 up
 BBBBBBBBBBBBBBB
 BBBBBBBBBBBEBBB

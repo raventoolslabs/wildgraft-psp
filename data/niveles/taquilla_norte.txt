@@ -1,5 +1,6 @@
 # Taquilla de la Reserva Norte: B pared, O mostrador o mueble, D puerta a la reserva, E torno a la zona siguiente; suelo .
 nombre Taquilla Norte
+escenario bosque
 inicio 13 5 left
 BBBBBBBBBBBBBBB
 BBBBBBBBBBBBBBB

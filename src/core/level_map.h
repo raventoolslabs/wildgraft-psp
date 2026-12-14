@@ -16,13 +16,17 @@
 typedef enum { DIR_UP = 0, DIR_DOWN, DIR_LEFT, DIR_RIGHT } Direction;
 enum { HERO_GINA = 0, HERO_BRIAN, WG_NUM_HEROES };
 
+/* Escenario del combate en la zona: mismo orden que SCENERIES de tools/convert_data.py. */
+enum { SCENERY_FOREST = 0, SCENERY_SAVANNA, SCENERY_COAST, SCENERY_PEAKS, SCENERY_CAVE,
+       SCENERY_GLACIER, SCENERY_DESERT, SCENERY_SWAMP, WG_NUM_SCENERIES };
+
 /* Símbolos de la rejilla que llevan a otro mapa, o que se usan. */
 enum { CELL_EXIT = 'E', CELL_ENTRANCE = 'S', CELL_DOOR = 'D', CELL_MACHINE = 'M', CELL_HEALER = 'H' };
 
 typedef struct {
     uint8_t w, h;
     uint8_t start_x, start_y, start_dir;
-    uint8_t _pad;
+    uint8_t scenery;               /* SCENERY_* */
     uint16_t required;             /* máscara de rivales que hay que vencer para salir */
     char    name[24];
 } LevelInfo;                       /* 32 bytes */
@@ -45,6 +49,9 @@ typedef struct {
 
 /* Interpreta el blob sin copiarlo. 0 = ok, <0 = no válido. */
 int  level_open(LevelMap *m, const void *buf, size_t size);
+
+/* Escenario de los combates de la zona; la sabana si el dato no es válido. */
+int  level_scenery(const LevelMap *m);
 
 /* Desplazamiento de una casilla en `dir`, y la dirección contraria. */
 void level_step(int dir, int *dx, int *dy);
